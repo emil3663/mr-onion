@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 built (2026-11-28), stopped for verification.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 verified (owner and planning session, 2026-11-28); next, Gate A.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -346,7 +346,7 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 ### TFP-229 — The network: target hosts only, and local targets through the host
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `run`
-- **Status:** Built (2026-11-28). Stopped for verification. `sandbox/proxy.mjs`,
+- **Status:** Built (2026-11-28). Verified (owner and planning session, 2026-11-28), with one fix before pushing: Mr Onion's own ports from its running process. `sandbox/proxy.mjs`,
   `sandbox/addresses.mjs`, `src/lib/sandbox/network.ts` and `relay.ts`;
   RUN-99 to RUN-103. Nothing routes a test to the sandbox yet (TFP-230).
 - **Scope:** Decision 3. Acceptance Criteria 3.
@@ -393,7 +393,7 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     A page a redirect took the crawl to is a third party too. That's
     stricter than Phase 43's `ownHostsOfSite`, which counts every page's
     host. Review item 7 is about a signed-in session reaching a third
-    party: owner to confirm.
+    party. Confirmed (owner, 2026-11-28).
 
     A local pair is allowed only for a local target. Mr Onion's own
     ports and the local model's (Ollama's) are never allowed, whatever
@@ -465,7 +465,8 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
       own API through the relay, on the bridge gateway). The Toolshop
       case skips there (no Toolshop), so on Linux the route is proven by
       the loopback case, not the Toolshop.
-  - **Not covered:**
+  - **Not covered** (accepted as recorded, owner, 2026-11-28; both in the
+    deferred-work register, unplaced):
     - **An HTTPS tunnel's TLS name (SNI):** the proxy sees only the
       CONNECT target. A test can tunnel to an allowed site's address and
       name another site inside TLS (domain fronting through a shared
