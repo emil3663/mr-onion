@@ -11,8 +11,17 @@
  *   is refused.
  *
  * Limits: capped CPU, memory and processes; not privileged; every capability dropped; no new privileges; a non-root
- * user; a read-only root filesystem apart from the output folder and a temporary folder. No network yet: TFP-229
- * replaces `--network none` with an internal network whose only way out is the proxy.
+ * user; a read-only root filesystem apart from the output folder and a temporary folder.
+ *
+ * The network (TFP-229, Decision 3): a run given its allowed set (`network`, from sandboxAllowList) sits on its own
+ * internal Docker network, with no route out and no DNS beyond it, and no gateway either
+ * (`gateway_mode_ipv4=isolated`): on a Linux engine an internal network's gateway is an address of the host itself,
+ * where anything listening on all interfaces would answer (the fresh-context review). An engine that still gives it a
+ * gateway makes the sandbox unavailable. Its only way out is the proxy (sandbox/proxy.mjs),
+ * in a second, equally locked-down container from the same pinned image, on that network as `proxy` and on Docker's
+ * default bridge. The browser is told to use it for everything, loopback included. Local targets go through Mr Onion's
+ * relay on the host (relay.ts). What the proxy refused comes back as data (readRefusals). A run given no network gets
+ * `--network none`, as at TFP-228.
  *
  * Decision 5: if Docker isn't running, or the image can't be built or the container won't start, the result is
  * "unavailable" with SANDBOX_UNAVAILABLE. There is no fallback to the host, and no option for one.
@@ -23,11 +32,13 @@
  */
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { sandboxBuildArgs, sandboxImageTag } from "./image";
+import { readRefusals, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
+import { localRoute, startRelays } from "./relay";
 
 /** Decision 5's reason, word for word. */
 export const SANDBOX_UNAVAILABLE = "sandbox unavailable: start Docker Desktop";
@@ -68,6 +79,8 @@ export interface SandboxRunOptions {
     dockerEnv?: NodeJS.ProcessEnv;
     /** Where sandbox/Dockerfile is: the repo root. */
     root?: string;
+    /** The run's allowed set (sandboxAllowList). Without it the container has no network at all. */
+    network?: SandboxAllowList;
 }
 
 export type SandboxRunResult =
@@ -85,6 +98,16 @@ export type SandboxRunResult =
           reportProblem: string | null;
           /** The container's arguments, for the run record and the tests. */
           args: string[];
+          /** What the proxy refused, each host checked as data (readRefusals). Empty with no network. */
+          refused: SandboxRefusal[];
+          /** Lines of the proxy's log that weren't what it writes: counted, never shown. */
+          refusalsUnreadable: number;
+          /** The proxy stopped writing at its cap, so refusals after it aren't named. */
+          refusalsCapped: boolean;
+          /** Why the refusals or the local targets couldn't be had, or null. */
+          networkProblem: string | null;
+          /** The proxy container's arguments, when there was one. */
+          proxyArgs: string[] | null;
       };
 
 interface Exec {
@@ -142,8 +165,15 @@ function containerUser(): string {
     return uid !== undefined && gid !== undefined && uid !== 0 ? `${uid}:${gid}` : "pwuser";
 }
 
-/** The config the specs run under, at container paths. Chromium only (Phase 16), one worker. */
-export function sandboxConfig(signedIn: boolean): string {
+/** Where the test container finds the proxy on the run's network. */
+export const SANDBOX_PROXY = "http://proxy:3128";
+
+/**
+ * The config the specs run under, at container paths. Chromium only (Phase 16), one worker. With a network, every
+ * request goes to the proxy: `<-loopback>` takes away Chromium's own exception for localhost, so a local target goes
+ * through it too.
+ */
+export function sandboxConfig(signedIn: boolean, proxied = false): string {
     return `// Written by Mr Onion for one sandbox run (TFP-228).
 export default {
     testDir: '/sandbox/specs',
@@ -152,7 +182,7 @@ export default {
     workers: 1,
     timeout: 30000,
     use: {
-        headless: true,${signedIn ? "\n        storageState: '/sandbox/state/state.json'," : ""}
+        headless: true,${signedIn ? "\n        storageState: '/sandbox/state/state.json'," : ""}${proxied ? `\n        proxy: { server: '${SANDBOX_PROXY}', bypass: '<-loopback>' },` : ""}
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure',
@@ -177,7 +207,7 @@ export const SANDBOX_DEFAULT_TIMEOUT_MS = 10 * 60_000;
  * The container enforces its own time limit (coreutils `timeout -s KILL`), so it ends even if a test blocks Node's
  * event loop, or Mr Onion's process dies before it can remove it; --rm then removes it.
  */
-export function sandboxRunArgs(name: string, image: string, specsDir: string, outputDir: string, storageState: string | undefined, env: Record<string, string>, timeoutMs: number = SANDBOX_DEFAULT_TIMEOUT_MS): string[] {
+export function sandboxRunArgs(name: string, image: string, specsDir: string, outputDir: string, storageState: string | undefined, env: Record<string, string>, timeoutMs: number = SANDBOX_DEFAULT_TIMEOUT_MS, network = "none"): string[] {
     const environment: string[] = [];
     for (const [key, value] of Object.entries({ HOME: "/tmp", FORCE_COLOR: "0", ...env })) {
         if (!ENV_NAME.test(key)) throw new Error(`sandbox: not an environment variable name: ${key}`);
@@ -188,7 +218,7 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
         "run", "--rm", "--init",
         "--name", name,
         "--label", SANDBOX_LABEL,
-        "--network", "none",
+        "--network", network,
         "--read-only",
         // The two temporary folders, /tmp and /dev/shm (the browser's shared memory), are the only writable places
         // besides the output folder; nothing written to either can be run, and both go with the container.
@@ -210,6 +240,40 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
         image,
         "-s", "KILL", `${Math.max(1, Math.ceil(timeoutMs / 1000))}s`,
         "/sandbox/node_modules/.bin/playwright", "test", "--config", "/sandbox/specs/playwright.config.mjs",
+    ];
+}
+
+export const SANDBOX_PROXY_LIMITS = { cpus: 0.5, memory: "256m", pids: 64, tmp: "16m" } as const;
+
+/**
+ * The proxy container's `docker run` arguments: the sandbox's own image (pinned by digest, sandbox/Dockerfile copies
+ * the proxy in), the same limits as the test container's but smaller, on Docker's default bridge, its config read-only
+ * and one writable folder for its refusal log. host.docker.internal is mapped to the host's gateway so the relay is
+ * reachable on a Linux engine too (Docker Desktop maps it already). Its own time limit is a little past the run's.
+ */
+export function sandboxProxyArgs(name: string, image: string, configDir: string, outputDir: string, timeoutMs: number = SANDBOX_DEFAULT_TIMEOUT_MS): string[] {
+    return [
+        "run", "--detach", "--rm", "--init",
+        "--name", name,
+        "--label", SANDBOX_LABEL,
+        "--network", "bridge",
+        "--add-host", "host.docker.internal:host-gateway",
+        "--read-only",
+        "--tmpfs", `/tmp:rw,noexec,nosuid,nodev,size=${SANDBOX_PROXY_LIMITS.tmp}`,
+        "--cpus", String(SANDBOX_PROXY_LIMITS.cpus),
+        "--memory", SANDBOX_PROXY_LIMITS.memory,
+        "--memory-swap", SANDBOX_PROXY_LIMITS.memory,
+        "--pids-limit", String(SANDBOX_PROXY_LIMITS.pids),
+        "--cap-drop", "ALL",
+        "--security-opt", "no-new-privileges",
+        "--user", containerUser(),
+        ...bindMount(configDir, "/proxy/config", true),
+        ...bindMount(outputDir, "/proxy/out", false),
+        "--entrypoint", "/usr/bin/timeout",
+        image,
+        // Past the run's own limit by the proxy's start, its join and its readiness wait (up to 30 s each), and a margin.
+        "-s", "KILL", `${Math.max(1, Math.ceil(timeoutMs / 1000) + 120)}s`,
+        "node", "/sandbox/proxy/proxy.mjs", "/proxy/config/config.json",
     ];
 }
 
@@ -237,12 +301,62 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
     if (notReady) return unavailable(notReady);
 
     const specsDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-specs-"));
-    const name = `mr-onion-sandbox-${randomBytes(6).toString("hex")}`;
+    const id = randomBytes(6).toString("hex");
+    const name = `mr-onion-sandbox-${id}`;
+    const network = options.network;
+    const netName = `${name}-net`;
+    const proxyName = `${name}-proxy`;
+    let proxyDir: string | undefined;
+    let netCreated = false;
+    let proxyStarted = false;
+    let relays: Awaited<ReturnType<typeof startRelays>> | undefined;
+    let networkProblem: string | null = null;
     try {
         for (const spec of options.specs) await writeFile(join(specsDir, spec.name), spec.content, "utf8");
-        await writeFile(join(specsDir, "playwright.config.mjs"), sandboxConfig(Boolean(options.storageState)), "utf8");
+        await writeFile(join(specsDir, "playwright.config.mjs"), sandboxConfig(Boolean(options.storageState), Boolean(network)), "utf8");
         const timeoutMs = options.timeoutMs ?? SANDBOX_DEFAULT_TIMEOUT_MS;
-        const args = sandboxRunArgs(name, sandboxImageTag(root), specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs);
+        const image = sandboxImageTag(root);
+
+        let proxyArgs: string[] | null = null;
+        if (network) {
+            // Local targets need a route to this machine's loopback; without one they're refused, and the run says why.
+            let local: Array<{ host: string; port: number; via: { host: string; port: number } }> = [];
+            let unrouted: typeof network.local = [];
+            if (network.local.length > 0) {
+                const route = await localRoute(docker, dockerEnv);
+                if ("problem" in route) {
+                    networkProblem = `local targets aren't reachable: ${route.problem}`;
+                    unrouted = network.local;
+                } else {
+                    relays = await startRelays(network.local, route);
+                    local = relays.routes;
+                }
+            }
+            proxyDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-proxy-"));
+            await mkdir(join(proxyDir, "config"));
+            await mkdir(join(proxyDir, "out"));
+            const config = { listen: 3128, allow: network.remote, local, unrouted, own: network.own, log: "/proxy/out/refused.jsonl" };
+            await writeFile(join(proxyDir, "config", "config.json"), JSON.stringify(config, null, 2), "utf8");
+
+            // Marked before each is made, so a timeout after Docker made it still has it removed (quiet if it's absent).
+            netCreated = true;
+            const created = await exec(docker, sandboxNetworkArgs(netName), dockerEnv, 30_000);
+            if (created.code !== 0) return unavailable(`the sandbox's network couldn't be made (${created.stderr.trim() || `exit ${created.code}`})`.slice(0, 500));
+            const gateway = await exec(docker, ["network", "inspect", netName, "--format", "{{range .IPAM.Config}}{{.Gateway}}{{end}}"], dockerEnv, 30_000);
+            if (gateway.code !== 0 || /\d+\.\d+\.\d+\.\d+|:/.test(gateway.stdout.replace(/invalid IP/g, ""))) {
+                return unavailable(`the sandbox's network has a gateway on the host (${gateway.stdout.trim() || gateway.stderr.trim() || `exit ${gateway.code}`}): this Docker engine doesn't isolate it (gateway_mode_ipv4=isolated)`.slice(0, 500));
+            }
+            proxyArgs = sandboxProxyArgs(proxyName, image, join(proxyDir, "config"), join(proxyDir, "out"), timeoutMs);
+            proxyStarted = true;
+            const started = await exec(docker, proxyArgs, dockerEnv, 60_000);
+            if (started.code !== 0) return unavailable(`the sandbox's proxy wouldn't start (${started.stderr.trim().split("\n").slice(-2).join(" ") || `exit ${started.code}`})`.slice(0, 500));
+            const joined = await exec(docker, ["network", "connect", "--alias", "proxy", netName, proxyName], dockerEnv, 30_000);
+            if (joined.code !== 0) return unavailable(`the sandbox's proxy couldn't join its network (${joined.stderr.trim() || `exit ${joined.code}`})`.slice(0, 500));
+            const ready = await waitForProxy(docker, dockerEnv, proxyName);
+            if (ready) return unavailable(`the sandbox's proxy wouldn't start (${ready})`.slice(0, 500));
+        }
+
+        const args = sandboxRunArgs(name, image, specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs, network ? netName : "none");
         // The host's limit is a little past the container's own, which should end it first.
         let stopping: Promise<boolean> | undefined;
         const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, () => {
@@ -253,6 +367,24 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         const gone = await (stopping ?? removeContainer(docker, dockerEnv, name));
         const read = gone ? await readSandboxOutput(options.outputDir, "report.json") : { ok: false as const, reason: "report.json isn't read: the container couldn't be confirmed gone" };
         const report = read.ok ? read.content.toString("utf8") : null;
+
+        // The proxy's log is read the same way: only once the proxy is gone.
+        let refused: SandboxRefusal[] = [];
+        let refusalsUnreadable = 0;
+        let refusalsCapped = false;
+        if (network && proxyDir) {
+            const proxyGone = await removeContainer(docker, dockerEnv, proxyName);
+            proxyStarted = !proxyGone;
+            if (!proxyGone) networkProblem = [networkProblem, "the proxy's log isn't read: the proxy couldn't be confirmed gone"].filter(Boolean).join("; ");
+            else {
+                const log = await readRefusals(join(proxyDir, "out"));
+                refused = log.refused;
+                refusalsUnreadable = log.unreadable;
+                refusalsCapped = log.logFull;
+                if (log.problem) networkProblem = [networkProblem, `the proxy's log isn't read: ${log.problem}`].filter(Boolean).join("; ");
+            }
+        }
+
         // 124: the container's own limit ended it (uutils' timeout, which Ubuntu 26.04 ships; GNU's gives 137 for KILL).
         const timedOut = run.timedOut || run.code === 124 || run.code === 137;
         // 125 and up, with no report and no time limit reached: Docker couldn't start the container (a bad mount, no
@@ -261,10 +393,40 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         if (run.error || (report === null && !timedOut && (run.code === null || run.code >= 125))) {
             return unavailable(`the container wouldn't run (${run.error ?? (run.stderr.trim().split("\n").slice(-2).join(" ") || `exit ${run.code}`)})`.slice(0, 500));
         }
-        return { status: "ran", exitCode: run.code, timedOut, report, reportProblem: read.ok ? null : read.reason, args };
+        return { status: "ran", exitCode: run.code, timedOut, report, reportProblem: read.ok ? null : read.reason, args, refused, refusalsUnreadable, refusalsCapped, networkProblem, proxyArgs };
     } finally {
         // --rm removes it when it ends; this covers a stopped or timed-out run, and is quiet when it's already gone.
         await exec(docker, ["rm", "--force", name], dockerEnv, 60_000);
+        if (proxyStarted) await removeContainer(docker, dockerEnv, proxyName);
+        if (netCreated) await removeNetwork(docker, dockerEnv, netName);
+        await relays?.close();
         await rm(specsDir, { recursive: true, force: true });
+        if (proxyDir) await rm(proxyDir, { recursive: true, force: true });
     }
+}
+
+/** The run's network: internal, labelled, and with no gateway on the host. Exported for the tests. */
+export function sandboxNetworkArgs(name: string): string[] {
+    return ["network", "create", "--internal", "--opt", "com.docker.network.bridge.gateway_mode_ipv4=isolated", "--label", SANDBOX_LABEL, name];
+}
+
+/** Removes the run's network, trying again while a container that's going still holds it; quiet if it's gone. */
+async function removeNetwork(docker: string, dockerEnv: NodeJS.ProcessEnv, name: string): Promise<void> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const removed = await exec(docker, ["network", "rm", name], dockerEnv, 30_000);
+        if (removed.code === 0 || /not found|no such network/i.test(removed.stderr)) return;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+}
+
+/** null once the proxy says it's listening; otherwise why not, within 30 s. */
+async function waitForProxy(docker: string, dockerEnv: NodeJS.ProcessEnv, name: string): Promise<string | null> {
+    const until = Date.now() + 30_000;
+    while (Date.now() < until) {
+        const logs = await exec(docker, ["logs", name], dockerEnv, 10_000);
+        if (/mr-onion-proxy listening on 3128/.test(logs.stdout)) return null;
+        if (logs.code !== 0) return (logs.stderr.trim() || `exit ${logs.code}`).slice(0, 300);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    return "it didn't say it was listening within 30 s";
 }

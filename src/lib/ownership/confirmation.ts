@@ -167,19 +167,24 @@ export async function hostsTheSiteUses(origin: string): Promise<Set<string>> {
     return new Set<string>([new URL(origin).hostname, ...pageHosts, ...requestHosts]);
 }
 
-/** TFP-297: the hosts the site's saved crawls recorded, its pages' apart from its requests' (a script, a frame, a form's action). */
-export async function hostsTheCrawlRecorded(origin: string): Promise<{ pageHosts: Set<string>; requestHosts: Set<string> }> {
-    const pageHosts = new Set<string>();
-    const requestHosts = new Set<string>();
-    const addTo = (hosts: Set<string>) => (url: unknown) => {
+/**
+ * The http(s) addresses the site's saved crawls recorded, its pages' apart from its requests' (a script, a frame, a
+ * form's action), parsed. A dependency recorded without a sample address is its recorded host (host:port when it had
+ * a port), over http.
+ * Phase 45 (TFP-229) reads these for the sandbox's allowed host:port pairs; TFP-297 reads their hosts.
+ */
+export async function urlsTheCrawlRecorded(origin: string): Promise<{ pageUrls: URL[]; requestUrls: URL[] }> {
+    const pageUrls: URL[] = [];
+    const requestUrls: URL[] = [];
+    const addTo = (urls: URL[]) => (url: unknown) => {
         if (typeof url !== "string") return;
         try {
             const parsed = new URL(url);
-            if (parsed.protocol === "http:" || parsed.protocol === "https:") hosts.add(parsed.hostname);
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") urls.push(parsed);
         } catch { /* not an address */ }
     };
-    const addPage = addTo(pageHosts);
-    const add = addTo(requestHosts);
+    const addPage = addTo(pageUrls);
+    const add = addTo(requestUrls);
     const site = join(dataDir(), "site-suites", siteFolderName(origin));
     for (const entry of await readdir(site, { withFileTypes: true }).catch(() => [])) {
         if (!entry.isDirectory()) continue;
@@ -194,7 +199,13 @@ export async function hostsTheCrawlRecorded(origin: string): Promise<{ pageHosts
             }
         } catch { /* an unreadable profile adds nothing */ }
     }
-    return { pageHosts, requestHosts };
+    return { pageUrls, requestUrls };
+}
+
+/** TFP-297: the hosts the site's saved crawls recorded, its pages' apart from its requests' (a script, a frame, a form's action). */
+export async function hostsTheCrawlRecorded(origin: string): Promise<{ pageHosts: Set<string>; requestHosts: Set<string> }> {
+    const { pageUrls, requestUrls } = await urlsTheCrawlRecorded(origin);
+    return { pageHosts: new Set(pageUrls.map((url) => url.hostname)), requestHosts: new Set(requestUrls.map((url) => url.hostname)) };
 }
 
 export interface ConfirmationRequest {

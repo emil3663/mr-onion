@@ -19,13 +19,16 @@ export const SANDBOX_BASE_IMAGE = `mcr.microsoft.com/playwright:v${SANDBOX_PLAYW
 /** Where the image's definition lives, from the repo root. */
 export const SANDBOX_DOCKERFILE_DIR = "sandbox";
 
+/** Every file the image is built from: its definition, its lockfile, and the proxy (TFP-229). */
+export const SANDBOX_IMAGE_FILES = ["Dockerfile", "package.json", "package-lock.json", "addresses.mjs", "proxy.mjs"] as const;
+
 /**
- * The local tag: the version and a hash of the definition, its lockfile and the base, so a change to any of them
- * builds a new image rather than reusing a stale one.
+ * The local tag: the version and a hash of the definition, its lockfile, the proxy and the base, so a change to any
+ * of them builds a new image rather than reusing a stale one.
  */
 export function sandboxImageTag(root: string = process.cwd()): string {
     const hash = createHash("sha256");
-    for (const file of ["Dockerfile", "package.json", "package-lock.json"]) hash.update(readFileSync(join(root, SANDBOX_DOCKERFILE_DIR, file))).update("\0");
+    for (const file of SANDBOX_IMAGE_FILES) hash.update(readFileSync(join(root, SANDBOX_DOCKERFILE_DIR, file))).update("\0");
     hash.update(SANDBOX_BASE_IMAGE);
     return `mr-onion-sandbox:${SANDBOX_PLAYWRIGHT_VERSION}-${hash.digest("hex").slice(0, 12)}`;
 }

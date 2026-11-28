@@ -84,7 +84,9 @@ test("TFP-228: the container gets every limit, two mounts (three when signed in)
     const args = sandboxRunArgs("n", "img", "/specs", "/out", undefined, { MRONION_INTERACTIVE: "0" });
     const value = (flag: string) => args[args.indexOf(flag) + 1];
     assert.ok(args.includes("--read-only") && args.includes("--rm") && args.includes("--init"));
-    assert.equal(value("--network"), "none", "no network until TFP-229's proxy");
+    assert.equal(value("--network"), "none", "no network when the run is given none");
+    const networked = sandboxRunArgs("n", "img", "/specs", "/out", undefined, {}, 20_000, "mr-onion-sandbox-x-net");
+    assert.equal(networked[networked.indexOf("--network") + 1], "mr-onion-sandbox-x-net", "TFP-229: or its own internal network");
     assert.equal(value("--cap-drop"), "ALL");
     assert.equal(value("--security-opt"), "no-new-privileges");
     assert.equal(value("--memory"), "2g");

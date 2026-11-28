@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 next.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 built (2026-11-28), stopped for verification.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -346,6 +346,9 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 ### TFP-229 — The network: target hosts only, and local targets through the host
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `run`
+- **Status:** Built (2026-11-28). Stopped for verification. `sandbox/proxy.mjs`,
+  `sandbox/addresses.mjs`, `src/lib/sandbox/network.ts` and `relay.ts`;
+  RUN-99 to RUN-103. Nothing routes a test to the sandbox yet (TFP-230).
 - **Scope:** Decision 3. Acceptance Criteria 3.
 - **Deliverables:**
   - the internal network and proxy;
@@ -353,6 +356,163 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   - the local-target route, named in the commit;
   - `TEST_PLAN.md` cases.
 - **Dependencies:** TFP-228; D26.
+- **From the planning session (2026-11-28), before building:**
+  1. The allowed set is exact host:port pairs from the run, not hosts.
+     Only the run's local ports are reachable on the host; Mr Onion's own
+     server port is always refused, even if a run names it, and so are
+     other local services. Red first: a sandboxed test that requests Mr
+     Onion's own API is refused and named.
+  2. The local-target route must work on both Docker Desktop and the
+     nightly's Linux engine, or the record says plainly where the
+     acceptance test runs.
+  3. The proxy connects to the address it checked, with no second lookup,
+     and the private-address refusal covers IPv6 and IPv4-mapped
+     addresses. Hosts in the proxy's log are the test's text: read
+     through `readSandboxOutput`'s rules, as data, shown escaped.
+  4. The proxy's image is pinned by digest, as the sandbox image is.
+- **As built:**
+  - **The network.** A run given its allowed set gets its own
+    `--internal` Docker network: no route out, no DNS beyond it. The
+    proxy, in a second container, is on that network as `proxy` and on
+    Docker's default bridge. The browser is sent to it for everything
+    (`proxy` in the run's config). Playwright 1.62 also adds
+    `<-loopback>` itself, so localhost goes through the proxy too. The
+    test's own Node code has no way out at all. The network is made with
+    no gateway (`gateway_mode_ipv4=isolated`): on a Linux engine an
+    internal network's gateway is an address of the host itself. An
+    engine that still gives it one makes the sandbox unavailable. Both
+    containers and the network are removed after the run, each marked for
+    removal before it's made. A run given no allowed set keeps
+    `--network none`.
+  - **The allowed set** (`sandboxAllowList`, ruling 1, review item 7):
+    - the target's pair;
+    - the pages the saved crawls visited and their requests, on the
+      site's own hosts by Phase 43's same-site rule, each with the port
+      it used.
+
+    A page a redirect took the crawl to is a third party too. That's
+    stricter than Phase 43's `ownHostsOfSite`, which counts every page's
+    host. Review item 7 is about a signed-in session reaching a third
+    party: owner to confirm.
+
+    A local pair is allowed only for a local target. Mr Onion's own
+    server (the port in `PORT`, which `next start` and `next dev` set
+    to the port they listen on) and the local model's (Ollama's) are
+    never allowed, whatever the run names. The proxy refuses them again
+    by name. Docker's own names and third parties are left out, each
+    with why. `urlsTheCrawlRecorded` reads the crawls' addresses, ports
+    included; `hostsTheCrawlRecorded` now reads its hosts from it,
+    unchanged.
+  - **The proxy** (`sandbox/proxy.mjs`, rulings 1 and 3):
+    - It passes plain HTTP as absolute-form requests, and HTTPS and
+      WebSockets as CONNECT tunnels. A plain request's Host is set to the
+      pair the proxy checked, so a shared front end can't be asked for
+      another site.
+    - A remote name is looked up once. If any address it resolves to
+      isn't public unicast (`sandbox/addresses.mjs`), it's refused;
+      IPv6 forms carrying an IPv4 address are judged by it. Otherwise
+      the proxy connects to the address it checked.
+    - Each refusal is one JSON line in the proxy's own output folder, at
+      most 500, then one line saying the log is full, which the results
+      report (`refusalsCapped`). Mr Onion reads it only once the proxy is
+      confirmed gone,
+      through `readSandboxOutput`, and checks it field by field (host
+      name or IP, port, one of four reasons); anything else is counted,
+      never shown. Showing the hosts escaped in the report is TFP-230's,
+      where the report sections are; the values reaching it are already
+      checked.
+  - **The proxy's image** (ruling 4): the sandbox image itself, pinned
+    by digest, with the two proxy files copied in and hashed into its
+    tag. So there's no second image to pin or pull. Its container has
+    the same locks as the test container, with smaller limits (0.5 CPU,
+    256 MB, 64 processes) and its own time limit.
+  - **The local-target route, the mechanism this ticket names**
+    (ruling 2): the proxy sends `localhost:<port>` to Mr Onion's relay on
+    the host (`relay.ts`). That's one relay port per local pair of the
+    run, each connecting only to that port on the host's loopback. Bytes
+    pass through unchanged, so the app sees `Host: localhost:<port>`.
+    The relay listens where the proxy's container can reach it as
+    `host.docker.internal`:
+    - **Docker Desktop:** 127.0.0.1. The container reaches the host's
+      loopback (probed 2026-11-23).
+    - **A Linux engine on the same machine:** the default bridge's
+      gateway (docker0), with `--add-host
+      host.docker.internal:host-gateway` on the proxy. A service bound to
+      127.0.0.1 can't be reached through the gateway, hence the relay.
+      While a run lasts, another container on the default bridge could
+      reach the relay too, and through it only that run's local target
+      ports.
+    - **A remote engine** (`DOCKER_HOST` elsewhere): no local route.
+      The run's `networkProblem` says so, and local pairs are refused.
+  - **Where the acceptance test runs:**
+    - **Docker Desktop on Windows** (2026-11-28): every case, the local
+      with-bugs Toolshop included. On the host, the home page listed 9
+      products from 3 successful calls to `localhost:8091`. In the
+      sandbox it listed 9 and passed. The proxy named
+      `cdnjs.cloudflare.com:443`, a third party, as refused.
+    - **WSL (Ubuntu) against Docker Desktop's engine:** 16 of 17 passed,
+      the relay route included. The Toolshop case failed only at its
+      host half: WSL's browser folder has no Chromium for Playwright 1.62.
+    - **The native Linux engine:** not yet. The nightly's unit run on
+      `ubuntu-26.04` runs the loopback-route case (a local page and its
+      own API through the relay, on the bridge gateway). The Toolshop
+      case skips there (no Toolshop), so on Linux the route is proven by
+      the loopback case, not the Toolshop.
+  - **Not covered:**
+    - **An HTTPS tunnel's TLS name (SNI):** the proxy sees only the
+      CONNECT target. A test can tunnel to an allowed site's address and
+      name another site inside TLS (domain fronting through a shared
+      front end). Closing that needs the proxy to read TLS.
+    - **A LAN target** (`http://192.168.1.17`): refused, as a private
+      address, since only public addresses and the run's own loopback
+      ports are reached. A route for it is a later decision.
+    - **A `.test` or `.localhost` name** the host resolves itself:
+      only `localhost` and loopback addresses are local pairs.
+    - **A LAN-bound Mr Onion:** the CLI and the Action have no server of
+      their own. A Mr Onion bound to a LAN address isn't supported, so
+      only its loopback port is refused.
+- **Red first (by mutation, 2026-11-28),** each check removed in turn,
+  then restored:
+  - the own-port rule gone from the allowed set and the proxy: the
+    sandboxed test got Mr Onion's API answer;
+  - the same-site check gone: two third parties allowed;
+  - the IPv4-mapped rule gone: `::ffff:127.0.0.1` read "reserved";
+  - a second lookup to connect: the request went to the second answer;
+  - any host read from the log: a script-shaped host came back;
+  - Host rewritten: the app saw the relay's address;
+  - the test container on the default bridge: its Node code reached the
+    host;
+  - no address check: the run reached the host's server;
+  - a bypass naming loopback: the local site wasn't reached.
+
+  Removing the config's own `<-loopback>` changed nothing, since
+  Playwright adds it.
+- **Found by the fresh-context review and fixed (2026-11-28), red first
+  where it could fail:**
+  - **The proxy passed the test's own Host header.** A shared front end
+    could have served another site. It's now set to the checked pair.
+    Kept, the server saw `thirdparty.example`.
+  - **On a Linux engine, the internal network's gateway is the host**,
+    where a service on every interface would answer the test's own Node
+    code. The network is now made without one, and a run whose network
+    has one is unavailable. Without the option, the run was unavailable
+    on Docker Desktop. The test now also tries the network's `.1`
+    address against a host service on every interface. That case can
+    fail only on a native Linux engine.
+  - **A crawled page's host skipped the same-site rule.** It doesn't now;
+    with it exempt, `login.microsoftonline.com:443` was allowed.
+  - **Filling the log could hide later refusals.** A full log now says
+    so; without that line, 500 lines and no sign. A host longer than 253
+    characters is refused as a bad request.
+  - **A local pair with no route read "not in this run's allowed set".**
+    It now reads `no-local-route`.
+  - Also fixed:
+    - the network and proxy are marked for removal before they're made,
+      and the network's removal is retried;
+    - the proxy's own time limit now covers its start and readiness wait
+      (run + 120 s);
+    - a tunnel whose client left during the lookup isn't opened;
+    - two comments were corrected.
 
 ### TFP-230 — Model-written tests run in the sandbox; results come back
 
