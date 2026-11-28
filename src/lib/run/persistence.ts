@@ -234,8 +234,9 @@ export async function loadRunRecord(runId: string): Promise<RunRecord | null> {
 
 const pathExists = (path: string) => stat(path).then(() => true, () => false);
 
-// relative, not a string prefix: on Windows the same path can differ in its drive letter's case.
-function isInside(dir: string, filePath: string) {
+// relative, not a string prefix: on Windows the same path can differ in its drive letter's case. Also the artifact
+// route's check (TFP-309), so .../artifacts-<id>-other is never inside .../artifacts-<id>.
+export function isInside(dir: string, filePath: string) {
     const path = relative(dir, filePath);
     return path.split(sep)[0] !== ".." && !isAbsolute(path);
 }

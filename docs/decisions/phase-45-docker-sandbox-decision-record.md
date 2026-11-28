@@ -532,6 +532,36 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     - a tunnel whose client left during the lookup isn't opened;
     - two comments were corrected.
 
+### TFP-309 — The proxy password redacted, and the artifact route's containment check
+
+- **Phase:** 45 (placed before TFP-230 at Gate A, owner, 2026-11-29) ·
+  **Priority:** P2 · **Labels:** `security`, `run`
+- **Status:** Built (2026-11-29). RUN-104 and RUN-105.
+- **Problem it solves:** two host-path findings from D28's last zones at
+  Gate A.
+  - A proxy URL's password reaches a run's tests: `child-env.ts` passes
+    `HTTP_PROXY` and `HTTPS_PROXY` on (TFP-209). But a run's redaction
+    list held only the login's secrets, so a test that printed the setting
+    left the password in the report.
+  - The artifact route (`src/app/api/run/route.ts`) checked an artifact's
+    path with `startsWith(root)`, no separator. A file in
+    `.../artifacts-<id>-other` passed as inside `.../artifacts-<id>`.
+    TFP-198 fixed the same thing in `persistence.ts`.
+- **Scope:**
+  - the proxy password, as written and decoded, is added to the run's
+    redaction list (`proxySecrets`);
+  - the route uses `persistence.ts`'s `isInside`: a relative path, not a
+    string prefix.
+- **Acceptance criteria:** red first for each.
+  - A real run whose test prints `HTTPS_PROXY` and fails with it in its
+    message keeps the password nowhere: not in its output, result or saved
+    run. Red before: the password was in the saved result.
+  - An artifact in a sibling folder that starts with the run's folder name
+    gets 400, and its content isn't served. Red before: 200, with the
+    file's content.
+- **Not done:** the sandbox's own environment (TFP-230's condition 3).
+  There, no proxy setting enters the container at all.
+
 ### TFP-230 — Model-written tests run in the sandbox; results come back
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `run`, `report`

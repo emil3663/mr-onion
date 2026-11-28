@@ -8,7 +8,7 @@ import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import type { ContentProfile } from "@/lib/generate/mock/types";
 import { buildRunSnapshot, createEmptyProgress, plannedPlaceholders, finalizeRunJob, runJobs } from "@/lib/run/jobs";
-import { runEnv } from "@/lib/run/child-env";
+import { proxySecrets, runEnv } from "@/lib/run/child-env";
 import { authDirFor, prepareRunLogin, removeAuthState, removeStaleAuthDirs, STORAGE_STATE_ENV_VAR } from "@/lib/run/auth";
 import type { LoginConfig } from "@/lib/run/auth";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
@@ -253,7 +253,8 @@ export async function startRunJob(
         hostLimits,
         producedBy: currentVersion(),
         requestCap: null,
-        redactions: preparedLogin?.secrets ?? [],
+        // TFP-309: a proxy password the run passes on is a secret too.
+        redactions: [...(preparedLogin?.secrets ?? []), ...proxySecrets()],
         artifactFiles: new Map(),
         result: null,
     };

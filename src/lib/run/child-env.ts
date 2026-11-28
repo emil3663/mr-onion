@@ -47,3 +47,30 @@ export function runEnv(set: Record<string, string>, from: NodeJS.ProcessEnv = pr
     }
     return { ...env, ...underBothNames(set) };
 }
+
+/** The settings runEnv passes on that can carry a proxy password in their address. */
+const PROXY_NAMES = new Set(["HTTP_PROXY", "HTTPS_PROXY"]);
+
+/**
+ * TFP-309 (Phase 45, Gate A): the password in a proxy setting the run passes on, as written and decoded, so it is
+ * redacted like a login password. A test can read the setting (TFP-209), so without this a test that prints it, or
+ * fails with it in its message, would leave the password in the report.
+ */
+export function proxySecrets(from: Record<string, string | undefined> = process.env): string[] {
+    const secrets = new Set<string>();
+    for (const [name, value] of Object.entries(from)) {
+        if (!value || !PROXY_NAMES.has(name.toUpperCase())) continue;
+        let url: URL;
+        try {
+            url = new URL(value);
+        } catch {
+            continue;
+        }
+        if (!url.password) continue;
+        secrets.add(url.password);
+        try {
+            secrets.add(decodeURIComponent(url.password));
+        } catch { /* not valid percent-encoding: as written only */ }
+    }
+    return [...secrets];
+}

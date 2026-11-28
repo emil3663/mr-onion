@@ -166,3 +166,29 @@ test("GET /api/run?artifactId: during the run's save, waits for it and serves th
         runJobs.delete(runId);
     }
 });
+
+test("TFP-309: an artifact in a folder that only starts with the run's folder name isn't served (separator-safe, as TFP-198)", async () => {
+    const { runJobs } = await import("../../../lib/run/jobs.ts");
+    const runId = randomUUID();
+    const artifactDir = join(scratchRoot, `artifacts-${runId}`);
+    // A sibling whose name begins with the run's artifact folder's: a prefix check without a separator takes it as inside.
+    const sibling = `${artifactDir}-other`;
+    await mkdir(artifactDir, { recursive: true });
+    await mkdir(sibling, { recursive: true });
+    const outside = join(sibling, "secret.txt");
+    await writeFile(outside, "SECRET-OUTSIDE-THE-RUN", "utf8");
+    runJobs.set(runId, {
+        id: runId,
+        artifactDir,
+        artifactFiles: new Map([["x", { filePath: outside, fileName: "secret.txt", contentType: "text/plain" }]]),
+        result: { runId, runStatus: "failed" },
+    } as never);
+    try {
+        const res = await GET(new NextRequest(new URL(`http://localhost/api/run?runId=${runId}&artifactId=x`)));
+        const body = await res.text();
+        assert.equal(res.status, 400, body);
+        assert.doesNotMatch(body, /SECRET-OUTSIDE-THE-RUN/);
+    } finally {
+        runJobs.delete(runId);
+    }
+});

@@ -5,7 +5,7 @@ import { normalizeLoginConfig, RunLoginError } from "@/lib/run/auth";
 import { startRunJob } from "@/lib/run/executor";
 import { buildRunSnapshot, runJobs } from "@/lib/run/jobs";
 import type { RunStatusPayload } from "@/lib/run/jobs";
-import { isValidRunId, loadRunRecord, markRunAccessed, runEvidenceDir } from "@/lib/run/persistence";
+import { isInside, isValidRunId, loadRunRecord, markRunAccessed, runEvidenceDir } from "@/lib/run/persistence";
 import { readRunRequest } from "@/lib/run/run-request";
 
 export const runtime = "nodejs";
@@ -90,7 +90,8 @@ export async function GET(req: NextRequest) {
             resolve(runEvidenceDir(runId)),
         ];
 
-        if (!allowedRoots.some((root) => artifactPath.startsWith(root))) {
+        // TFP-309: inside a root by path, not by a string prefix, as TFP-198 does in persistence.ts.
+        if (!allowedRoots.some((root) => isInside(root, artifactPath))) {
             return NextResponse.json({ error: "Artifact path is invalid" }, { status: 400 });
         }
 
