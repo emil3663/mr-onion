@@ -1854,7 +1854,23 @@ Moved word for word from [`docs/test-plan/GEN.md`](../test-plan/GEN.md) by TFP-2
 
 ### TFP-307 - A permanent docs worktree on `main` for planning sessions (added 2026-11-28)
 
-- **Status:** Not started. Owner decision, 2026-11-28 (planning session),
+- **Status:** Done (2026-11-28). Verified (owner and planning session, 2026-11-28). The docs
+  worktree is `C:\Users\MSI workstation\source\repos\mr-onion-docs`, on
+  `main`; the setup notes are in `docs/WORKING_AGREEMENTS.md` ("Where
+  planning sessions write"). The first real change made the new way was
+  this entry itself: moved from the main clone (then on
+  `tfp-229-network`), committed in the docs worktree as `5887901`,
+  merged through PR #74, and the docs worktree fast-forwarded
+  after with nothing left over. `check:old-name` runs in the docs worktree
+  as it is, with no `npm ci`. The two scratchpad worktrees were removed
+  and pruned, neither holding a commit that wasn't on `origin/main`.
+  **Decided (owner, 2026-11-28):** pushes from the docs worktree go
+  through a short pull request branch, fast-forwarded to `main` once every
+  check passes, then the branch is deleted, not straight to `main` as the
+  Scope first said (`WORKING_AGREEMENTS.md` gives the steps). A VM or WSL
+  shell can see the docs worktree as prunable, so it's never pruned from
+  one.
+  Owner decision, 2026-11-28 (planning session),
   after doc edits from a planning session twice landed in a working copy
   that was on a feature branch (`tfp-292-check-hardening` on 2026-11-21,
   `tfp-228-sandbox` on 2026-11-23) and had to be separated before they

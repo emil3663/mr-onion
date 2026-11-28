@@ -58,7 +58,7 @@ approver.
 |---|---|---|
 | **Owner** | Emil | Makes owner decisions; gives confirmations; rules at gates. |
 | **Reviewer** | Martin | Independent review at stage gates; proposes skills and direction. |
-| **Planning session** | Claude in chat or Cowork | Decision records, backlogs, handovers, reviews, doc updates. Never edits code or commits. |
+| **Planning session** | Claude in chat or Cowork | Decision records, backlogs, handovers, reviews, doc updates, written only in the docs worktree on `main` (`mr-onion-docs`, below). Never edits code or commits; runs no git that changes anything (it reads with `git log`, `show`, `diff` and `status` to verify). |
 | **Implementing session** | Claude Code in VS Code | Builds tickets, runs checks, writes commit messages, commits and pushes. The only git driver on the repo. |
 | **Verifying session** | A fresh session that did not build the work | Runs `QUALITY_GATES.md` §5 with the `agent-report-verification` skill. |
 
@@ -113,6 +113,54 @@ Each known limitation in `TEST_PLAN.md` has an open issue (`known-limitation`),
 closed by the work that changes it; each phase from Phase 39 on has a
 tracking issue (`phase`), opened when its record locks, its gate rulings
 added as comments, closed by the commit that completes the phase (TFP-262).
+
+### Where planning sessions write: the docs worktree (TFP-307)
+
+A permanent worktree beside the clone holds `main`, so a planning
+session's doc edit never lands beside a ticket's unfinished code:
+
+| Folder | Branch | Who writes there |
+|---|---|---|
+| `C:\Users\MSI workstation\source\repos\mr-onion-docs` | `main`, for good | Planning sessions (docs only); Claude Code commits from it |
+| The main clone, beside it in `source\repos` | ticket branches only | Claude Code; a planning session only reads code here |
+
+- **Before a planning session's first edit,** the docs worktree is brought
+  up to date:
+  `git -C "C:\Users\MSI workstation\source\repos\mr-onion-docs" pull --ff-only`.
+  The planning session runs no git that changes anything, and Claude
+  Code can't tell when one starts, so the owner runs it, or asks Claude Code to, when starting a
+  planning session. Claude Code also runs it after each push from the
+  docs worktree.
+- **Claude Code commits a planning session's doc changes from the docs
+  worktree** to `main` (Conventional Commits, `docs` type) and pushes
+  them through a short pull request branch (decided, owner, 2026-11-28),
+  as every push to `main` has gone since 2026-11-23:
+  1. `git push origin HEAD:refs/heads/docs-<topic>`, then
+     `gh pr create --base main --head docs-<topic>`;
+  2. once `gh pr checks` passes every check, `git push origin
+     <commit>:main` from the docs worktree. That is a fast-forward:
+     GitHub's merge buttons would make a new commit, and the next
+     `pull --ff-only` would then fail;
+  3. `git push origin --delete docs-<topic>`, then `pull --ff-only`. The
+     docs worktree shows `main...origin/main` with nothing left over.
+
+  A ticket branch that needs those docs rebases onto `origin/main` as
+  usual. Either way the commits are the small, reviewable commits on
+  `main` that the paragraph above describes.
+- **The main clone starts each ticket from `origin/main`**
+  (`git switch -c <branch> origin/main`) and never checks out `main`.
+  Git refuses it while the docs worktree holds it: `fatal: 'main' is
+  already used by worktree at '…/mr-onion-docs'`.
+- **Checks in the docs worktree:** `npm run check:old-name` runs there as
+  it is. It uses only Node's own modules and finds the repo from its own
+  path, so the docs worktree needs no `npm ci` (checked 2026-11-28).
+  `check:doc-status` (TFP-302) is to run the same way when it's built.
+  The docs worktree runs no tickets, builds or tests, so the parallel-work
+  rules below don't apply to it.
+- **Never prune from a VM or WSL shell.** Seen from one, the docs
+  worktree can look "prunable": its Windows path isn't visible there.
+  `git worktree prune` run there would drop it from the repo's list.
+  Run `git worktree list` and `prune` from Windows only.
 
 ---
 
@@ -200,6 +248,10 @@ loop like any other work.
 | `SECURITY.md` | The security model, what each area does, and how to report a problem | When a gate, guard, sandbox or supported-version rule changes |
 | `CHANGELOG.md` | What changed for a user, per version; `[Unreleased]` for what's on `main` | In the commit that changes user-visible behaviour, and at each phase completion |
 | This file | How work is done | When the loop changes; reviewed at each phase completion |
+
+A planning session edits these in the docs worktree, on `main`
+([Where planning sessions write](#where-planning-sessions-write-the-docs-worktree-tfp-307)),
+never in the main clone.
 
 Each of these should carry its last-reviewed date near the top (the
 overview and this file do; TFP-255 and TFP-256 add the rest). The weekly
