@@ -1852,6 +1852,78 @@ Moved word for word from [`docs/test-plan/GEN.md`](../test-plan/GEN.md) by TFP-2
 
 ---
 
+### TFP-307 - A permanent docs worktree on `main` for planning sessions (added 2026-11-28)
+
+- **Status:** Not started. Owner decision, 2026-11-28 (planning session),
+  after doc edits from a planning session twice landed in a working copy
+  that was on a feature branch (`tfp-292-check-hardening` on 2026-11-21,
+  `tfp-228-sandbox` on 2026-11-23) and had to be separated before they
+  could be committed.
+- **Problem:** Planning sessions (chat or Cowork) edit docs in the same
+  folder as the code: `C:\Users\MSI workstation\source\repos\testforge`.
+  That folder is on whatever ticket branch is current, so a doc edit meant
+  for `main` lands beside unfinished code. Each time, the planning session
+  has to check `git status` file by file, and Claude Code has to commit the
+  docs apart from the ticket's work. Claude Code already uses temporary
+  worktrees for doc branches (`docs-tfp-306`, `docs-advisory-published`
+  under its scratchpad, both prunable); planning sessions have nothing
+  equivalent.
+- **Scope:**
+  - Add a permanent worktree next to the clone, checked out on `main`:
+    `git worktree add "C:\Users\MSI workstation\source\repos\mr-onion-docs" main`.
+    It holds `main` for good: the main clone works on ticket branches only,
+    and starts each one from `origin/main`
+    (`git switch -c <branch> origin/main`), never by checking out `main`
+    there (git refuses a branch checked out in two worktrees).
+  - Planning sessions edit docs **only** in `mr-onion-docs`, and never run
+    git there: before a session's first edit, Claude Code (or Emil) brings it
+    up to date with `git -C <docs worktree> pull --ff-only`. The planning
+    session reads the code from the main clone when it needs to; it doesn't
+    write there.
+  - Claude Code commits a planning session's doc changes from
+    `mr-onion-docs` straight to `main` (Conventional Commits, `docs:` type,
+    as today) and pushes, then fast-forwards the docs worktree again. A
+    ticket branch that also needs those docs rebases onto `origin/main` as
+    usual.
+  - Whatever `npm run check:old-name` (and later `check:doc-status`,
+    TFP-302) needs to run in the docs worktree: an `npm ci` there once, or
+    the check run from the main clone against the docs worktree's files.
+    Record which in the doc below.
+  - Prune the two stale scratchpad worktrees (`git worktree prune`, after
+    checking neither holds unpushed commits).
+  - `docs/WORKING_AGREEMENTS.md`: the **Planning session** row and the
+    loop say where planning sessions write (`mr-onion-docs`, on `main`) and
+    the ff-only step before an edit; the "Docs that must stay true" section
+    points to it. `CLAUDE.md` gains one line: doc commits from a planning
+    session are made from the docs worktree, never on a ticket branch.
+- **Out of scope:** running work in parallel (one ticket at a time stays
+  the rule; the worktree separates branches, not sessions); moving the main
+  clone; the old duplicate `testforge` folder in the home directory (owner
+  decision, separately); any change to how ticket branches reach `main`.
+- **Acceptance criteria:**
+  - `git worktree list` shows the main clone on a ticket branch and
+    `mr-onion-docs` on `main`, and no prunable entries.
+  - **Red first:** with the main clone on a ticket branch, a test edit to a
+    doc in `mr-onion-docs` appears in that worktree's `git status` and not
+    in the main clone's; a check-out of `main` in the main clone is refused
+    (`fatal: 'main' is already used by worktree …`). Quote both in the
+    commit body.
+  - One real planning-session doc change goes the whole way: edited in
+    `mr-onion-docs`, committed and pushed from there by Claude Code, and the
+    docs worktree fast-forwarded afterwards with nothing left over.
+  - `npm run check:old-name` passes for a commit made from the docs
+    worktree, run the way the doc records.
+  - The `WORKING_AGREEMENTS.md` and `CLAUDE.md` lines above are in the same
+    commit as the setup notes.
+- **Owner steps after it lands:** connect `mr-onion-docs` (not the main
+  clone) as the folder for planning chats in the Claude desktop app; connect
+  the main clone as well only when a planning session needs to read code,
+  and treat it as read-only there.
+- **Dependencies:** none; build between tickets, when the main clone has
+  no uncommitted work.
+
+---
+
 ## Owner plans to carry into the register (2026-10-28) — carried 2026-10-30 as D38 and D39
 
 To add to `deferred-work-register.md` once Claude Code's D37 commit has
