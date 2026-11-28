@@ -460,11 +460,21 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     - **WSL (Ubuntu) against Docker Desktop's engine:** 16 of 17 passed,
       the relay route included. The Toolshop case failed only at its
       host half: WSL's browser folder has no Chromium for Playwright 1.62.
-    - **The native Linux engine:** not yet. The nightly's unit run on
-      `ubuntu-26.04` runs the loopback-route case (a local page and its
-      own API through the relay, on the bridge gateway). The Toolshop
-      case skips there (no Toolshop), so on Linux the route is proven by
-      the loopback case, not the Toolshop.
+    - **The native Linux engine** (the nightly's unit run on
+      `ubuntu-26.04`, dispatched on the branch):
+      - On `a363612` (run 46193942793), it failed: 988 tests, 944 passed,
+        1 failed. Every local target was refused, because the relay's
+        address check listed the machine's interfaces, and Node leaves out
+        `docker0` while it's down (no container on the default bridge
+        yet). Fixed by asking by binding to the address (PR #80).
+      - On `16cda32` (run 46195726852): 989 tests, 946 passed, 0 failed,
+        43 skipped (TFP-292's 40, the Toolshop case and two Windows-only
+        cases).
+      - Passing there: the loopback-route case (a local page and its own
+        API through the relay on the bridge gateway), the gateway case,
+        the own-port case and the DNS-to-private case.
+      - The Toolshop case skips there (no Toolshop), so on Linux the route
+        is proven by the loopback case, not the Toolshop.
   - **Not covered** (accepted as recorded, owner, 2026-11-28; both in the
     deferred-work register, unplaced):
     - **An HTTPS tunnel's TLS name (SNI):** the proxy sees only the
