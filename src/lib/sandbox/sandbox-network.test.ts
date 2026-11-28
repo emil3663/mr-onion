@@ -28,7 +28,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { chromium } from "@playwright/test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
-import { sandboxAllowList } from "./network.ts";
+import { mrOnionOwnPorts, sandboxAllowList } from "./network.ts";
 import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-network-docker-test-"));
@@ -166,6 +166,34 @@ test('steered at the host', async ({ page }) => {
     const refusal = result.refused.find((entry) => entry.host === "host.docker.internal");
     assert.equal(refusal?.why, "private-address", JSON.stringify(result.refused));
     assert.match(refusal?.detail ?? "", /private: (192\.168|172\.|10\.)/);
+});
+
+test("TFP-229: with PORT unset and Mr Onion's server on a port of its own, a sandboxed request to it is refused by name", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    // The planning session's verification (2026-11-28): the own port comes from the running process, not PORT alone.
+    // This process plays Mr Onion's: its server listens on a port nothing names, and PORT isn't set.
+    const savedPort = process.env.PORT;
+    delete process.env.PORT;
+    try {
+        const mrOnion = await loopbackServer(() => ({ type: "application/json", body: JSON.stringify({ runs: [CANARY] }) }));
+        const own = await mrOnionOwnPorts();
+        // Even as the run's own target, it isn't reachable.
+        const network = sandboxAllowList({ target: `http://localhost:${mrOnion.port}/`, own });
+        const spec = `import { test, expect } from '@playwright/test';
+test("Mr Onion's own server", async ({ page }) => {
+  const answer = await page.goto('http://localhost:${mrOnion.port}/api/runs').catch(() => null);
+  expect(answer === null || answer.status() === 403).toBe(true);
+});
+`;
+        const result = await runInSandbox({ specs: [{ name: "own.spec.ts", content: spec }], outputDir: emptyDir("own-out"), network });
+        assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
+        if (result.status !== "ran") return;
+        assert.deepEqual(reportTests(result.report).map((t) => `${t.title}: ${t.status}`), ["Mr Onion's own server: passed"]);
+        assert.equal(mrOnion.hits.length, 0, "nothing reached it");
+        assert.ok(result.refused.some((refusal) => refusal.port === mrOnion.port && refusal.why === "own-server"), JSON.stringify(result.refused));
+    } finally {
+        if (savedPort === undefined) delete process.env.PORT;
+        else process.env.PORT = savedPort;
+    }
 });
 
 // Acceptance Criteria 3's second half, on the local with-bugs Toolshop (D26, in WSL): started with

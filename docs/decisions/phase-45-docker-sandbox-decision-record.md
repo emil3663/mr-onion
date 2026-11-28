@@ -396,9 +396,16 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     party: owner to confirm.
 
     A local pair is allowed only for a local target. Mr Onion's own
-    server (the port in `PORT`, which `next start` and `next dev` set
-    to the port they listen on) and the local model's (Ollama's) are
-    never allowed, whatever the run names. The proxy refuses them again
+    ports and the local model's (Ollama's) are never allowed, whatever
+    the run names. Mr Onion's own ports are every TCP port its own
+    process is listening on, read from the system (`/proc` on Linux,
+    `netstat -ano` on Windows, `lsof` elsewhere), plus `PORT`. When
+    they can't be read, 3000 and 3100 are refused too. That's from the
+    planning session's verification (2026-11-28): `PORT` alone missed a
+    server started without it. Red first: with `PORT` unset and the
+    server on a port of its own, a sandboxed request to it reached it
+    ("Mr Onion's own server: failed"); now it's refused by name. The
+    Windows and Linux readers are tested; `lsof` (macOS) isn't. The proxy refuses them again
     by name. Docker's own names and third parties are left out, each
     with why. `urlsTheCrawlRecorded` reads the crawls' addresses, ports
     included; `hostsTheCrawlRecorded` now reads its hosts from it,

@@ -17,6 +17,8 @@
  * test's text, so it's read through readSandboxOutput's rules (a regular file, no link, capped) and each line is
  * checked field by field: a host that isn't a host name or an IP address isn't shown, only counted.
  */
+import { spawn } from "node:child_process";
+import { readdir, readFile, readlink } from "node:fs/promises";
 import { isIP } from "node:net";
 import { sameSite } from "@/lib/ownership/site-hosts";
 import { DEFAULT_OLLAMA_BASE_URL } from "@/lib/generate/ollama";
@@ -94,14 +96,92 @@ export function showEndpoint(endpoint: SandboxEndpoint): string {
     return `${endpoint.host.includes(":") ? `[${endpoint.host}]` : endpoint.host}:${endpoint.port}`;
 }
 
-/** Mr Onion's own server (the port `next start` or `next dev` listens on) and the local model's, when it's local. */
-export function mrOnionOwnPorts(env: Record<string, string | undefined> = process.env): OwnPort[] {
+/** The ports Mr Onion is run on (`npm run dev` and `start` take 3000, the live checks 3100), refused when its own can't be read. */
+export const MR_ONION_USUAL_PORTS = [3000, 3100] as const;
+
+function addOwn(own: OwnPort[], port: number, what: string) {
+    if (Number.isInteger(port) && port > 0 && port <= 65535 && !own.some((entry) => entry.port === port)) own.push({ port, what });
+}
+
+/**
+ * Mr Onion's own ports: every TCP port its own process is listening on, read from the system (planning session's
+ * verification, 2026-11-28: `PORT` alone misses a server started without it), the port in `PORT` too, and the local
+ * model's when it's local. When the process's ports can't be read, the ports Mr Onion is usually run on are refused
+ * as well. Read before the run's relays start, so their ports aren't counted.
+ */
+export async function mrOnionOwnPorts(env: Record<string, string | undefined> = process.env, listening: () => Promise<number[] | null> = () => listeningPorts()): Promise<OwnPort[]> {
     const own: OwnPort[] = [];
-    const serverPort = Number(env.PORT);
-    if (Number.isInteger(serverPort) && serverPort > 0) own.push({ port: serverPort, what: "Mr Onion's own server" });
+    const ports = await listening().catch(() => null);
+    for (const port of ports ?? []) addOwn(own, port, "Mr Onion's own server");
+    addOwn(own, Number(env.PORT), "Mr Onion's own server");
+    if (ports === null) for (const port of MR_ONION_USUAL_PORTS) addOwn(own, port, "a port Mr Onion is run on (its own couldn't be read)");
     const ollama = endpointOf(setting("OLLAMA_BASE_URL")?.trim() || DEFAULT_OLLAMA_BASE_URL);
-    if (ollama && isLoopbackHost(ollama.host) && !own.some((entry) => entry.port === ollama.port)) own.push({ port: ollama.port, what: "the local model's server (Ollama)" });
+    if (ollama && isLoopbackHost(ollama.host)) addOwn(own, ollama.port, "the local model's server (Ollama)");
     return own;
+}
+
+function run(command: string, args: string[]): Promise<string | null> {
+    return new Promise((resolve) => {
+        let out = "";
+        let child;
+        try {
+            child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+        } catch {
+            resolve(null);
+            return;
+        }
+        const timer = setTimeout(() => child.kill(), 10_000);
+        child.stdout.on("data", (chunk: Buffer) => { out += chunk.toString(); });
+        child.on("error", () => { clearTimeout(timer); resolve(null); });
+        child.on("close", (code) => { clearTimeout(timer); resolve(code === 0 ? out : null); });
+    });
+}
+
+/**
+ * The TCP ports a process is listening on, from the system, or null if they can't be read: on Linux from /proc
+ * (the process's socket inodes against /proc/net/tcp and tcp6), on Windows from `netstat -ano`, elsewhere from `lsof`.
+ */
+export async function listeningPorts(pid: number = process.pid, platform: NodeJS.Platform = process.platform): Promise<number[] | null> {
+    const ports = new Set<number>();
+    if (platform === "linux") {
+        try {
+            const inodes = new Set<string>();
+            for (const fd of await readdir(`/proc/${pid}/fd`)) {
+                const target = await readlink(`/proc/${pid}/fd/${fd}`).catch(() => "");
+                const socket = /^socket:\[(\d+)\]$/.exec(target);
+                if (socket) inodes.add(socket[1]);
+            }
+            for (const table of ["tcp", "tcp6"]) {
+                const text = await readFile(`/proc/${pid}/net/${table}`, "utf8").catch(() => "");
+                for (const line of text.split("\n").slice(1)) {
+                    const fields = line.trim().split(/\s+/);
+                    // local_address is ADDR:PORT in hex; state 0A is LISTEN; field 9 is the inode.
+                    if (fields[3] === "0A" && inodes.has(fields[9])) ports.add(parseInt(fields[1].split(":").at(-1)!, 16));
+                }
+            }
+            return [...ports];
+        } catch {
+            return null;
+        }
+    }
+    if (platform === "win32") {
+        const out = await run("netstat", ["-ano", "-p", "TCP"]);
+        const out6 = await run("netstat", ["-ano", "-p", "TCPv6"]);
+        if (out === null && out6 === null) return null;
+        for (const line of `${out ?? ""}\n${out6 ?? ""}`.split(/\r?\n/)) {
+            const fields = line.trim().split(/\s+/);
+            // A listening socket has no remote end (0.0.0.0:0, [::]:0); the state's own word is in the system's language.
+            if (fields[0] === "TCP" && /^(0\.0\.0\.0|\[::\]):0$/.test(fields[2] ?? "") && fields.at(-1) === String(pid)) ports.add(Number(fields[1].split(":").at(-1)));
+        }
+        return [...ports];
+    }
+    const out = await run("lsof", ["-nP", "-a", "-p", String(pid), "-iTCP", "-sTCP:LISTEN", "-Fn"]);
+    if (out === null) return null;
+    for (const line of out.split("\n")) {
+        const name = /^n.*:(\d+)$/.exec(line.trim());
+        if (name) ports.add(Number(name[1]));
+    }
+    return [...ports];
 }
 
 /**

@@ -134,9 +134,17 @@ test("TFP-229: a remote target's allowed set is the site's own host:port pairs, 
     assert.ok(!set.remote.some((entry) => entry.port === 80), "port 80 wasn't named, so it isn't allowed");
 });
 
-test("TFP-229: Mr Onion's own ports are the port its server listens on and the local model's, when that's local", () => {
-    assert.deepEqual(mrOnionOwnPorts({ PORT: "3001" }).map((entry) => entry.port).sort(), [11434, 3001]);
-    assert.deepEqual(mrOnionOwnPorts({}).map((entry) => entry.port), [11434], "the CLI has no server of its own");
+test("TFP-229: Mr Onion's own ports are the ports its own process listens on, PORT set or not; if those can't be read, 3000 and 3100 too", async () => {
+    // Planning session's verification (2026-11-28): PORT alone misses a server started without it.
+    const server = createServer();
+    const port = await listen(server);
+    const own = (await mrOnionOwnPorts({})).map((entry) => entry.port);
+    assert.ok(own.includes(port), `with PORT unset, the port this process listens on (${port}) is its own: ${own.join(", ")}`);
+    const byNumber = (a: number, b: number) => a - b;
+    const unread = (await mrOnionOwnPorts({}, async () => null)).map((entry) => entry.port).sort(byNumber);
+    assert.deepEqual(unread, [3000, 3100, 11434], "the ports Mr Onion is run on, when its own can't be read");
+    const named = (await mrOnionOwnPorts({ PORT: "3005" }, async () => [])).map((entry) => entry.port).sort(byNumber);
+    assert.deepEqual(named, [3005, 11434], "PORT counts too");
 });
 
 // --- The proxy's log, read as data.
