@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 verified (owner and planning session, 2026-11-28); next, Gate A.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 next.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -346,7 +346,7 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 ### TFP-229 — The network: target hosts only, and local targets through the host
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `run`
-- **Status:** Built (2026-11-28). Verified (owner and planning session, 2026-11-28), with one fix before pushing: Mr Onion's own ports from its running process. `sandbox/proxy.mjs`,
+- **Status:** **Done** (2026-11-29, PRs #78 and #80). Built 2026-11-28. Verified (owner and planning session, 2026-11-28), with one fix before pushing: Mr Onion's own ports from its running process. `sandbox/proxy.mjs`,
   `sandbox/addresses.mjs`, `src/lib/sandbox/network.ts` and `relay.ts`;
   RUN-99 to RUN-103. Nothing routes a test to the sandbox yet (TFP-230).
 - **Scope:** Decision 3. Acceptance Criteria 3.
@@ -542,6 +542,23 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   - the report sections unchanged;
   - `TEST_PLAN.md` cases.
 - **Dependencies:** TFP-229.
+- **Acceptance criteria added at Gate A (owner, 2026-11-29),** from D28's
+  last two zones (`src/lib/run/child-env.ts`, and the paths that read model
+  output into reports). TFP-230 must meet all three:
+  1. **(High)** An attachment path in a sandbox report maps into the output
+     folder (`/sandbox/out/...` to a path relative to it) and is read
+     through `readSandboxOutput`. It's never resolved on the host. Today
+     `createExecutionArtifacts` (`src/lib/report/artifacts.ts`) resolves
+     `attachment.path` against the host, and `persistence.ts` moves that
+     file into the run's evidence. A sandbox report naming a host file would
+     have it moved and served.
+  2. **(Medium)** The credential scan doesn't follow links: `listFiles` and
+     `scrubFile` (`src/lib/run/redact.ts`) treat a link as a file, and read
+     and rewrite its target. And the sandbox's report is redacted with the
+     run's secrets before it's stored; `runInSandbox` returns it as it came.
+  3. **(Low)** `options.env` takes an explicit allow-list of names, not
+     whatever a caller passes. `REFUSED_ENV` checks names only, so a value
+     such as a proxy URL with a password would pass.
 - **Added (owner, 2026-11-21, with TFP-292):** model-written bodies run
   again only inside the sandbox, with the code check's allowlist kept as a
   first filter. Until then they don't run at all
@@ -578,6 +595,17 @@ runs only on manual dispatch.
 ### Gate A — Contained
 - TFP-228 and TFP-229 landed and independently verified.
 - Acceptance Criteria 2 and 3 are shown.
+
+**Ruling (owner, 2026-11-29): passed, once PR #80 merged with every check
+green** (merged 2026-11-29). The evidence:
+
+| Evidence | Result |
+|---|---|
+| Full local regression run (`a363612`) | 140 of 140 passed, 11.2 min |
+| The four sandbox test files on Docker Desktop, the with-bugs Toolshop up | 39 tests, 38 passed, 0 failed, 1 skipped (the symbolic-link case this machine can't run). The Toolshop listed 9 products on the host and 9 in the sandbox |
+| The nightly's unit run on a native Linux engine (`ubuntu-26.04`) | On `a363612`: 1 failed, every local target refused (TFP-229's relay address check); on `16cda32`, the fix (PR #80): 989 tests, 946 passed, 0 failed, 43 skipped |
+| `check:template-unchanged` | 172 of 172 identical |
+| D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
 - TFP-230 and TFP-231 landed and independently verified.
