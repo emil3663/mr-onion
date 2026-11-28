@@ -26,7 +26,7 @@ import { after, test } from "node:test";
 import { addressRefusal } from "../../../sandbox/addresses.mjs";
 import { startProxy } from "../../../sandbox/proxy.mjs";
 import { describeRefusal, mrOnionOwnPorts, parseRefusalLine, readRefusals, REFUSAL_LOG, sandboxAllowList } from "./network.ts";
-import { startRelays } from "./relay.ts";
+import { isOwnAddress, startRelays } from "./relay.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-network-test-"));
 const closers: Array<() => Promise<void> | void> = [];
@@ -332,4 +332,11 @@ test("TFP-229: a local target goes through the relay to that one port on this ma
     assert.equal((await viaProxy(port, `http://127.0.0.1:${page.port}/`)).status, 403, "another name for it isn't the pair the run named");
     assert.deepEqual(lines().map((line) => `${line.host}:${line.port}`), [`127.0.0.1:${page.port}`]);
     await assert.rejects(startRelays([{ host: "example.com", port: 80 }], { bind: "127.0.0.1", dial: "127.0.0.1", engine: "docker-desktop" }), /isn't a local host/);
+});
+
+test("TFP-229: an address is this machine's when a socket can be bound to it, whether or not its interface is up", async () => {
+    // Node lists only interfaces that are up; docker0 is down until a container joins the default bridge, so the
+    // relay's address on a Linux engine is asked by binding to it (the nightly on a native Linux engine, 2026-11-28).
+    assert.equal(await isOwnAddress("127.0.0.1"), true);
+    assert.equal(await isOwnAddress("192.0.2.1"), false, "a documentation address no machine holds");
 });

@@ -20,7 +20,6 @@
  */
 import { spawn } from "node:child_process";
 import { createServer, connect, type Server, type Socket } from "node:net";
-import { networkInterfaces } from "node:os";
 import { isLoopbackHost, type SandboxEndpoint } from "./network";
 
 export interface LocalRoute {
@@ -54,10 +53,22 @@ export async function localRoute(docker: string, dockerEnv: NodeJS.ProcessEnv): 
     if (/docker desktop/i.test(info.stdout)) return { bind: "127.0.0.1", dial: "host.docker.internal", engine: "docker-desktop" };
     const inspect = await output(docker, ["network", "inspect", "bridge", "--format", "{{range .IPAM.Config}}{{.Gateway}} {{end}}"], dockerEnv);
     const gateways = inspect.stdout.trim().split(/\s+/).filter(Boolean);
-    const own = new Set(Object.values(networkInterfaces()).flatMap((entries) => (entries ?? []).map((entry) => entry.address)));
-    const gateway = gateways.find((address) => own.has(address));
+    // Whether an address is this machine's is asked by binding to it, not by listing the interfaces: Node lists only
+    // interfaces that are up, and docker0 is down while no container is on the default bridge, which is the case here,
+    // before the proxy starts (the nightly on a native Linux engine, 2026-11-28).
+    let gateway: string | undefined;
+    for (const address of gateways) if (await isOwnAddress(address)) { gateway = address; break; }
     if (!gateway) return { problem: `the Docker engine isn't on this machine (its bridge gateway ${gateways.join(", ") || "is unknown"} isn't one of this machine's addresses), so local targets can't be reached` };
     return { bind: gateway, dial: "host.docker.internal", engine: "linux" };
+}
+
+/** Whether this machine holds `address`: a socket can be bound to it (EADDRNOTAVAIL otherwise). */
+export function isOwnAddress(address: string): Promise<boolean> {
+    return new Promise((resolve) => {
+        const probe = createServer();
+        probe.once("error", () => resolve(false));
+        probe.listen(0, address, () => probe.close(() => resolve(true)));
+    });
 }
 
 /** The loopback address to connect to for a local endpoint's host. */
