@@ -236,6 +236,17 @@ no automated browser shows. Three rules catch those earlier:
   release that carries a security fix whose advisory isn't published yet
   updates the public docs about that fix when the advisory is published,
   not before; the tag's report says which docs wait for it.
+- **Independent review at a phase's last gate** (owner decision,
+  2026-11-29). The phase's last pull request gets an independent review
+  before the gate is passed: Claude Code Review at its Deep level where the
+  plan includes it, otherwise `/code-review` in a fresh session given only
+  the diff and the phase record's acceptance criteria, never the reasoning
+  that produced the work. The gate report lists its findings, each fixed
+  or ruled on by the owner. Ordinary tickets keep the fresh-context review
+  in `CLAUDE.md` ("Before reporting a ticket done"). Agents that push or
+  approve on their own (PR Steward, Claude Approvals, `/ship`'s watch) are
+  not used here: a fix still needs its failing test first (§1), and only
+  the owner passes a gate.
 - **Commits** follow Conventional Commits and give the reason for the
   change, the alternatives that were rejected, and what the change does not
   do.
