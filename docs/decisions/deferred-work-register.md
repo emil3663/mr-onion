@@ -262,6 +262,7 @@ Statuses:
 | D54 | A stronger local model through MoE expert offload: a mixture-of-experts model (26B to 35B total, a few billion active, for example the Qwen 3.6 35B-A3B or Gemma 4 26B-A4B class) run with llama.cpp's `--n-cpu-moe` / `--cpu-moe`, so the expert weights sit in system RAM and the rest on the GPU, measured against the current Ollama model on this laptop (RTX 2050 4 GB, 40 GB RAM in mismatched 8 + 32 GB sticks). **Step 1, now (no code change):** speed only. `llama-bench` / `llama-server` on two or three such models at Q4, recording tokens per second for prompt and generation, peak RAM and VRAM, and whether the machine stays usable; one overnight quiet-machine session (standing rule). Stop here if generation is far below the current model's. **Step 2, after Phase 45:** quality, once model-written tests run again in the sandbox: `npm run benchmark:local` and `npm run compare:generators` with each model, plus a planted-defect benchmark with an independent oracle (as in the 2026-11-21 outside audit), scoring defects found, false alarms, tests that compile but check the wrong thing (#13), and minutes per run. Adopt only if it clearly beats the current model on this laptop. Mr Onion reaches models through Ollama's API, so adopting a llama.cpp server is a code change (its own ticket); check first whether Ollama or LM Studio can offload MoE experts the same way | Owner, 2026-11-28 (planning session) | Wanted soon: "I would really like this investigated some time soon" | **Planned** | Step 1 at the next quiet-machine slot; step 2 straight after Phase 45 | Step 1: nothing; step 2: Phase 45 |
 | D55 | The sandbox reaching a LAN target (`http://192.168.1.17`): TFP-229 refuses every private address, so a site on the LAN can't be tested by model-written tests. A later option: allow a LAN host the owner has confirmed for that site under Phase 43's ownership confirmation, through the proxy or the relay | Phase 45, TFP-229's "Not covered" (accepted as recorded, owner, 2026-11-28) | Wanted later; not placed | Open | - | Placement; Phase 45 done |
 | D56 | TLS domain fronting through the sandbox's proxy: an HTTPS tunnel's server name (SNI) is the test's, so a test can tunnel to an allowed site's address and name another site behind the same shared front end. Closing it needs the proxy to read the TLS ClientHello's SNI and check it against the allowed pair | Phase 45, TFP-229's "Not covered" (accepted as recorded, owner, 2026-11-28) | Wanted later; not placed | Open | - | Placement |
+| D57 | TFP-308: GET requests that change a site. The read-only guard stops every method but GET, HEAD and QUERY, and every form submission, but a link that acts when visited (`/account/delete?id=5`, `/unsubscribe`, `/logout`) is still followed by the crawl and by link-following tests, signed-in runs included | Owner, 2026-11-29, from a Guardian360 video on whether tests can break a site | Wanted, sooner than D10 because signed-in runs exist today | Open | - | Placement. The ticket is under "D57, GET requests that change a site" below |
 
 **D39, before the name is committed (2026-10-30).** "Mr Onion" is the
 proposed name. First checks: no software, app, GitHub project or testing tool
@@ -442,6 +443,49 @@ Phase 41's interactions and D2's APG checks.
   for.
 - A failure rule is considered only once measurement shows the numbers are
   stable.
+
+**D57, GET requests that change a site (TFP-308, 2026-11-29).** Proposed
+ticket; scope **[for Emil]** until it's placed.
+
+*Why:* GET, HEAD and QUERY are safe only when a site follows HTTP's rules.
+Some sites act on a plain visit: a delete or unsubscribe link, a logout, an
+"approve" link in an admin page. The read-only guard lets those through,
+because they're GETs, and nothing in the crawl or the link-following tests
+holds them back (checked on `main`, 2026-11-29: the only "delete" in the
+code is a control label in `dom-snapshot.ts`). On a signed-in run that can
+delete or change real data on a badly built site, which is the harm Phase 35
+Decision 8 rules out.
+
+*Proposed scope [for Emil]:*
+- **Skip links that look like actions,** in the crawl and in every test that
+  follows a link: a path segment or query parameter matching delete, remove,
+  destroy, logout, log-out, signout, sign-out, unsubscribe, cancel,
+  deactivate, approve, reject, confirm, reset, or an `action=`, `do=` or
+  `cmd=` parameter. One shared list, matched on whole words in a path
+  segment or parameter, so a page like `/removals-company` isn't skipped.
+- **Signed-in runs are stricter:** a link-following test visits only
+  addresses the saved crawl already reached without signing in, or that the
+  signed-in crawl reached through the skip rule above.
+- **Every skipped link is named in the report,** under the area it came
+  from, with the word that matched, so the tester sees what wasn't tested
+  and can allow one by hand.
+- **A "what Mr Onion sent" summary** in each report and the HTML export:
+  requests per host, by method, and what the guards stopped. A site owner
+  can see the run was gentle.
+
+*Acceptance:*
+- Red first, on a local fixture whose `/items/delete?id=1` removes an item on
+  a GET: today a Standard run (signed in and not) visits it and the item is
+  gone; after, the item stays, and the report names the skipped link and the
+  matched word.
+- The fixture's ordinary links are all still visited (no drop in
+  coverage on the clean Toolshop's crawl beyond the links the list names).
+- The summary's counts match the run's recorded requests on the fixture.
+- `check:template-unchanged`: any changed output is the skipped links only,
+  shown and accepted by the owner.
+
+*Related:* D10 (authenticated and active security) builds on it; D24 (load
+testing) stays behind its own tick.
 
 **D10, from GitHub issue #3 (2026-11-21).** Martin's issue proposes two
 checks; the owner's reply on the issue changes their shape. Starting points
