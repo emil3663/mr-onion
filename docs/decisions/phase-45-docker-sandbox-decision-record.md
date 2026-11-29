@@ -549,18 +549,33 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     TFP-198 fixed the same thing in `persistence.ts`.
 - **Scope:**
   - the proxy password, as written and decoded, is added to the run's
-    redaction list (`proxySecrets`);
+    redaction list (`proxySecrets`). That includes a setting without a
+    scheme (`ops:secret@proxy:8080`, read as http) and a token as the user
+    name. As for a login, a secret under 4 characters isn't redacted;
   - the route uses `persistence.ts`'s `isInside`: a relative path, not a
     string prefix.
 - **Acceptance criteria:** red first for each.
-  - A real run whose test prints `HTTPS_PROXY` and fails with it in its
-    message keeps the password nowhere: not in its output, result or saved
-    run. Red before: the password was in the saved result.
+  - A real run whose test fails with `HTTPS_PROXY` in its message keeps
+    the password in neither its result nor its saved run; the message
+    reads `http://ops:[redacted]@...`. Red before: the password was in
+    the saved result.
   - An artifact in a sibling folder that starts with the run's folder name
     gets 400, and its content isn't served. Red before: 200, with the
     file's content.
-- **Not done:** the sandbox's own environment (TFP-230's condition 3).
-  There, no proxy setting enters the container at all.
+- **Not done:**
+  - **The sandbox's own environment** (TFP-230's condition 3): no proxy
+    setting enters the container there at all.
+  - **Gap runs** (`gap-run.ts`): they pass the proxy settings on too, and
+    return a failure's message without this redaction. Not live while
+    TFP-292 holds model-written bodies back; TFP-230 moves them into the
+    sandbox, which gets no proxy setting.
+- **Found by the fresh-context review and fixed:**
+  - a setting without a scheme went unredacted;
+  - a token-only user name went unredacted;
+  - the 4-character minimum wasn't stated;
+  - the test claimed to check the console output, which the run's
+    reporters don't keep. It now checks the result's redacted message and
+    the saved run.
 
 ### TFP-230 — Model-written tests run in the sandbox; results come back
 

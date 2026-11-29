@@ -54,7 +54,9 @@ const PROXY_NAMES = new Set(["HTTP_PROXY", "HTTPS_PROXY"]);
 /**
  * TFP-309 (Phase 45, Gate A): the password in a proxy setting the run passes on, as written and decoded, so it is
  * redacted like a login password. A test can read the setting (TFP-209), so without this a test that prints it, or
- * fails with it in its message, would leave the password in the report.
+ * fails with it in its message, would leave the password in the report. A setting written without a scheme
+ * (`ops:secret@proxy:8080`, as curl takes it) is read as http. A proxy that carries a token as the user name, with no
+ * password, counts that token. As for a login, a secret under 4 characters isn't redacted (redact.ts).
  */
 export function proxySecrets(from: Record<string, string | undefined> = process.env): string[] {
     const secrets = new Set<string>();
@@ -62,14 +64,15 @@ export function proxySecrets(from: Record<string, string | undefined> = process.
         if (!value || !PROXY_NAMES.has(name.toUpperCase())) continue;
         let url: URL;
         try {
-            url = new URL(value);
+            url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `http://${value}`);
         } catch {
             continue;
         }
-        if (!url.password) continue;
-        secrets.add(url.password);
+        const secret = url.password || url.username;
+        if (!secret) continue;
+        secrets.add(secret);
         try {
-            secrets.add(decodeURIComponent(url.password));
+            secrets.add(decodeURIComponent(secret));
         } catch { /* not valid percent-encoding: as written only */ }
     }
     return [...secrets];
