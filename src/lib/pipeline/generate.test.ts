@@ -8,7 +8,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chatBodies, completion, fakeBaseUrl, fakeOpenAi, installFakeServer, json, templateCode, useFake } from "../../app/api/generate/route-test-helpers.ts";
 import { generateSuite } from "./generate.ts";
-import { MODEL_BODIES_OFF, MODEL_BODIES_RUN } from "../gap-writer/model-bodies.ts";
 
 installFakeServer();
 
@@ -27,9 +26,8 @@ test("models off: an OpenAI key is never used; the suite is the template's, with
 
     const on = await generateSuite(REQUEST);
     assert.ok(on.ok);
-    // TFP-292: with models on, the same key is the route's behaviour; until Phase 45's sandbox it isn't asked either, and says why.
-    if (MODEL_BODIES_RUN) assert.equal(on.body.generatedBy, "openai", "with models on, the same key is used: the route's behaviour");
-    else assert.deepEqual([on.body.generatedBy, on.body.fallbackReason, chatBodies.length], ["fallback", MODEL_BODIES_OFF, 0]);
+    // With models on, the same key is the route's behaviour (asked again since Phase 45, TFP-230; TFP-292 held it back).
+    assert.equal(on.body.generatedBy, "openai", "with models on, the same key is used: the route's behaviour");
 });
 
 test("models off: a configured local model is never asked to fill gaps either", async () => {

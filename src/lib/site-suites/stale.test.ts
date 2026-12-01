@@ -17,7 +17,7 @@
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/site-suites/stale.test.ts
  */
 import assert from "node:assert";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -161,7 +161,9 @@ test("a stale re-check runs in a folder of its own under .playwright-runs, its t
     const mine = [...seen].filter(([name]) => name.startsWith(`recheck-${runId}-`));
     assert.equal(mine.length, 1, [...seen.keys()].join(", ") || "no re-check folder seen");
     const [[name, held]] = mine;
-    assert.ok(held.files.includes(`test-${runId}-regenerated.spec.ts`), held.files.join(", "));
+    // TFP-230: the suite's host units, one file each, and none of the sandbox's.
+    assert.ok(held.files.some((file) => /^regenerated-\d{3}-.+\.spec\.ts$/.test(file)), held.files.join(", "));
+    assert.ok(!held.files.some((file) => file.includes("sandbox.spec.ts")), held.files.join(", "));
     assert.match(held.config, /testDir: '\.'/);
     // Removed after.
     assert.equal(existsSync(join(root, name)), false, `${name} removed`);
@@ -192,4 +194,42 @@ test("a test this generation wrote fails on a changed page: it isn't read again,
 
     assert.ok(report.execution.some((record) => record.status === "Failed" && record.title.endsWith("subject [Email] [input]")));
     assert.deepEqual(report.generation?.siteSuite?.recheck, { failedReused: 0, unchanged: 0, regenerations: [] });
+});
+
+test("TFP-230 (review, owner decision 1): a kept hand edit is never written to the stale re-check's host files", { skip: needsChromium }, async () => {
+    await reusedSuite();
+    // A person edits one saved test on the contact page; the next generation keeps it as they left it.
+    const store = (await generate()).siteSuite.store;
+    const manifest = JSON.parse(readFileSync(join(store, "manifest.json"), "utf8")) as { units: Array<{ unit: string; key: string; title: string }> };
+    const contact = manifest.units.find((unit) => unit.key.includes("/types/account/contact") && !unit.title.includes("subject"));
+    assert.ok(contact, "a saved test on the contact page");
+    const file = join(store, "tests", contact.unit);
+    const source = readFileSync(file, "utf8");
+    const at = source.lastIndexOf("});");
+    writeFileSync(file, `${source.slice(0, at)}  // EDITED-BY-HAND\n${source.slice(at)}`, "utf8");
+    const withEdit = await generate();
+    assert.ok(withEdit.code.includes("EDITED-BY-HAND"), "the edit is kept in the suite");
+
+    await fixture.control("/__fixture/defect?set=types-contact-subject-list");
+    const root = join(process.cwd(), ".playwright-runs");
+    const hostFiles: string[] = [];
+    const watch = setInterval(() => {
+        for (const entry of (() => { try { return readdirSync(root); } catch { return [] as string[]; } })()) {
+            if (!entry.startsWith("recheck-")) continue;
+            try {
+                for (const name of readdirSync(join(root, entry))) {
+                    if (name.endsWith(".spec.ts")) hostFiles.push(readFileSync(join(root, entry, name), "utf8"));
+                }
+            } catch { /* removed between the reads */ }
+        }
+    }, 20);
+    let report: RunReport;
+    try {
+        report = await runPage(withEdit, "/types/account/contact");
+    } finally {
+        clearInterval(watch);
+    }
+    assert.ok((report.generation?.siteSuite?.recheck?.regenerations[0]?.rerun ?? 0) > 0, "the re-check ran");
+    assert.ok(hostFiles.length > 0, "its host files were seen");
+    assert.ok(!hostFiles.some((code) => code.includes("EDITED-BY-HAND")), "the edited test isn't in a host file the re-check runs");
 });

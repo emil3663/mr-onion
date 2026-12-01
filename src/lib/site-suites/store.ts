@@ -63,6 +63,11 @@ export interface StoredUnit {
     origin?: "gap-writer";
     /** TFP-194: the coverage map key of the element a gap test was written for. */
     covers?: string;
+    /**
+     * TFP-230: a gap test that sat out a run leaving its page out: its page's signature from the last
+     * run that inspected it, so the run that inspects the page again can keep it while that page is unchanged.
+     */
+    pageSignatures?: Record<string, string>;
     /** TFP-194: the gap writer ("claude-code", "local-model"), or "candidate" for a pool candidate bound as the gap's test (TFP-203). */
     writer?: string;
     /** TFP-203: the pool candidate it was bound from. */

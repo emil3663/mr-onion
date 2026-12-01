@@ -30,11 +30,13 @@
  * sandbox is the boundary whether or not that check ran (review item 5). The containment tests hand it specs that
  * the code check would refuse.
  */
+import { RUN_CONTEXT_OPTIONS } from "@/lib/run/browser-context";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
+import { INTERACTIVE_ENV_VAR, OLD_INTERACTIVE_ENV_VAR } from "../run/interactive";
 import { sandboxBuildArgs, sandboxImageTag } from "./image";
 import { readRefusals, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
@@ -56,6 +58,13 @@ const REFUSED_ENV = /LOGIN|KEY|TOKEN|SECRET|PASS|CREDENTIAL|^NODE_OPTIONS$|^NODE
 export const SANDBOX_LIMITS = { cpus: 2, memory: "2g", pids: 1024, tmp: "512m", shm: "1g" } as const;
 
 const SPEC_NAME = /^[a-z0-9][a-z0-9-]*\.spec\.ts$/;
+/** A module the specs import (the request cap's fixture), beside them; never a spec itself. */
+const SUPPORT_NAME = /^[a-z0-9][a-z0-9-]*\.(ts|cjs)$/;
+/** TFP-230: the timing reporter, a support file, which records where each test's time went for the starved rule. */
+export const SANDBOX_TIMING_REPORTER = "timing-reporter.cjs";
+/** TFP-230 (owner, 2026-11-30): the progress reporter, a support file: its events come out on the container's stdout (progress.ts). */
+export const SANDBOX_PROGRESS_REPORTER = "progress-reporter.cjs";
+export const SANDBOX_TIMING_FILE = "/sandbox/out/timing.json";
 const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
 
 export interface SandboxSpec {
@@ -66,6 +75,10 @@ export interface SandboxSpec {
 
 export interface SandboxRunOptions {
     specs: SandboxSpec[];
+    /** Modules the specs import, written beside them read-only (TFP-230: the request cap's fixture). */
+    support?: SandboxSpec[];
+    /** The run's selection (selection.ts's grep patterns), so a test left out isn't run in the sandbox either. */
+    selection?: { grep?: string | null; grepInvert?: string | null };
     /** An empty folder on the host. The only thing that comes back. */
     outputDir: string;
     /** A signed-in run's storageState file on the host, mounted read-only. */
@@ -74,6 +87,10 @@ export interface SandboxRunOptions {
     env?: Record<string, string>;
     /** The whole run, start to removal. A run over it is stopped and removed. */
     timeoutMs?: number;
+    /** A stop from the tester (TFP-230): the container is removed, as at the time limit. */
+    signal?: AbortSignal;
+    /** The container's stdout as it comes (the progress reporter's lines, read by progress.ts as untrusted data). */
+    onStdout?: (chunk: string) => void;
     /** The Docker CLI, and its own environment (DOCKER_HOST and the like). Neither reaches the container. */
     docker?: string;
     dockerEnv?: NodeJS.ProcessEnv;
@@ -117,7 +134,7 @@ interface Exec {
     error?: string;
 }
 
-function exec(command: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs: number, onTimeout?: () => void): Promise<Exec & { timedOut: boolean }> {
+function exec(command: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs: number, onTimeout?: () => void, onStdout?: (chunk: string) => void): Promise<Exec & { timedOut: boolean }> {
     return new Promise((resolve) => {
         let stdout = "";
         let stderr = "";
@@ -134,7 +151,11 @@ function exec(command: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs
             if (onTimeout) onTimeout();
             else child.kill();
         }, timeoutMs);
-        child.stdout.on("data", (chunk: Buffer) => { stdout = (stdout + chunk.toString()).slice(-20_000); });
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", (chunk: string) => {
+            stdout = (stdout + chunk).slice(-20_000);
+            onStdout?.(chunk);
+        });
         child.stderr.on("data", (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-20_000); });
         child.on("error", (error) => { clearTimeout(timer); resolve({ code: null, stdout, stderr, error: error.message, timedOut }); });
         child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr, timedOut }); });
@@ -158,6 +179,19 @@ function unavailable(detail: string): SandboxRunResult {
     return { status: "unavailable", reason: SANDBOX_UNAVAILABLE, detail };
 }
 
+/**
+ * The only settings a sandbox run is given (Gate A's condition 3; runInSandbox refuses any other name): the run's own switches, and on a capped host the
+ * request cap's (its slot server's address in the sandbox, the slot token under a name without "TOKEN", the site's
+ * domain, the proxy to reach it through, the timed checks it doesn't judge). Never a credential or a site's URL.
+ */
+export const SANDBOX_ENV_ALLOWED = [
+    INTERACTIVE_ENV_VAR, OLD_INTERACTIVE_ENV_VAR,
+    "MRONION_REQUEST_CAP_URL", "MRONION_REQUEST_CAP_SLOT", "MRONION_REQUEST_CAP_DOMAIN", "MRONION_REQUEST_CAP_PROXY",
+    "MRONION_NOT_JUDGED_TITLES", "MRONION_NOT_JUDGED_REASON",
+    // Where the timing reporter writes, in the output folder (TFP-230).
+    "MRONION_TIMING_FILE",
+] as const;
+
 /** The container's user: the image's pwuser, or on Linux the host's own user, so the output folder is writable. */
 function containerUser(): string {
     const uid = typeof process.getuid === "function" ? process.getuid() : undefined;
@@ -173,15 +207,17 @@ export const SANDBOX_PROXY = "http://proxy:3128";
  * request goes to the proxy: `<-loopback>` takes away Chromium's own exception for localhost, so a local target goes
  * through it too.
  */
-export function sandboxConfig(signedIn: boolean, proxied = false): string {
+export function sandboxConfig(signedIn: boolean, proxied = false, timing = false, progress = false): string {
     return `// Written by Mr Onion for one sandbox run (TFP-228).
 export default {
     testDir: '/sandbox/specs',
     outputDir: '/sandbox/out/artifacts',
-    reporter: [['json', { outputFile: '/sandbox/out/report.json' }]],
+    reporter: [['json', { outputFile: '/sandbox/out/report.json' }]${timing ? `, ['/sandbox/specs/${SANDBOX_TIMING_REPORTER}']` : ""}${progress ? `, ['/sandbox/specs/${SANDBOX_PROGRESS_REPORTER}']` : ""}],
     workers: 1,
     timeout: 30000,
     use: {
+        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.
+        ...${JSON.stringify(RUN_CONTEXT_OPTIONS)},
         headless: true,${signedIn ? "\n        storageState: '/sandbox/state/state.json'," : ""}${proxied ? `\n        proxy: { server: '${SANDBOX_PROXY}', bypass: '<-loopback>' },` : ""}
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
@@ -207,7 +243,7 @@ export const SANDBOX_DEFAULT_TIMEOUT_MS = 10 * 60_000;
  * The container enforces its own time limit (coreutils `timeout -s KILL`), so it ends even if a test blocks Node's
  * event loop, or Mr Onion's process dies before it can remove it; --rm then removes it.
  */
-export function sandboxRunArgs(name: string, image: string, specsDir: string, outputDir: string, storageState: string | undefined, env: Record<string, string>, timeoutMs: number = SANDBOX_DEFAULT_TIMEOUT_MS, network = "none"): string[] {
+export function sandboxRunArgs(name: string, image: string, specsDir: string, outputDir: string, storageState: string | undefined, env: Record<string, string>, timeoutMs: number = SANDBOX_DEFAULT_TIMEOUT_MS, network = "none", selection?: { grep?: string | null; grepInvert?: string | null }): string[] {
     const environment: string[] = [];
     for (const [key, value] of Object.entries({ HOME: "/tmp", FORCE_COLOR: "0", ...env })) {
         if (!ENV_NAME.test(key)) throw new Error(`sandbox: not an environment variable name: ${key}`);
@@ -240,6 +276,9 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
         image,
         "-s", "KILL", `${Math.max(1, Math.ceil(timeoutMs / 1000))}s`,
         "/sandbox/node_modules/.bin/playwright", "test", "--config", "/sandbox/specs/playwright.config.mjs",
+        // TFP-230: the run's selection, as the host's passes get it (selection.ts), so a test left out isn't run here.
+        ...(selection?.grep ? [`--grep=${selection.grep}`] : []),
+        ...(selection?.grepInvert ? [`--grep-invert=${selection.grepInvert}`] : []),
     ];
 }
 
@@ -296,6 +335,10 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         if (!SPEC_NAME.test(spec.name)) throw new Error(`sandbox: not a spec file name: ${spec.name}`);
     }
     if ((await readdir(options.outputDir)).length > 0) throw new Error(`sandbox: the output folder isn't empty: ${options.outputDir}`);
+    // Gate A's condition 3, here so no caller can pass anything else.
+    for (const name of Object.keys(options.env ?? {})) {
+        if (!(SANDBOX_ENV_ALLOWED as readonly string[]).includes(name)) throw new Error(`sandbox: ${name} isn't one of the settings a sandbox run is given (${SANDBOX_ENV_ALLOWED.join(", ")})`);
+    }
 
     const notReady = await sandboxReady(docker, dockerEnv, root);
     if (notReady) return unavailable(notReady);
@@ -313,7 +356,11 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
     let networkProblem: string | null = null;
     try {
         for (const spec of options.specs) await writeFile(join(specsDir, spec.name), spec.content, "utf8");
-        await writeFile(join(specsDir, "playwright.config.mjs"), sandboxConfig(Boolean(options.storageState), Boolean(network)), "utf8");
+        for (const file of options.support ?? []) {
+            if (!SUPPORT_NAME.test(file.name) || SPEC_NAME.test(file.name)) throw new Error(`sandbox: not a support module's name: ${file.name}`);
+            await writeFile(join(specsDir, file.name), file.content, "utf8");
+        }
+        await writeFile(join(specsDir, "playwright.config.mjs"), sandboxConfig(Boolean(options.storageState), Boolean(network), (options.support ?? []).some((file) => file.name === SANDBOX_TIMING_REPORTER), (options.support ?? []).some((file) => file.name === SANDBOX_PROGRESS_REPORTER)), "utf8");
         const timeoutMs = options.timeoutMs ?? SANDBOX_DEFAULT_TIMEOUT_MS;
         const image = sandboxImageTag(root);
 
@@ -335,9 +382,12 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
             proxyDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-proxy-"));
             await mkdir(join(proxyDir, "config"));
             await mkdir(join(proxyDir, "out"));
-            const config = { listen: 3128, allow: network.remote, local, unrouted, own: network.own, log: "/proxy/out/refused.jsonl" };
+            const config = { listen: 3128, allow: network.remote, local, unrouted, own: network.own, connectionLimits: network.limits ?? [], log: "/proxy/out/refused.jsonl" };
             await writeFile(join(proxyDir, "config", "config.json"), JSON.stringify(config, null, 2), "utf8");
 
+            // A run whose Mr Onion process died leaves its network (its containers end by their own limits, --rm takes
+            // them). Swept here, best effort: only the sandbox's own, only unused, and only older than any run's start.
+            await exec(docker, sandboxPruneArgs(), dockerEnv, 30_000);
             // Marked before each is made, so a timeout after Docker made it still has it removed (quiet if it's absent).
             netCreated = true;
             const created = await exec(docker, sandboxNetworkArgs(netName), dockerEnv, 30_000);
@@ -356,12 +406,18 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
             if (ready) return unavailable(`the sandbox's proxy wouldn't start (${ready})`.slice(0, 500));
         }
 
-        const args = sandboxRunArgs(name, image, specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs, network ? netName : "none");
+        const args = sandboxRunArgs(name, image, specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs, network ? netName : "none", options.selection);
         // The host's limit is a little past the container's own, which should end it first.
         let stopping: Promise<boolean> | undefined;
-        const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, () => {
-            stopping = removeContainer(docker, dockerEnv, name);
-        });
+        // TFP-230: a run the tester stops stops its sandbox too: the container is removed, as at the time limit.
+        const stop = () => {
+            stopping ??= removeContainer(docker, dockerEnv, name);
+        };
+        // A stop during the set-up (the readiness check, the prune, the network, the proxy) ends the run here: removing a
+        // container not yet made would do nothing, and `docker run` would start it anyway (TFP-230's review).
+        if (options.signal?.aborted) return unavailable("stopped: the run was stopped before the sandbox's tests began");
+        options.signal?.addEventListener("abort", stop, { once: true });
+        const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, stop, options.onStdout).finally(() => options.signal?.removeEventListener("abort", stop));
         // Nothing in the output folder is read unless the container is confirmed gone: the client can end with it
         // still running (the engine's connection lost, the client signalled).
         const gone = await (stopping ?? removeContainer(docker, dockerEnv, name));
@@ -403,6 +459,16 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         await rm(specsDir, { recursive: true, force: true });
         if (proxyDir) await rm(proxyDir, { recursive: true, force: true });
     }
+}
+
+/**
+ * The sweep of networks a dead run left (TFP-230): Docker's prune takes only networks no container is on, and these
+ * filters narrow it to the sandbox's own (its label) made more than ORPHAN_AGE ago. A run attaches its proxy within
+ * seconds of making its network, so another run's network in use, or just made, is never taken.
+ */
+export const SANDBOX_ORPHAN_AGE = "10m";
+export function sandboxPruneArgs(): string[] {
+    return ["network", "prune", "--force", "--filter", `label=${SANDBOX_LABEL}`, "--filter", `until=${SANDBOX_ORPHAN_AGE}`];
 }
 
 /** The run's network: internal, labelled, and with no gateway on the host. Exported for the tests. */

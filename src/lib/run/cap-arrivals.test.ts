@@ -29,7 +29,8 @@ process.env.MRONION_RUNS_ROOT = join(scratch, "runs");
 process.env.MRONION_DATA_DIR = join(scratch, "data");
 after(() => rmSync(scratch, { recursive: true, force: true }));
 
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { setMachineLimitForTests } = await import("./host-limits.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const { chromiumSkipReason } = await import("../../test-support/chromium.ts");

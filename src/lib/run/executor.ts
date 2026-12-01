@@ -23,6 +23,10 @@ import { underBothNames } from "@/lib/settings";
 import type { RawTiming } from "@/lib/run/timing";
 import { STANDARD_RUN } from "@/lib/comprehensive/run-mode";
 import { splitSuite } from "@/lib/run/split";
+import { trustedParts } from "@/lib/run/provenance";
+import { startSandboxPass } from "@/lib/sandbox/run-pass";
+import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
+import { progressLine } from "@/lib/sandbox/progress";
 import { hostLimitsFor } from "@/lib/run/host-limits";
 import { currentVersion } from "@/lib/version";
 import { activeGateEnv, confirmationCoversHost, confirmationForRun, decideActiveGate, describeActiveGate, type ActiveRequest } from "@/lib/run/active-gate";
@@ -34,30 +38,6 @@ import type { RunMode } from "@/lib/comprehensive/run-mode";
 export type TestAuditMode = "fast" | "deep";
 
 const RUN_TIMEOUT_GRACE_MS = 15_000;
-
-export function buildProgressReporterSource() {
-    return `class MrOnionProgressReporter {
-  emit(event) {
-    process.stdout.write('MRONION_PROGRESS ' + JSON.stringify(event) + '\\n');
-  }
-
-  onBegin(config, suite) {
-        const tests = suite.allTests().map((test) => ({ id: test.id, title: test.title }));
-        this.emit({ type: 'begin', total: tests.length, tests });
-  }
-
-  onTestBegin(test) {
-    this.emit({ type: 'test-begin', id: test.id, title: test.title });
-  }
-
-  onTestEnd(test, result) {
-        this.emit({ type: 'test-end', id: test.id, title: test.title, status: result.status, duration: result.duration });
-  }
-}
-
-module.exports = MrOnionProgressReporter;
-`;
-}
 
 /**
  * TFP-296: the planned list's seed: the units' plain titles in the order the passes run them, each kept as often as the
@@ -137,7 +117,12 @@ export async function startRunJob(
     // 10): how many workers, and whether they share a request cap, comes from the host, for Standard and Comprehensive
     // alike (replacing Phase 35 Decision 2's one worker and Standard's fixed 4 or 2). The data-changing tests run in the
     // serial group, on one worker, after the rest (TFP-156, Decision 9).
-    const units = splitSuite(code);
+    // Phase 45 (TFP-230, review item 3): a suite OpenAI wrote is the model's whole, imports and top-level code included,
+    // so it runs in the sandbox entire. The run knows it from the generation record sent with it.
+    // Owner decision (2026-11-29): only what the server generated and recorded for this site runs on the host
+    // (provenance.ts); anything else, a client's suite, a hand edit or an OpenAI suite sent without its record, runs in
+    // the sandbox. The generation record isn't trusted for that: it comes from the client too.
+    const units = splitSuite(code, { wholeSuiteModelWritten: generation?.generatedBy === "openai", trusted: await trustedParts(baseUrl) });
     // TFP-220 (Decision 3): the site's confirmation, read once as the run starts, gives both the host's row (the caps are
     // lifted on a host it covers while it is valid, replacing TFP-157's stub) and, with TFP-219 (Decisions 4, 7 and 8),
     // the active gate. The run keeps that copy (Decision 1). A closed gate never stops the run.
@@ -203,8 +188,18 @@ export async function startRunJob(
     const artifactDir = join(runsDir, `artifacts-${runId}`);
 
     await writeFile(testFile, code, "utf8");
-    const parallelUnits = units.filter((unit) => unit.kind !== "serial");
+    // Phase 45 (TFP-230, Decision 1, review item 6): the model-written tests run in the sandbox, never here. The sandbox
+    // unit is never written to a host folder, and a host unit that still holds a model-written test is refused before
+    // anything starts: there's no path that runs one on the host.
+    const sandboxUnit = units.find((unit) => unit.kind === "sandbox") ?? null;
+    const parallelUnits = units.filter((unit) => unit.kind !== "serial" && unit.kind !== "sandbox");
     const serialUnit = units.find((unit) => unit.kind === "serial") ?? null;
+    for (const unit of [...parallelUnits, ...(serialUnit ? [serialUnit] : [])]) {
+        if (splitSuite(unit.code).some((part) => part.kind === "sandbox")) {
+            await removeRunFolder(runDir);
+            throw new Error(`refused: the host's unit ${unit.name} holds a model-written test, which runs only in the sandbox`);
+        }
+    }
     for (const unit of parallelUnits) await writeFile(join(runDir, unit.name), capped(unit.code, runDir), "utf8");
     const serialFolder = serialUnit ? await createRunFolder(runDir, "serial") : null;
     if (serialUnit && serialFolder) await writeFile(join(serialFolder.dir, serialUnit.name), capped(serialUnit.code, serialFolder.dir), "utf8");
@@ -288,7 +283,7 @@ export async function startRunJob(
     // A pass the run's selection leaves empty is skipped: Playwright would report "No tests found" as an error.
     const selects = (unitCodes: string[]) => unitCodes.some((unitCode) => buildRunSelection(unitCode, excludedTestTitles, includedTestTitles).runnableTestCount > 0);
     const passes = [
-        ...(selects(parallelUnits.map((unit) => unit.code)) || !serialUnit ? [{ config: configFile, workers: workerCount, output: artifactDir, report: jsonReportFile, timing: timingFile }] : []),
+        ...(selects(parallelUnits.map((unit) => unit.code)) || (!serialUnit && !sandboxUnit) ? [{ config: configFile, workers: workerCount, output: artifactDir, report: jsonReportFile, timing: timingFile }] : []),
         ...(serialFolder && serialUnit && selects([serialUnit.code]) ? [{ config: serialFolder.config, workers: 1, output: join(artifactDir, "serial"), report: join(runDir, `report-${runId}-serial.json`), timing: join(runDir, `timing-${runId}-serial.json`) }] : []),
     ];
     const spawnPass = (pass: (typeof passes)[number]) => spawn(
@@ -323,7 +318,8 @@ export async function startRunJob(
         });
     };
 
-    const first = spawnPass(passes[0]);
+    // A run whose selected tests are all model-written has no host pass: it goes straight to the sandbox's.
+    const first = passes.length > 0 ? spawnPass(passes[0]) : null;
     job.process = first;
     runJobs.set(runId, job);
     job.outputChunks.push(
@@ -338,9 +334,12 @@ export async function startRunJob(
         `Split into ${parallelUnits.length} unit file(s) (${pageUnits} page(s), ${parallelUnits.length - pageUnits} other), run by ${workerCount} worker(s).\n`
     );
     if (serialUnit) {
-        job.outputChunks.push("The serial group (data-changing and model-written tests) runs after them, one test at a time (Decision 9).\n");
+        job.outputChunks.push("The serial group (data-changing tests) runs after them, one test at a time (Decision 9).\n");
     }
-    attach(first);
+    if (sandboxUnit) {
+        job.outputChunks.push("The model-written tests run after them, in the Docker sandbox only (Phase 45).\n");
+    }
+    if (first) attach(first);
 
     let forceStopTimer: NodeJS.Timeout | null = null;
 
@@ -382,7 +381,36 @@ export async function startRunJob(
         // TFP-264: on a capped host, the failures the cap starved are marked before the stale re-check reads the
         // report's failures (a starved test isn't one). The re-check has no timing reporter, so its re-runs aren't judged.
         const markStarved = () => (requestCap ? markCapStarved(jsonReportFile, timingFile).catch(() => 0) : Promise.resolve(0));
-        void mergePasses(passes.map((pass) => pass.report), jsonReportFile, passes.map((pass) => pass.timing), timingFile)
+        // Phase 45 (TFP-230): the model-written tests, in the sandbox, inside what is left of the run's budget. Its report
+        // joins the host passes' in the merge; with no sandbox, each of its tests is Not run with the reason.
+        const sandboxReport = join(runDir, `report-${runId}-sandbox.json`);
+        // Its timing too, merged with the host passes', so the starved rule covers sandboxed failures (owner, 2026-11-29).
+        const sandboxTiming = join(runDir, `timing-${runId}-sandbox.json`);
+        const sandboxSelection = { grep: runSelection.grepPattern, grepInvert: runSelection.grepInvertPattern };
+        const sandboxPass = !sandboxUnit || !selects([sandboxUnit.code])
+            ? Promise.resolve([] as string[])
+            : startSandboxPass(job, budgetEndsAt, {
+                code: sandboxUnit.code,
+                baseUrl: baseUrl ?? "",
+                reportFile: sandboxReport,
+                artifactDir,
+                redactions: job.redactions,
+                timingFile: sandboxTiming,
+                storageState: storageStateFile,
+                env: underBothNames({ [INTERACTIVE_ENV_VAR]: enableInteractive ? "1" : "0" }),
+                // The run's selection, as the host's passes get it.
+                selection: sandboxSelection,
+                // TFP-230 (owner, 2026-11-30): its live progress, each event parsed and redacted (progress.ts), then written
+                // out again by Mr Onion for the host's own progress reader: never the container's text.
+                onProgress: (event) => appendProcessOutput(job, `${progressLine(event)}
+`),
+                // TFP-230 (owner, 2026-11-29): the same cap as the host's passes, its slot server relayed into the sandbox.
+                ...(requestCap && hostLimits.siteDomain !== null ? { requestCap: (() => {
+                    const capEnv = requestCapEnv(requestCap, hostLimits.siteDomain);
+                    return { url: requestCap.url, token: requestCap.token, perSecond: requestCap.stats().perSecond, siteDomain: hostLimits.siteDomain, notJudgedTitles: capEnv.MRONION_NOT_JUDGED_TITLES, notJudgedReason: capEnv.MRONION_NOT_JUDGED_REASON };
+                })() } : {}),
+            });
+        void sandboxPass.then((extra) => mergePasses([...passes.map((pass) => pass.report), ...extra], jsonReportFile, [...passes.map((pass) => pass.timing), ...(extra.length > 0 ? [sandboxTiming] : [])], timingFile))
             .then(markStarved)
             // Phase 42 (TFP-191): failing reused tests on a page that changed are regenerated and re-run
             // first, with this run's login state, so the report has only the re-run's results.
@@ -402,7 +430,8 @@ export async function startRunJob(
                 void finalizeRunJob(job);
             });
     };
-    first.on("close", onClose);
+    if (first) first.on("close", onClose);
+    else setImmediate(onClose);
 
     return buildRunSnapshot(job);
 }

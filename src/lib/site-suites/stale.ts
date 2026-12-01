@@ -2,6 +2,7 @@ import { flattenSuites } from "@/lib/report/execution";
 import type { JsonReport, JsonSuite, SiteSuiteRecheck } from "@/lib/report/types";
 import { normalizeContentProfile } from "@/lib/generate/normalize";
 import type { ContentProfile } from "@/lib/generate/mock/types";
+import { recordProvenance } from "@/lib/run/provenance";
 import { applySiteSuite, fingerprintOf, typeOfUnit } from "./reuse";
 import { hashOf, loadSiteSuiteAt, loadSiteSuiteProfile, siteSuiteDirFromStore } from "./store";
 import { templateSuite } from "./template";
@@ -123,6 +124,10 @@ export async function recheckStaleTests(options: {
         : fresh;
     const applied = await applySiteSuite(templateSuite(inputs, profile), profile, manifest.origin, manifest.identity, inputs);
     const newUnits = parseTestUnits(applied.code);
+    // TFP-230 (owner decision 1): what the server wrote again is recorded, as a generation's is, its kept hand edits
+    // left out, so the re-check runs on the host only the server's own code (stale-recheck.ts splits by this record).
+    const editedKeys = new Set(applied.editedKeys);
+    await recordProvenance(inputs.baseUrl, applied.code, newUnits.filter((unit) => editedKeys.has(unit.key)).map((unit) => unit.source));
     const fingerprint = fingerprintOf(profile);
     const staleTypes = new Set(stale.keys());
     // Re-run what this run ran of the stale types (a run of selected tests stays one), and their new tests.

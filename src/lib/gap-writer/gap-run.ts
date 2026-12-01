@@ -1,14 +1,16 @@
-import { spawn } from "child_process";
-import { readFile, rm, writeFile } from "fs/promises";
+import { mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { escapeForSingleQuotedString } from "@/lib/generate/mock/format";
 import { READ_ONLY_GUARD_HELPER } from "@/lib/generate/read-only-guard";
 import { findTypeErrors } from "@/lib/generate/validate";
+import { originOf, urlsTheCrawlRecorded } from "@/lib/ownership/confirmation";
 import { flattenSuites } from "@/lib/report/execution";
-import { runEnv } from "@/lib/run/child-env";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
-import { createRunFolder, PLAYWRIGHT_RUNS_DIR, removeRunFolder } from "@/lib/run/run-folders";
+import { mrOnionOwnPorts, sandboxAllowList } from "@/lib/sandbox/network";
+import { sandboxEnv } from "@/lib/sandbox/run-pass";
+import { runInSandbox, SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
+import { underBothNames } from "@/lib/settings";
 import { forbiddenConstruct } from "./code-check";
 import type { JsonReport } from "@/lib/report/types";
 import type { GapTarget } from "./writers";
@@ -84,36 +86,54 @@ export async function runGapTest(baseUrl: string, target: GapTarget, body: strin
     return runGapSpec(gapSpec(baseUrl, [composeGapTest(target, body)]));
 }
 
-/** Runs one spec as given. Only for a spec whose bodies have passed checkGapBody (runGapTest), or a test's own. */
+/** The baseURL a gap spec sets (gapSpec), for the sandbox's allowed set. */
+function baseUrlOf(spec: string): string | null {
+    const match = /test\.use\(\{\s*baseURL:\s*'((?:\\.|[^'\\])*)'/.exec(spec);
+    return match ? match[1].replace(/\\(.)/g, "$1") : null;
+}
+
+/**
+ * Runs one spec as given, in the sandbox (Phase 45, TFP-230): a gap test is model-written, so it never runs on the host,
+ * not even to be checked before it's saved. Only for a spec whose bodies have passed checkGapBody (runGapTest), or a
+ * test's own. Its network is the allowed set for the spec's baseURL; with no Docker the outcome is "failed" with
+ * Decision 5's reason, so a test that couldn't be checked is never saved.
+ */
 export async function runGapSpec(spec: string): Promise<GapRunOutcome> {
-    const name = `gap-test-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    // TFP-222: in a folder of its own, whose config's testDir is that folder, so no other run's folders reach its
-    // start-up walk (TFP-208's race).
-    const { dir, config } = await createRunFolder(PLAYWRIGHT_RUNS_DIR, `gap-${name}`);
-    const specFile = join(dir, `${name}.spec.ts`);
-    const jsonFile = join(dir, `${name}.json`);
-    // Artifacts outside the run's folder, as before.
-    const outputDir = join(tmpdir(), `${name}-artifacts`);
-    await writeFile(specFile, spec, "utf8");
+    const baseUrl = baseUrlOf(spec);
+    const origin = baseUrl ? originOf(baseUrl) : null;
+    const network = baseUrl
+        ? sandboxAllowList({ target: baseUrl, ...(origin ? await urlsTheCrawlRecorded(origin) : {}), own: await mrOnionOwnPorts() })
+        : undefined;
+    const outputDir = await mkdtemp(join(tmpdir(), "mr-onion-gap-out-"));
     try {
-        await new Promise<void>((resolve) => {
-            const child = spawn(process.execPath, [join(process.cwd(), "node_modules", "playwright", "cli.js"), "test", "--config", config, "--reporter=json", "--project=chromium", "--timeout=30000", "--workers=1", `--output=${outputDir.replace(/\\/g, "/")}`], {
-                cwd: process.cwd(),
-                env: runEnv({ PLAYWRIGHT_JSON_OUTPUT_FILE: jsonFile, FORCE_COLOR: "0", [INTERACTIVE_ENV_VAR]: "0" }),
-                stdio: "ignore",
-                windowsHide: true,
-            });
-            child.on("error", () => resolve());
-            child.on("close", () => resolve());
+        const result = await runInSandbox({
+            specs: [{ name: "gap-test.spec.ts", content: spec }],
+            outputDir,
+            ...(network ? { network } : {}),
+            timeoutMs: 3 * 60_000,
+            env: sandboxEnv(underBothNames({ [INTERACTIVE_ENV_VAR]: "0" })),
         });
-        const text = await readFile(jsonFile, "utf8").catch(() => "");
-        const [record] = text ? flattenSuites((JSON.parse(text) as JsonReport).suites ?? []) : [];
-        if (!record) return { verdict: "failed", message: "Playwright reported no result" };
-        if (record.status === "Passed") return { verdict: "passed" };
-        const message = (record.rawMessage || record.status).slice(0, 2000);
-        return /read-only guard breach/.test(message) ? { verdict: "breach", message } : { verdict: "failed", message };
+        if (result.status === "unavailable") return { verdict: "failed", message: `${SANDBOX_UNAVAILABLE} (${result.detail})`.slice(0, 2000) };
+        return gapOutcomeOf(result.report, result.reportProblem);
     } finally {
-        await removeRunFolder(dir);
         await rm(outputDir, { recursive: true, force: true });
     }
+}
+
+/**
+ * A gap check's outcome from the sandbox's report. A report cut short (the container ended at its limit) is no
+ * result, never an error that ends the generation (TFP-230's review).
+ */
+export function gapOutcomeOf(report: string | null, reportProblem?: string | null): GapRunOutcome {
+    let parsed: JsonReport | null = null;
+    try {
+        parsed = report ? (JSON.parse(report) as JsonReport) : null;
+    } catch {
+        return { verdict: "failed", message: "Playwright's report couldn't be read (cut short)" };
+    }
+    const [record] = parsed ? flattenSuites(parsed.suites ?? []) : [];
+    if (!record) return { verdict: "failed", message: `Playwright reported no result${reportProblem ? ` (${reportProblem})` : ""}` };
+    if (record.status === "Passed") return { verdict: "passed" };
+    const message = (record.rawMessage || record.status).slice(0, 2000);
+    return /read-only guard breach/.test(message) ? { verdict: "breach", message } : { verdict: "failed", message };
 }

@@ -26,7 +26,8 @@ const scratch = mkdtempSync(join(tmpdir(), "mr-onion-run-folders-"));
 process.env.MRONION_RUNS_ROOT = join(scratch, "runs");
 process.env.MRONION_DATA_DIR = join(scratch, "data");
 
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { runJobs } = await import("./jobs.ts");
 const { removeOrphanedArtifactFolders } = await import("./persistence.ts");
 const { chromiumSkipReason } = await import("../../test-support/chromium.ts");

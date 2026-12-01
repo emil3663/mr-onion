@@ -86,6 +86,8 @@ export interface RunJob {
     progress: RunProgressSnapshot;
     activeExecutions: Map<string, ActiveExecution>;
     process: ChildProcess | null;
+    /** TFP-230: while the run's sandbox pass runs, stops it (the cancel route calls it; job.process is the host's). */
+    stopSandbox?: () => void;
     testFile: string;
     jsonReportFile: string;
     reporterFile: string;

@@ -46,6 +46,8 @@ export interface SandboxAllowList {
     left: Array<SandboxEndpoint & { why: string }>;
     /** The ports the proxy refuses by name. */
     own: OwnPort[];
+    /** TFP-230: the most connections at once to each pair (a capped host's), the rest waiting their turn. */
+    limits?: Array<SandboxEndpoint & { limit: number; pool?: string }>;
 }
 
 export const REFUSAL_REASONS = {
@@ -99,7 +101,21 @@ export function showEndpoint(endpoint: SandboxEndpoint): string {
 /** The ports Mr Onion is run on (`npm run dev` and `start` take 3000, the live checks 3100), refused when its own can't be read. */
 export const MR_ONION_USUAL_PORTS = [3000, 3100] as const;
 
+/** Tests only: ports a test serves its target from in its own process, which are the run's target, not Mr Onion's. */
+const throughForTests = new Set<number>();
+
+/**
+ * Tests only, as setMachineLimitForTests is: a fixture site a test serves from its own process (the recorded
+ * comparison fixture's recording server) would otherwise count as one of Mr Onion's own ports, and be refused to the
+ * sandbox. Nothing outside the tests calls it.
+ */
+export function letOwnPortThroughForTests(port: number, through = true) {
+    if (through) throughForTests.add(port);
+    else throughForTests.delete(port);
+}
+
 function addOwn(own: OwnPort[], port: number, what: string) {
+    if (throughForTests.has(port)) return;
     if (Number.isInteger(port) && port > 0 && port <= 65535 && !own.some((entry) => entry.port === port)) own.push({ port, what });
 }
 

@@ -29,7 +29,6 @@ import { after, before, test } from "node:test";
 import type { ContentProfile } from "../generate/mock/types.ts";
 import type { PromotedEntry } from "../candidates/promotion.ts";
 import type { RunReport, SiteSuiteRecord } from "../report/types.ts";
-import { MODEL_BODIES_OFF, MODEL_BODIES_RUN } from "@/lib/gap-writer/model-bodies";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-promoted-"));
 const savedEnv = Object.fromEntries(["MRONION_DATA_DIR", "MRONION_RUNS_ROOT", "MRONION_LIBRARY_PROMOTED_DIR", "MRONION_OLLAMA_MODEL", "OPENAI_API_KEY"].map((key) => [key, process.env[key]]));
@@ -55,7 +54,6 @@ const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const needsChromium = await chromiumSkipReason();
 // TFP-292: these run model-written bodies, which don't run until Phase 45's sandbox; they come back with it.
-const heldBack = MODEL_BODIES_RUN ? false : MODEL_BODIES_OFF;
 
 const profile = normalizeContentProfile(JSON.parse(readFileSync(join(process.cwd(), "benchmarks/2026-10-14-tfp193-library/fixture-profile.json"), "utf8"))) as ContentProfile;
 const BASE = "http://127.0.0.1:4173";
@@ -144,7 +142,7 @@ test("nothing promoted, no page with the pattern, or refused by the code check: 
     assert.deepEqual((await loadPromotedEntries(dir)).map((item) => item.id), [entry("element", name).id]);
 });
 
-test("through the routes: a promoted entry is generated on Standard functional and runs inside the verdict (TFP-204)", { skip: heldBack || needsChromium }, async () => {
+test("through the routes: a promoted entry is generated on Standard functional and runs inside the verdict (TFP-204)", { skip: needsChromium }, async () => {
     const post = (url: string, body: unknown) => new NextRequest(new URL(url), { method: "POST", body: JSON.stringify(body), headers: { "content-type": "application/json" } });
     const generate = async (practices: string[]) => {
         const response = await generateRoute.POST(post("http://localhost/api/generate", { baseUrl: fixture.origin, description: "Check the pages.", selectedPractices: practices, contentRules: { paths: ["types/legal/privacy", "types/help/terms"] } }));

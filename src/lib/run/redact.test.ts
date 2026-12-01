@@ -12,7 +12,7 @@
  */
 import assert from "node:assert";
 import { createRequire } from "node:module";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -165,5 +165,36 @@ test("with nothing to redact, scrubArtifactDirectory touches nothing", async () 
         assert.strictEqual(readFileSync(join(dir, "note.md"), "utf8"), "whatever");
     } finally {
         rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("TFP-230 (Gate A's condition 2): the scan never follows a link: a hard-linked or symbolically linked entry is removed, and the file it points to is left as it was", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-links-"));
+    const host = mkdtempSync(join(tmpdir(), "mr-onion-redact-host-"));
+    try {
+        // A file outside the artifacts, as a container could point at on a Linux engine.
+        const hostFile = join(host, "settings.json");
+        writeFileSync(hostFile, `{"token":"${SESSION}"}`);
+        const evidence = join(dir, "test-1");
+        mkdirSync(evidence);
+        linkSync(hostFile, join(evidence, "hard.json"));
+        let symlinked = false;
+        try {
+            symlinkSync(hostFile, join(evidence, "soft.json"));
+            symlinked = true;
+        } catch { /* Windows without Developer Mode: the hard link covers the case */ }
+        // A junction to the host's folder needs no privilege on Windows.
+        symlinkSync(host, join(evidence, "folder"), "junction");
+
+        const notes = await scrubArtifactDirectory(dir, buildRedactor([SESSION]));
+        assert.equal(readFileSync(hostFile, "utf8"), `{"token":"${SESSION}"}`, "the host's file wasn't read and rewritten through the link");
+        assert.equal(existsSync(join(evidence, "hard.json")), false, "the hard link is removed");
+        assert.equal(existsSync(join(evidence, "folder")), false, "the junction is removed");
+        if (symlinked) assert.equal(existsSync(join(evidence, "soft.json")), false, "the symbolic link is removed");
+        assert.ok(existsSync(hostFile), "the file it pointed to is still there");
+        assert.ok(notes.every((note) => note.action === "removed" && /link/.test(note.reason ?? "")), JSON.stringify(notes));
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+        rmSync(host, { recursive: true, force: true });
     }
 });

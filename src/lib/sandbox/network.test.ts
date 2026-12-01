@@ -192,7 +192,7 @@ type Seen = { method?: string; url?: string; headers: IncomingHttpHeaders };
 
 async function listen(server: Server, host = "127.0.0.1"): Promise<number> {
     await new Promise<void>((resolve) => server.listen(0, host, () => resolve()));
-    closers.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    closers.push(() => new Promise<void>((resolve) => { server.closeAllConnections(); server.close(() => resolve()); }));
     return (server.address() as AddressInfo).port;
 }
 
@@ -339,4 +339,64 @@ test("TFP-229: an address is this machine's when a socket can be bound to it, wh
     // relay's address on a Linux engine is asked by binding to it (the nightly on a native Linux engine, 2026-11-28).
     assert.equal(await isOwnAddress("127.0.0.1"), true);
     assert.equal(await isOwnAddress("192.0.2.1"), false, "a documentation address no machine holds");
+});
+
+// --- TFP-230: the request cap through the sandbox (owner, 2026-11-29).
+
+test("TFP-230: a client that goes while its request is held closes the proxy's connection to the target too, so a slot held by that connection is handed back", async () => {
+    let upstreamClosed = false;
+    const holding = createServer((_req, res) => {
+        res.writeHead(200, { "content-type": "text/plain" });
+        res.flushHeaders();
+        res.on("close", () => { upstreamClosed = true; });
+    });
+    const port = await listen(holding);
+    const relays = await startRelays([{ host: "localhost", port }], { bind: "127.0.0.1", dial: "127.0.0.1", engine: "docker-desktop" });
+    closers.push(relays.close);
+    const { port: proxyPort } = await proxy({ local: relays.routes });
+    const req = request({ host: "127.0.0.1", port: proxyPort, method: "POST", path: `http://localhost:${port}/slot`, headers: { host: `localhost:${port}` } });
+    await new Promise<void>((resolve) => { req.on("response", () => resolve()); req.end(); });
+    req.destroy();
+    const until = Date.now() + 5000;
+    while (!upstreamClosed && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(upstreamClosed, true, "the target saw its connection close once the client had gone");
+});
+
+test("TFP-230: a capped host gets at most its limit of connections at once through the proxy (2 here); the next waits for one to end", async () => {
+    let open = 0;
+    let most = 0;
+    const slow = createServer((_req, res) => {
+        open++;
+        most = Math.max(most, open);
+        setTimeout(() => { res.end("ok"); open--; }, 300);
+    });
+    const port = await listen(slow);
+    const { port: proxyPort } = await proxy({ allow: [{ host: "capped.example", port }], connectionLimits: [{ host: "capped.example", port, limit: 2 }] }, {
+        lookup: async () => [{ address: "127.0.0.1" }],
+        refusalOf: (address: string) => (address === "127.0.0.1" ? null : "private"),
+    });
+    const started = Date.now();
+    const answers = await Promise.all([0, 1, 2, 3, 4].map(() => viaProxy(proxyPort, `http://capped.example:${port}/`)));
+    assert.deepEqual(answers.map((answer) => answer.status), [200, 200, 200, 200, 200], "every request is answered, in turn");
+    assert.equal(most, 2, "never more than 2 at once");
+    assert.ok(Date.now() - started >= 800, "five requests of 300 ms, two at a time, take three rounds");
+});
+
+test("TFP-230 (owner, 2026-11-29): pairs in one pool share its limit at the proxy: two capped hosts of one site get the slot count between them, not each", async () => {
+    let open = 0;
+    let most = 0;
+    const slow = createServer((_req, res) => {
+        open++;
+        most = Math.max(most, open);
+        setTimeout(() => { res.end("ok"); open--; }, 300);
+    });
+    const port = await listen(slow);
+    const { port: proxyPort } = await proxy({
+        allow: [{ host: "www.capped.example", port }, { host: "api.capped.example", port }],
+        connectionLimits: [{ host: "www.capped.example", port, limit: 2, pool: "request-cap" }, { host: "api.capped.example", port, limit: 2, pool: "request-cap" }],
+    }, { lookup: async () => [{ address: "127.0.0.1" }], refusalOf: (address: string) => (address === "127.0.0.1" ? null : "private") });
+    const hosts = ["www", "api", "www", "api", "www", "api"];
+    const answers = await Promise.all(hosts.map((host) => viaProxy(proxyPort, `http://${host}.capped.example:${port}/`)));
+    assert.deepEqual(answers.map((answer) => answer.status), hosts.map(() => 200));
+    assert.equal(most, 2, "never more than the pool's 2 across both hosts");
 });

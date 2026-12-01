@@ -1,11 +1,10 @@
 /**
- * TFP-292 (hardening of the model-written test check; owner ruling, 2026-11-21): model-written test bodies are not
- * run at all until Phase 45's sandbox: no gap test is written, no pool candidate or promoted library entry is bound,
- * a site suite's saved gap tests are kept but not run, and neither the local model nor OpenAI is asked for a suite
- * (the gap fill, Comprehensive's scenarios, OpenAI's whole suite). Template-built tests and the tester's own suites run as
- * before. Each place that would have run one says so, with this reason; nothing is dropped without a word.
- * The code check (code-check.ts) stays, as the first filter for when the sandbox lets them run again.
+ * TFP-292 (hardening of the model-written test check; owner ruling, 2026-11-21) held model-written test bodies back
+ * until Phase 45's sandbox. Phase 45 (TFP-230, review item 6) ended that: there is no switch any more. A model-written
+ * body runs in the sandbox (src/lib/run/split.ts sends it there) or, with no Docker, is Not run with Decision 5's
+ * reason; no code path runs one on the host, at any setting.
+ *
+ * The reason stays, word for word, because runs saved while TFP-292 held them back carry it, and their reports still
+ * read it (src/lib/report/comprehensive.ts).
  */
-export const MODEL_BODIES_RUN = false;
-
 export const MODEL_BODIES_OFF = "model-written tests don't run until Phase 45's sandbox (TFP-292)";

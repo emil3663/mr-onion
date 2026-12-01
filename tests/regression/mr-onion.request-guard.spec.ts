@@ -1,26 +1,28 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext } from "@playwright/test";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import os from "node:os";
-import { join } from "node:path";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 
 /**
  * TFP-261: the built server, behind its request guard (src/proxy.ts), refuses an API request from anywhere but the
- * tester's own pages, and a refused run runs nothing. Each run's suite writes a marker file when its test runs, so a
- * missing marker shows nothing ran, and the control run (sent as the UI sends it) shows the marker would have been
- * written. The guard's decisions one by one are src/proxy.test.ts.
+ * tester's own pages, and a refused run runs nothing. Each run's suite visits a marker path on a recording server
+ * when its test runs, so a marker never visited shows nothing ran, and the control run (sent as the UI sends it)
+ * shows it would have been visited. The guard's decisions one by one are src/proxy.test.ts.
+ *
+ * Phase 45 (TFP-230, owner decision 1): a suite the client wrote runs in the sandbox, which can't write to this
+ * machine, so the marker is a request to the run's own (local) target, not a file: the sandbox reaches that.
  *
  * ISTQB technique: equivalence partitioning (the request as the UI sends it; another site's page; another host name)
  * with a positive control.
  */
 const SELF = "http://127.0.0.1:3001";
 
-function markerSuite(marker: string) {
+/** `target` is the recording server's address: a run's suite has no baseURL of its own (host or sandbox). */
+function markerSuite(target: string, marker: string) {
     return `import { test } from '@playwright/test';
-import { writeFileSync } from 'node:fs';
 
-test('TFP-261 marker: this test ran', async () => {
-  writeFileSync(${JSON.stringify(marker)}, 'ran');
+test('TFP-261 marker: this test ran', async ({ page }) => {
+  await page.goto(${JSON.stringify(new URL(marker, target).href)});
 });
 `;
 }
@@ -32,20 +34,30 @@ async function waitForRun(request: APIRequestContext, runId: string) {
 }
 
 test.describe("TFP-261: the API answers only the tester's own pages on this machine", () => {
-    let dir: string;
-    test.beforeEach(() => {
-        dir = mkdtempSync(join(os.tmpdir(), "mr-onion-request-guard-"));
+    // The runs' target: it records the marker paths visited, and answers each with a page.
+    let recorder: Server;
+    let target = "";
+    const visited = new Set<string>();
+    test.beforeAll(async () => {
+        recorder = createServer((req, res) => {
+            visited.add((req.url ?? "").replace(/^\//, ""));
+            res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>marker</title><h1>marker</h1>");
+        });
+        await new Promise<void>((resolve) => recorder.listen(0, "127.0.0.1", resolve));
+        target = `http://127.0.0.1:${(recorder.address() as AddressInfo).port}/`;
     });
-    test.afterEach(() => {
-        rmSync(dir, { recursive: true, force: true });
+    test.afterAll(async () => {
+        await new Promise((resolve) => recorder.close(resolve));
     });
+    let unique = 0;
+    const markerName = (name: string) => `${name}-${Date.now()}-${unique++}`;
 
     // The refused requests and the control run in one test, the control sent after them: a run either refused request
     // had started would be queued before the control's, so once the control has finished and written its marker,
     // theirs would have been written too; and a further 5 s for one started alongside it.
     test("the 2026-10-27 request (another site's Origin, text/plain) and a same-origin text/plain one get 403 and run nothing; the same suite sent as the UI sends it gets 202 and runs", async ({ request }) => {
-        const crossSite = join(dir, "cross-site.txt"), plainText = join(dir, "plain-text.txt"), control = join(dir, "control.txt");
-        const body = (marker: string, description: string) => ({ code: markerSuite(marker), selectedPractices: ["functional"], auditMode: "fast", description });
+        const crossSite = markerName("cross-site"), plainText = markerName("plain-text"), control = markerName("control");
+        const body = (marker: string, description: string) => ({ code: markerSuite(target, marker), baseUrl: target, selectedPractices: ["functional"], auditMode: "fast", description });
 
         const refused = await request.post("/api/run", { headers: { origin: "https://attacker.example", "content-type": "text/plain" }, data: JSON.stringify(body(crossSite, "TFP-261 refused, cross-site")) });
         expect(refused.status()).toBe(403);
@@ -58,10 +70,10 @@ test.describe("TFP-261: the API answers only the tester's own pages on this mach
         const accepted = await request.post("/api/run", { headers: { origin: SELF }, data: body(control, "TFP-261 control") });
         expect(accepted.status()).toBe(202);
         const snapshot = await waitForRun(request, (await accepted.json()).runId);
-        expect(existsSync(control), `the control run's code wrote its marker; the run: ${JSON.stringify(snapshot).slice(0, 1500)}`).toBe(true);
+        expect(visited.has(control), `the control run's code visited its marker; the run: ${JSON.stringify(snapshot).slice(0, 1500)}`).toBe(true);
         await new Promise((resolve) => setTimeout(resolve, 5_000));
-        expect(existsSync(crossSite), "the cross-site request's code wrote its marker").toBe(false);
-        expect(existsSync(plainText), "the text/plain request's code wrote its marker").toBe(false);
+        expect(visited.has(crossSite), "the cross-site request's code visited its marker").toBe(false);
+        expect(visited.has(plainText), "the text/plain request's code visited its marker").toBe(false);
     });
 
     test("a request naming another host (DNS rebinding) is refused with 403", async ({ request }) => {
@@ -102,10 +114,10 @@ test.describe("TFP-261: the API answers only the tester's own pages on this mach
     }
 
     test("a POST to /api/run's .rsc variant, from another site, starts nothing", async ({ request }) => {
-        const marker = join(dir, "rsc.txt");
-        const response = await request.post("/api/run.rsc", { headers: { origin: "https://attacker.example", "content-type": "text/plain", rsc: "1" }, data: JSON.stringify({ code: markerSuite(marker), selectedPractices: ["functional"], auditMode: "fast", description: "TFP-266 refused" }), maxRedirects: 0 });
+        const marker = markerName("rsc");
+        const response = await request.post("/api/run.rsc", { headers: { origin: "https://attacker.example", "content-type": "text/plain", rsc: "1" }, data: JSON.stringify({ code: markerSuite(target, marker), baseUrl: target, selectedPractices: ["functional"], auditMode: "fast", description: "TFP-266 refused" }), maxRedirects: 0 });
         expect(response.status(), await response.text()).not.toBe(202);
         await new Promise((resolve) => setTimeout(resolve, 3_000));
-        expect(existsSync(marker), "the request's code wrote its marker").toBe(false);
+        expect(visited.has(marker), "the request's code visited its marker").toBe(false);
     });
 });

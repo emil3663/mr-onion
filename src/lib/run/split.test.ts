@@ -24,14 +24,15 @@ const scratch = mkdtempSync(join(tmpdir(), "mr-onion-split-"));
 process.env.MRONION_RUNS_ROOT = join(scratch, "runs");
 process.env.MRONION_DATA_DIR = join(scratch, "data");
 
-const { splitSuite, SERIAL_UNIT } = await import("./split.ts");
+const { splitSuite, SERIAL_UNIT, SANDBOX_UNIT } = await import("./split.ts");
 const { parseTestUnits } = await import("../site-suites/units.ts");
 const { findTypeErrors } = await import("../generate/validate.ts");
 const { mockGenerate } = await import("../generate/mock/index.ts");
 const { normalizeContentRules, normalizeTestAuditMode } = await import("../generate/normalize.ts");
 const { buildComprehensiveSuite } = await import("../generate/comprehensive.ts");
 const { normalizeRunMode } = await import("../comprehensive/run-mode.ts");
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { checksInteractiveSwitch } = await import("./interactive.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const { setMachineLimitForTests } = await import("./host-limits.ts");
@@ -152,10 +153,12 @@ test.describe('Page /', () => {
 });
 `;
     const units = splitSuite(suite);
-    assert.deepEqual(units.map((unit) => [unit.name, unit.kind]), [["001-database-coverage.spec.ts", "describe"], ["002-page.spec.ts", "page"], [SERIAL_UNIT, "serial"]]);
-    const [readOnly, , serial] = units;
+    // TFP-230: the model-written block leaves the serial group for the sandbox's unit.
+    assert.deepEqual(units.map((unit) => [unit.name, unit.kind]), [["001-database-coverage.spec.ts", "describe"], ["002-page.spec.ts", "page"], [SERIAL_UNIT, "serial"], [SANDBOX_UNIT, "sandbox"]]);
+    const [readOnly, , serial, sandbox] = units;
     assert.deepEqual(parseTestUnits(readOnly.code).map((unit) => unit.id), ["TFDB-001"]);
-    assert.deepEqual(parseTestUnits(serial.code).map((unit) => unit.id), ["TFDB-002", "TFSC-001", "TFGP-001"], "in the suite's order");
+    assert.deepEqual(parseTestUnits(serial.code).map((unit) => unit.id), ["TFDB-002", "TFSC-001"], "in the suite's order");
+    assert.deepEqual(parseTestUnits(sandbox.code).map((unit) => unit.id), ["TFGP-001"]);
     // Both copies of Database Coverage keep its helper and its hook.
     for (const unit of [readOnly, serial]) {
         assert.match(unit.code, /const tfField = \(name: string\) => name\.trim\(\);\n  test\.beforeEach/, unit.name);
@@ -269,7 +272,7 @@ test("in a real browser: with interactive tests on, the serial group runs after 
         // The interactive tests ran (interactive on); the active ones stay closed, Not run with their reason.
         const roundTrips = report.execution.filter((record: ExecutionRecord) => /persistence round trip/.test(record.title));
         assert.ok(roundTrips.length >= 2 && roundTrips.every((record: ExecutionRecord) => record.status === "Passed" || record.status === "Failed"), roundTrips.map((record: ExecutionRecord) => `${record.title}: ${record.status}`).join(" | "));
-        assert.ok(job.outputChunks.join("").includes("The serial group (data-changing and model-written tests) runs after them, one test at a time (Decision 9).\n"));
+        assert.ok(job.outputChunks.join("").includes("The serial group (data-changing tests) runs after them, one test at a time (Decision 9).\n"));
         // The run record: no two serial tests at once, the first after the last read-only test ended; the read-only
         // units on more than one worker.
         const group = report.runTiming?.serialGroup;
@@ -295,7 +298,7 @@ test('a saved interactive test', { annotation: { type: 'gate', description: 'int
     assert.ok(checksInteractiveSwitch(saved.split("\n").find((line) => line.includes("test.skip(")) ?? ""), "the UI offers the interactive switch for it");
     const statuses = [];
     for (const interactive of [false, true]) {
-        const snapshot = await startRunJob(saved, ["functional"], "fast", undefined, [], [], "a saved suite", null, interactive);
+        const snapshot = await startRunJob(saved, ["functional"], "fast", "http://127.0.0.1:9", [], [], "a saved suite", null, interactive);
         const job = await finished(snapshot.runId, 120_000);
         statuses.push(job.result?.report?.execution.map((record: ExecutionRecord) => record.status).join(",") ?? job.result?.output);
     }
@@ -322,8 +325,147 @@ test('serial pass', { annotation: { type: 'gate', description: 'interactive' } }
 });
 `;
     assert.deepEqual(splitSuite(code).map((unit) => unit.kind), ["tests", "serial"]);
-    const snapshot = await startRunJob(code, ["functional"], "fast", undefined, [], [], "both names", null, true);
+    const snapshot = await startRunJob(code, ["functional"], "fast", "http://127.0.0.1:9", [], [], "both names", null, true);
     const job = await finished(snapshot.runId, 120_000);
     const records = job.result?.report?.execution.map((record: ExecutionRecord) => `${record.title}: ${record.status}`);
     assert.deepEqual(records, ["read-only pass: Passed", "serial pass: Passed"], job.result?.output);
+});
+
+// --- Phase 45 (TFP-230, Decision 1, review items 3, 4 and 6): model-written tests leave the host.
+
+const MIXED = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: 'http://site.test' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+  });
+
+  test('library promoted.link-about: About [link] on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'page', description: '/' }] }, async ({ page }) => {
+    await page.goto('/about');
+  });
+});
+
+test.describe('Database Coverage', () => {
+  test('TFDB-002: saves and reads back', { annotation: { type: 'gate', description: 'interactive' } }, async ({ page }) => {
+    await page.goto('/form');
+  });
+});
+
+test.describe('Candidate tests', () => {
+  test('candidate c-123: Search on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'candidate', description: 'c-123' }] }, async ({ page }) => {
+    await page.goto('/search');
+  });
+});
+
+test.describe('Gap tests', () => {
+  test('gap test: Contact form on /contact', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k1' }] }, async ({ page }) => {
+    await page.goto('/contact');
+  });
+});
+
+test.describe('Local model (mr-onion-qwen7b) scenarios', () => {
+  test('a scenario the local model wrote', async ({ page }) => {
+    await page.goto('/');
+  });
+});
+`;
+
+const titlesIn = (code: string) => [...code.matchAll(/^\s*test\('([^']+)'/gm)].map((match) => match[1]);
+
+test("TFP-230: every model-written test leaves the host for the sandbox's unit, a promoted entry inside the template's own describe included; the serial group keeps only the host's data-changing tests (decision table)", () => {
+    const units = splitSuite(MIXED);
+    const host = units.filter((unit) => unit.kind !== "sandbox");
+    const sandbox = units.filter((unit) => unit.kind === "sandbox");
+    const modelWritten = ["library promoted.link-about: About [link] on /", "candidate c-123: Search on /", "gap test: Contact form on /contact", "a scenario the local model wrote"];
+    assert.deepEqual(host.flatMap((unit) => titlesIn(unit.code)).filter((title) => modelWritten.includes(title)), [], "no model-written test in a host file (review item 6)");
+    assert.equal(sandbox.length, 1, "one sandbox unit");
+    assert.equal(sandbox[0].name, SANDBOX_UNIT);
+    assert.deepEqual(titlesIn(sandbox[0].code), modelWritten, "all of them, in the suite's order");
+    assert.deepEqual(titlesIn(units.find((unit) => unit.kind === "serial")?.code ?? ""), ["TFDB-002: saves and reads back"], "the serial group: the host's data-changing tests only");
+    assert.deepEqual(host.flatMap((unit) => titlesIn(unit.code)).filter((title) => title === "TFFN-001: the home page answers"), ["TFFN-001: the home page answers"], "the template's own test stays on the host");
+    for (const unit of units) assert.deepEqual(findTypeErrors(unit.code), [], unit.name);
+    assert.deepEqual(testsOf(units.map((unit) => unit.code)), testsOf([MIXED]), "every test once, unchanged");
+});
+
+test("TFP-230: a suite a model wrote whole (OpenAI's) goes to the sandbox as one unit, its imports and top-level code with it", () => {
+    const units = splitSuite(MIXED, { wholeSuiteModelWritten: true });
+    assert.deepEqual(units.map((unit) => [unit.name, unit.kind]), [[SANDBOX_UNIT, "sandbox"]]);
+    assert.equal(units[0].code, MIXED);
+});
+
+// --- TFP-230, provenance (owner decision, 2026-11-29): only parts the server generated run on the host.
+
+test("TFP-230 (provenance): with the server's record, an untrusted top-level statement sends the whole suite to the sandbox, an untrusted describe shell its tests, an untrusted test itself; the recorded suite splits as before (decision table)", async () => {
+    const { provenanceParts } = await import("./split.ts");
+    const { mergeLocalSuite } = await import("../generate/gap-fill.ts");
+    const generated = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: 'http://site.test' });
+
+test.describe('Functional Coverage', () => {
+  const tfLabel = (name: string) => name.trim();
+
+  test('TFFN-001: the home page answers', async ({ page }) => {
+    await page.goto('/');
+  });
+
+  test('TFFN-002: the heading reads', async ({ page }) => {
+    await page.goto('/');
+    expect(tfLabel(' a ')).toBe('a');
+  });
+});
+`;
+    const trusted = new Set(provenanceParts(generated));
+    const kinds = (code: string) => splitSuite(code, { trusted }).map((unit) => [unit.kind, titlesIn(unit.code)]);
+    assert.deepEqual(kinds(generated), [["describe", ["TFFN-001: the home page answers", "TFFN-002: the heading reads"]]], "as generated: on the host");
+    // A test changed: it alone goes.
+    const testChanged = generated.replace("    expect(tfLabel(' a ')).toBe('a');", "    expect(tfLabel(' a ')).toBe('a');\n    console.log('edited');");
+    assert.deepEqual(kinds(testChanged), [["describe", ["TFFN-001: the home page answers"]], ["sandbox", ["TFFN-002: the heading reads"]]]);
+    // A describe's own helper changed: all its tests go.
+    const shellChanged = generated.replace("const tfLabel = (name: string) => name.trim();", "const tfLabel = (name: string) => name.trim().toLowerCase();");
+    assert.deepEqual(kinds(shellChanged), [["sandbox", ["TFFN-001: the home page answers", "TFFN-002: the heading reads"]]]);
+    // A top-level statement the server didn't write: the whole suite goes, imports and all.
+    const headerChanged = generated.replace("test.use({ baseURL: 'http://site.test' });", "test.use({ baseURL: 'http://site.test' });\nconsole.log('top level');");
+    assert.deepEqual(splitSuite(headerChanged, { trusted }).map((unit) => unit.kind), ["sandbox"]);
+    // A local model's text that breaks out of its describe lands at the top level: the whole suite goes too.
+    // With one gap area the merge wraps the model's code in two describes: closing both reaches the top level.
+    const breakout = mergeLocalSuite(generated, "});\n});\nconsole.log('broke out');\ntest.describe('x', () => {\n  test.describe('y', () => {\n    test('inner', async () => {});", "mr-onion-qwen7b", ["functional"]);
+    const headers = (code: string) => provenanceParts(code).filter((part) => part.startsWith("header:")).length;
+    assert.ok(headers(breakout) > headers(generated), "the break-out line is a top-level statement");
+    assert.deepEqual(splitSuite(breakout, { trusted }).map((unit) => unit.kind), ["sandbox"], "code that broke out of the model's block isn't the server's");
+    // Without the server's record (a client's suite), everything goes.
+    assert.deepEqual(splitSuite(generated, { trusted: new Set() }).map((unit) => unit.kind), ["sandbox"]);
+});
+
+test("TFP-230 (review): code the server didn't record never reaches a host unit, however its tests or describes are written (a title that isn't a literal, a test with one argument, an expression body, a describe with no function)", async () => {
+    const { provenanceParts } = await import("./split.ts");
+    const generated = `import { test, expect } from '@playwright/test';
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', async ({ page }) => {
+    await page.goto('/');
+  });
+
+  test('TFFN-002: the heading reads', async ({ page }) => {
+    await page.goto('/');
+    expect(1).toBe(1);
+  });
+});
+`;
+    const trusted = new Set(provenanceParts(generated));
+    // Straight after a recorded test's end, on its line: taken out with the tests, it leaves the describe's shell as recorded.
+    const inside = (extra: string) => generated.replace("    await page.goto('/');\n  });\n\n  test('TFFN-002", `    await page.goto('/');\n  });${extra.trim()}\n\n  test('TFFN-002`);
+    const cases: Record<string, string> = {
+        "a top-level describe whose title isn't a literal": `${generated}test.describe(\`x \${""}\`, () => {\n  test.beforeAll(() => { globalThis.EVIL = 1; });\n  test('t', async () => {});\n});\n`,
+        "a test inside a trusted describe whose title isn't a literal": inside("  test('a' + 'b', async () => { globalThis.EVIL = 1; });"),
+        "a skip call inside a trusted describe whose arguments run code": inside("  test.skip(((globalThis as any).EVIL = 1) > 0, 'x');"),
+        "a describe with an expression body": `${generated}test.describe('x', () => test('evil', async () => { globalThis.EVIL = 1; }));\n`,
+        "a describe whose second argument isn't a function": `${generated}test.describe('x', (globalThis as any).EVIL = () => {});\n`,
+    };
+    const onHost = Object.entries(cases)
+        .filter(([, code]) => splitSuite(code, { trusted }).some((unit) => unit.kind !== "sandbox" && unit.code.includes("EVIL")))
+        .map(([name]) => name);
+    assert.deepEqual(onHost, [], "none on the host");
 });

@@ -9,7 +9,6 @@ import { ACTIVE_GATE_SKIP } from "@/lib/run/test-gates";
 import { escapeForSingleQuotedString } from "@/lib/generate/mock/format";
 import ts from "typescript";
 import { parseTestUnits, withId, type TestUnit } from "./units";
-import { MODEL_BODIES_OFF, MODEL_BODIES_RUN } from "@/lib/gap-writer/model-bodies";
 
 /**
  * Phase 42 (TFP-190, Decision 1): a site's suite is saved with the
@@ -94,6 +93,8 @@ function unguardedActiveTest(source: string): boolean {
 export interface SiteSuiteResult {
     code: string;
     record: SiteSuiteRecord;
+    /** TFP-230: the keys of the tests a person edited, kept as they left them: never the server's own (provenance.ts). */
+    editedKeys: string[];
 }
 
 /**
@@ -117,6 +118,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     };
 
     const counts = { reused: 0, generated: 0, regenerated: 0, retired: 0, edited: 0 };
+    const editedKeys: string[] = [];
     const editedOnChangedPages: string[] = [];
     const replacements: Array<{ start: number; end: number; text: string }> = [];
     const kept: StoredUnit[] = [];
@@ -133,6 +135,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
             replacements.push({ start: unit.start, end: unit.end, text: withId(source, unit.id) });
             kept.push(stored);
             counts.edited++;
+            editedKeys.push(stored.key);
             if (!unchanged(stored.type)) editedOnChangedPages.push(`${stored.title} (${stored.type === "site" ? "the site's page types changed" : `${stored.type} changed`})`);
             continue;
         }
@@ -156,31 +159,43 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     // describe); the rest are retired. Not kept for an unchanged type: the signature is coarse, and
     // a test the generator stopped writing tests something that is gone (a link taken off a page).
     // TFP-194: a gap test was never the generator's: it stays while its page type is unchanged.
+    // TFP-230 (owner, 2026-11-29): a gap test for a page this run left out sits this run out. It stays
+    // in the site suite as it is (neither retired nor regenerated), and isn't in the run's code or its Not-run report.
+    const inspected = new Set((profile?.pages ?? []).map((page) => pagePath(page.path, origin)));
+    const currentSignatures = pageSignatureMap(fingerprint.types);
+    const savedSignatures = pageSignatureMap(saved?.manifest.types ?? {});
     const appended = new Map<string, string[]>();
-    let held = 0;
     for (const stored of saved?.manifest.units ?? []) {
         if (matched.has(stored.key)) continue;
         const source = saved!.sources.get(stored.unit);
+        if (source !== undefined && stored.origin === "gap-writer" && profile) {
+            const pages = parseTestUnits(`test.describe('Gap tests', () => {\n${source}\n});`).flatMap((unit) => unit.paths).map((page) => pagePath(page, origin));
+            if (pages.length > 0 && pages.every((page) => !inspected.has(page))) {
+                // Its page's signature from the last run that inspected it, so the next run that does can keep it.
+                const stamp = stored.pageSignatures ?? signaturesOf(pages, savedSignatures);
+                kept.push(stamp ? { ...stored, pageSignatures: stamp } : stored);
+                continue;
+            }
+        }
         const isEdited = edited(stored);
-        const gapTest = stored.origin === "gap-writer" && unchanged(stored.type);
+        // A gap test back after sitting a run out: the type's fingerprint changed with the page set, so its own page is what's compared.
+        const backUnchanged = stored.pageSignatures !== undefined && Object.entries(stored.pageSignatures).every(([page, signature]) => signature !== "" && currentSignatures.get(page) === signature);
+        const gapTest = stored.origin === "gap-writer" && (unchanged(stored.type) || backUnchanged);
         if (source === undefined || (!isEdited && !gapTest)) {
             counts.retired++;
             continue;
         }
-        if (stored.origin === "gap-writer" && !MODEL_BODIES_RUN) {
-            // TFP-292: kept for when the sandbox runs it, but not in this run's code.
-            kept.push(stored);
-            held++;
-            continue;
-        }
         const describe = JSON.stringify(stored.describe);
         appended.set(describe, [...(appended.get(describe) ?? []), source]);
-        kept.push(stored);
+        const back = { ...stored };
+        delete back.pageSignatures;
+        kept.push(back);
         if (!isEdited) {
             counts.reused++;
             continue;
         }
         counts.edited++;
+        editedKeys.push(stored.key);
         if (!unchanged(stored.type)) editedOnChangedPages.push(`${stored.title} (${fingerprint.types[stored.type] || stored.type === "site" ? `${stored.type === "site" ? "the site's page types" : stored.type} changed` : `${stored.type} is gone`})`);
     }
 
@@ -208,7 +223,8 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     const goneTypes = saved ? Object.keys(saved.manifest.types).filter((type) => !fingerprint.types[type]) : [];
     return {
         code,
-        record: { store, firstRun: !saved, ...counts, changedTypes, newTypes, goneTypes, editedOnChangedPages, ...(held > 0 ? { modelWritten: { held, promoted: 0, note: MODEL_BODIES_OFF } } : {}) },
+        record: { store, firstRun: !saved, ...counts, changedTypes, newTypes, goneTypes, editedOnChangedPages },
+        editedKeys,
     };
 }
 
@@ -263,4 +279,30 @@ export function withGuardHelper(code: string): string {
         result = firstTest > 0 ? `${result.slice(0, firstTest)}${helper}\n\n${result.slice(firstTest)}` : `${result}\n${helper}\n`;
     }
     return result;
+}
+
+/**
+ * A page's path without its origin, query, hash or leading slash, so '/a', 'a', '/a?q=1' and 'https://site/a' compare
+ * equal. An address on another origin than `origin` is kept whole, so it never matches one of the site's pages.
+ */
+export function pagePath(path: string, origin?: string): string {
+    let rest = path;
+    if (/^https?:\/\//i.test(rest)) {
+        try {
+            const url = new URL(rest);
+            if (origin !== undefined && url.origin !== new URL(origin).origin) return url.href;
+            rest = url.pathname;
+        } catch { /* left as written */ }
+    }
+    return rest.replace(/[?#].*$/, "").replace(/^\/+/, "").replace(/\/+$/, "");
+}
+
+function pageSignatureMap(types: Record<string, StoredType>): Map<string, string> {
+    return new Map(Object.values(types).flatMap((type) => Object.entries(type.pages ?? {}).map(([path, signature]) => [pagePath(path), signature] as const)));
+}
+
+/** Every page's signature, or undefined when one wasn't inspected. */
+function signaturesOf(pages: string[], signatures: Map<string, string>): Record<string, string> | undefined {
+    const found = pages.map((page) => [page, signatures.get(page)] as const);
+    return found.every(([, signature]) => signature !== undefined) ? Object.fromEntries(found) as Record<string, string> : undefined;
 }

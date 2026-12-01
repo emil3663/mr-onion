@@ -239,7 +239,10 @@ test('the environment', async () => {
   }
 });
 `;
-        const response = await runRoute.POST(new NextRequest(new URL("http://localhost/api/run"), { method: "POST", body: JSON.stringify({ code, selectedPractices: ["functional"], description: "env" }), headers: { "content-type": "application/json" } }));
+        // TFP-230: this suite stands in for one the server generated (a main run's host tests), so it's recorded first.
+        const { recordProvenance } = await import("../run/provenance.ts");
+        await recordProvenance("http://127.0.0.1:9", code);
+        const response = await runRoute.POST(new NextRequest(new URL("http://localhost/api/run"), { method: "POST", body: JSON.stringify({ code, baseUrl: "http://127.0.0.1:9", selectedPractices: ["functional"], description: "env" }), headers: { "content-type": "application/json" } }));
         assert.equal(response.status, 202);
         const { runId } = (await response.json()) as { runId: string };
         await waitForSavedRun(runId, 120_000);
@@ -277,4 +280,10 @@ test("TFP-292: every run's browser has downloads off", async () => {
     } finally {
         await removeRunFolder(dir);
     }
+});
+
+test("TFP-230 (review): a gap check whose report was cut short is failed, not an error that ends the generation", async () => {
+    const { gapOutcomeOf } = await import("./gap-run.ts");
+    assert.deepEqual(gapOutcomeOf('{"suites":[{"title":"gap-test.spec.ts","specs":[{"tit'), { verdict: "failed", message: "Playwright's report couldn't be read (cut short)" });
+    assert.equal(gapOutcomeOf(null, "no report.json").verdict, "failed");
 });
