@@ -11,6 +11,31 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+### Model-written tests run again, inside the sandbox (Phase 45)
+
+- **Gap tests, candidates, promoted library entries, and the local model's
+  and OpenAI's tests run again, only inside a Docker sandbox** (TFP-228 to
+  TFP-230). They were held back from 0.5.0. Without Docker, each is Not
+  run with "sandbox unavailable: start Docker Desktop", and the rest of
+  the run goes ahead.
+- The sandbox reaches only the run's own host:port pairs through a proxy,
+  and local targets through a relay on the host. It never reaches Mr
+  Onion's own server or the local model's. A refused host is named in the
+  results.
+- **A suite you edited by hand runs in the sandbox too:** Mr Onion runs
+  on the host only the code it generated itself, by the hashes it
+  recorded. That covers kept edits in a site suite. Against a LAN address
+  such a suite is refused until private-network targets are decided
+  (D55); without Docker, its tests are Not run.
+- A saved gap test for a page a run leaves out sits that run out. It
+  stays in the site suite and is back on the next run that inspects the
+  page.
+- A sandboxed test the request cap held up is Not run, "starved by the
+  request cap", as on the host. Stopping a run stops its sandbox.
+- A sandboxed suite shows its progress live on the run page. Stopped, the
+  tests that had finished keep their results (from the sandbox's progress
+  lines, and the run says so).
+
 ## [0.5.1] — 2026-11-22
 
 ### Changed

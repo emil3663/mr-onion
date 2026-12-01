@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 next.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01).** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -69,7 +69,9 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
    code check subtle enough that a person reading a body can miss them, and
    promotion reviews whether a test is useful, not whether it is safe. In
    the sandbox they cost nothing extra. The template's tests and the
-   tester's own suites stay on the host.
+   tester's own suites stay on the host. **Superseded** (owner decision 1,
+   2026-11-29, under TFP-230): the tester's own suites run in the sandbox
+   too. Only what the server generated and recorded runs on the host.
 5. **The sandbox is the boundary.** Decision 3's "defence in depth behind
    the code check" no longer holds: the check is an allowlist kept as a
    first filter (TFP-230's amendment), and nothing relies on it. The
@@ -580,6 +582,14 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 ### TFP-230 — Model-written tests run in the sandbox; results come back
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `run`, `report`
+- **Status:** Verified (planning session, 2026-12-01). Built 2026-11-29; the
+  owner's three decisions (2026-11-29), the sandbox's progress (2026-11-30),
+  three fresh-context reviews' fixes and the provenance decision
+  (2026-12-01) added. `src/lib/run/split.ts`
+  (the sandbox's unit), `src/lib/sandbox/run-pass.ts` (the sandbox's pass),
+  `executor.ts`, `gap-run.ts`, `redact.ts`, the request cap's fixture and
+  `sandbox/proxy.mjs`, the server's provenance record (`src/lib/run/provenance.ts`)
+  and the site suite's reuse (`src/lib/site-suites/reuse.ts`); RUN-106 to RUN-115.
 - **Scope:** Decisions 1 and 4. Acceptance Criteria 1 and 4.
 - **Deliverables:**
   - gap tests, candidates and bound candidates routed to the sandbox;
@@ -610,6 +620,386 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   (`src/lib/gap-writer/model-bodies.ts`). That includes the local model's
   and OpenAI's whole-suite generation (amended the same day). This ticket
   turns them back on there, and the tests skipped until then run again.
+- **The owner's answers before building (2026-11-29):**
+  1. **The request cap:** (a), plus a backstop.
+     - Relay the slot server into the sandbox as one more allowed endpoint,
+       its port only, so model-written tests share the host run's cap. A
+       client may release only slots it took.
+     - The proxy limits concurrent connections per capped host to 2, so a
+       test that ignores the fixture is still bounded.
+     - For HTTPS the proxy bounds connections, not individual requests.
+  2. **Promoted entries** join the model-written set and leave the host.
+- **As built:**
+  - **Where each test runs** (Decision 1, review items 3, 4 and 6).
+    `splitSuite` sends every model-written test to one sandbox unit:
+    - by its describe (`Gap tests`, `Candidate tests`, `Local model (`,
+      `OpenAI (`);
+    - or by its own title (`gap test: `, `candidate <id>: `,
+      `library promoted.`) or annotation (`gap-test`, `candidate`), so a
+      promoted entry inside the template's Functional describe goes too;
+    - or the whole suite, when its generation record says OpenAI wrote it,
+      imports and top-level code included.
+
+    The serial group keeps only the host's data-changing tests. The
+    executor never writes the sandbox unit to a host folder, and checks
+    every host unit again before writing it: one that still holds a
+    model-written test stops the run. `MODEL_BODIES_RUN` is gone, so no
+    setting runs a model-written body on the host.
+  - **The sandbox's pass** (`runSandboxPass`): after the host's passes,
+    inside what's left of the run's budget.
+    - It's given the run's allowed set (TFP-229), its session, the run's
+      selection and the interactive switch.
+    - Its JSON report is merged with the host passes', so the report's
+      sections are unchanged.
+    - Stopping the run stops it (`job.stopSandbox`, through an abort
+      signal to the container): its tests are Not run, "stopped". Red
+      first: before, the stopped run's sandboxed test ran on to Failed
+      after 35 s; after, Not run in 4.7 s.
+    - Without Docker, each of its tests is Not run with Decision 5's
+      reason, in a report built from the unit's parsed titles. The unit's
+      code never loads on the host: a describe's body runs when Playwright
+      loads a file.
+  - **Gap checks:** `runGapSpec` runs in the sandbox. Without Docker a
+    check is "failed" with Decision 5's reason, so an unchecked test is
+    never saved.
+  - **Gate A's three conditions:**
+    1. An attachment's path is mapped from `/sandbox/out/...` into the
+       output folder and read through `readSandboxOutput`, then copied
+       into the run's artifacts. Any other path is dropped and never read.
+    2. The credential scan removes links (symbolic links, junctions, hard
+       links) as entries and never reads or rewrites what they point to.
+       The sandbox's report is redacted with the run's secrets before it's
+       written.
+    3. The container's environment is an allow-list
+       (`SANDBOX_ENV_ALLOWED`): the interactive switch, and on a capped
+       host the request cap's settings, its token under a name without
+       "TOKEN". Nothing else a caller holds.
+  - **The request cap** (answer 1):
+    - On a capped host, the slot server's port is relayed into the sandbox
+      as a local pair. It's taken out of the own-port refusal, the one
+      exception.
+    - The cap's fixture is mounted beside the spec. In the sandbox it asks
+      for its slot through the proxy, as an absolute-form request held
+      open. Node's own `fetch` stays unproxied, so a test's Node code
+      still has no way out.
+    - A slot is its own connection, and the slot server takes no release
+      request, so a client can release only its own.
+    - The proxy closes its connection to the target when the client goes,
+      so a held slot is handed back. It flushes a headers-only answer, so
+      a slot reaches the client. It gives the run's capped pairs one pool
+      of the slot count of connections at once (owner decisions below),
+      the rest waiting.
+  - **Mr Onion's own ports, in tests:** a fixture site a test serves from
+    its own process counts as one of Mr Onion's own ports, and is refused.
+    The recorded comparison fixture's recording server is one. Tests let
+    such a port through with `letOwnPortThroughForTests`, as
+    `setMachineLimitForTests` does; nothing outside the tests calls it.
+    `mr-onion run --server`'s site is a separate process, so it isn't
+    affected.
+- **Removed, as they tested only the held path** (review item 6): TFP-292's
+  seven held-state tests. All seven asserted the held behaviour this
+  ticket ends:
+  - `model-bodies.test.ts`:
+    - the writer never called;
+    - a saved gap test kept but not run;
+    - a pool candidate not bound;
+    - a promoted entry not bound.
+  - `route.held.test.ts`:
+    - the local model's gap fill held;
+    - its Comprehensive scenarios held;
+    - OpenAI's suite held.
+
+  The 40 tests skipped with TFP-292's reason run again, through the
+  sandbox. On the gap-writer, candidates and promoted files, 20 of 20
+  passed (2026-11-29).
+- **Owner decision (2026-11-29): the proxy's connection limit on a capped
+  host is the slot count,** taken from the run's own cap
+  (`requestCap.stats().perSecond`, Phase 39's
+  `CAPPED_HOST_REQUESTS_PER_SECOND`, 5 today), not a number of its own. A
+  test pins the two as equal, so they can't drift if Phase 39's cap is
+  retuned; red first, it failed on the 2 the limit had been.
+  - **Why:** the 2 was a placeholder, never measured. On an HTTP/1.1 site
+    it was tighter than the slot server's 5, so a page could wait at the
+    proxy and fail its assertion. The starved rule reads only slot waits
+    (`x-mr-onion-cap-queued`), so that failure was reported Failed against
+    the site, not Not run as starved.
+  - **Now:** the slot server stays the only limit the starved rule reads,
+    and the proxy bounds only a test that bypasses the fixture.
+  - **Unchanged:** for plain HTTP the limit counts requests in flight (one
+    connection each); for HTTPS it counts tunnels, not the requests each
+    carries. The sandbox runs one worker, after the host's passes, so
+    Phase 39's 3 workers never share it.
+- **Owner decision 1 (2026-11-29): server-side provenance.**
+  - **The ruling:** any suite or unit that differs from what the server
+    generated, and recorded, runs in the sandbox whole. That includes an
+    OpenAI suite with no generation record.
+  - **What it means:** hand-edited suites and kept site-suite edits go to
+    the sandbox too. A hand-edited suite against a LAN address is then
+    refused, as the sandbox refuses private addresses, until D55 is
+    decided. In CI, which has no Docker, a kept edit is Not run with
+    Decision 5's reason.
+  - **As built:**
+    - The server records the hashes of the parts it generated
+      (`recordProvenance`, `provenance.ts`, per site, the last 20
+      generations): each top-level statement, each describe's shell, each
+      test. A test a person edited is left out of the record.
+    - The executor trusts only those parts (`trustedParts`). An untrusted
+      top-level statement sends the whole suite to the sandbox; an
+      untrusted describe shell, that describe's tests; an untrusted test,
+      itself.
+    - The earlier rules still apply as well: describes, titles and
+      annotations, and an OpenAI record.
+    - This answers RUN-106's open question about a header's top-level
+      code: an unrecorded header now sends the suite whole.
+  - **Red first:** an OpenAI suite with its record removed reached the
+    host ("the suite never loaded on the host"); a template unit with one
+    line changed ran on the host ("the changed test didn't run on the host", actual true). Both again by mutation, 2026-11-30.
+- **Owner decision 2 (2026-11-29): the proxy's pool is keyed as the slot
+  server keys its cap,** read from the same function, not a new
+  "site domain" rule.
+  - **What that key is today:** the slot server's cap is per run, not per
+    site. One pool serves the run. A request is in it when
+    `countsAgainstCap(url, siteDomain)` says so: the site's own host and
+    its subdomains, by `siteDomainOf` (the last two labels, or three
+    under a country's registry label), not the Public Suffix List.
+  - **As built:** `cappedNetwork` gives every pair `countsAgainstCap`
+    counts one shared pool (`pool: "request-cap"`), limited to the slot
+    count. A pair it doesn't count has no limit. The proxy keys a pooled
+    pair's connections by the pool's name, and any other by its own pair.
+    A test pins the two as using the same function.
+  - **The timing reporter** runs inside the sandbox: `timing-reporter.cjs`
+    is mounted beside the spec and writes to the output folder. It is read
+    back through `readSandboxOutput` and redacted, then merged with the
+    host's timing, so the starved rule covers sandboxed failures.
+  - **Red first:** with a pool per pair, two capped hosts of one site
+    took more than the pool between them ("never more than the pool's 2
+    across both hosts"). Without the reporter, a sandboxed test the cap
+    slowed was reported Failed ("expect(locator).toHaveText(expected)
+    failed Locator: locator('#state')"). After the change, it is Not run,
+    "starved by the request cap".
+- **Owner decision 3 (2026-11-29): a reused gap test for a page this run
+  excluded is left out of this run only.**
+  - It stays in the site suite, neither retired nor regenerated. It
+    doesn't appear in the Not-run report, the same as other excluded
+    tests.
+  - **As built:** `applySiteSuite` keeps a gap-writer unit whose pages
+    are all outside the run's inspected pages in the manifest as it is.
+    Its code isn't added to the run's.
+    - Leaving a page out changes its type's fingerprint, so TFP-194's
+      rule (a gap test stays while its type is unchanged) would have
+      retired it on the next full run.
+    - So the kept unit carries its page's signature from the last run
+      that inspected it (`pageSignatures`). The next run that inspects
+      that page keeps it if that page alone is unchanged, then drops the
+      stamp.
+  - **Red first:** before, the run that left page 103 out retired its gap
+    test ("it stays in the site suite", actual false). Once kept, the next
+    full run retired it ("back when the page is", actual false).
+  - **Not changed:** TFP-194's rule otherwise. A gap test whose own page
+    is inspected is still retired when its type's fingerprint changes,
+    including when only a sibling page was left out. That is wider than
+    this decision. **Owner (2026-12-01):** whether a gap test should be
+    judged by its own page's signature everywhere is a later ticket, not
+    TFP-230. It's the deferred-work register's D62.
+- **Owner decision (2026-11-30): a sandboxed suite's live progress, built
+  in this ticket.** The regression run showed that under decision 1 every
+  hand-edited or client-written suite ran with no live progress. And when
+  such a run was stopped, every sandboxed test was Not run, even one that
+  had passed. The owner's five conditions, each red first:
+  1. **A strict schema.** Progress lines are parsed against the three
+     events the reporter writes, their fields and nothing else
+     (`src/lib/sandbox/progress.ts`), and a title must be one of the
+     unit's parsed titles. A line is at most 200,000 characters, and the
+     pass reads at most 5,000 lines. Anything that doesn't parse is
+     dropped and counted ("N line(s) ... dropped, never shown"). Red, by
+     mutation: with extra fields allowed, or any title, or no line cap,
+     the schema tests failed.
+  2. **Redacted.** Progress lines go through the run's redaction, as the
+     report does (D28's condition 2), before they're shown or stored.
+     After a stop they're stored with the run's artifacts
+     (`sandbox/progress-lines.json`). Red, by mutation: unredacted, the
+     secret reached the record.
+  3. **Text only.** Titles and messages are shown as React text, never as
+     HTML. The host's reader is given Mr Onion's own serialisation of each
+     kept event, never the container's line. A browser test shows a
+     sandboxed test titled `<img src=x onerror=...>` on the run page as
+     that text, with no element made and the handler never run.
+  4. **The report decides.** When the sandbox's report comes back, it
+     decides the results. Progress lines decide results only after a stop,
+     for the tests that finished. Those carry the annotation
+     `progress-lines` ("the run was stopped, so the sandbox's report
+     never came back: this result is from its progress lines"), and the
+     run's output says how many. Red, by mutation: with the progress lines
+     ignored on a stop, the passed test was Not run; with them deciding
+     over the report, a forged "passed" line won over the failure.
+  5. **Untrusted, as the report is.** The sandbox's stdout is untrusted,
+     the same as its report: the sandbox protects the host, not whether
+     the results are honest. A test can forge progress lines for its own
+     titles. It writes them to the container's own stdout
+     (`/proc/1/fd/1`), past Playwright's reporters, and they pass the
+     schema. So live progress, and the results of the tests that finished
+     before a stop, are only as honest as the suite.
+     - **Top-level code can send the begin event first.** A spec's
+       top-level code runs when Playwright loads the file, before the
+       reporter's begin event. Only one begin event is read, so a forged
+       one sent then is kept and the reporter's own is dropped. The
+       forged one must still pass the schema: only the unit's titles, and
+       a total that matches. Its ids then name the tests, so the
+       reporter's later events, which use other ids, are dropped, and
+       only the suite's own lines are shown. This changes nothing above:
+       it can say no more than its own titles' results, and the report
+       still decides when it comes back.
+  - The regression test "preserves planned, interrupted, and not-run test
+    states when a run is stopped" is unchanged, and passes against a
+    sandboxed suite.
+  - **As built:** the host's progress reporter
+    (`src/lib/run/progress-reporter.ts`, moved out of `executor.ts`) is
+    mounted beside the spec. `runInSandbox` streams the container's
+    stdout to `runSandboxPass`, whose reader hands each kept event to the
+    executor's progress, as the host's passes do.
+- **The third fresh-context review (2026-11-30, `/code-review`)** checked the
+  whole uncommitted change against this ticket's criteria, D28's three
+  conditions and the five progress-line conditions. Its findings, rated
+  here, each Medium one fixed with a test seen failing first:
+  - **Medium, fixed:**
+    - A stop landing after the report came back threw the report away, and
+      the progress lines decided (condition 4). The report now decides
+      whenever it came back. Red: `sandboxPassOutcome(true, true)` was
+      "stopped".
+    - The sandbox's timing (and report) could name a host test's id, so
+      the starved rule could turn a host failure into Not run. The
+      sandbox's ids are now `sandbox-<id>`, in its report and its timing
+      alike. Red: a host id came through unchanged.
+    - A progress event's id wasn't tied to the begin event, and wasn't
+      redacted: it could name a host test's row, or carry a secret into
+      the stored lines. Mr Onion now gives each test its own id
+      (`sandbox-0`, ...) at the one begin event, and drops an event
+      naming any other. Red: the forged id's event was kept, and the
+      container's id was stored.
+    - Nothing capped the bytes kept: 5,000 lines of up to 200,000
+      characters. Only one begin event is read now, and what's kept is
+      capped at 2,000,000 bytes, the rest dropped and counted. Red: a
+      second begin was kept, and the kept record went past the cap.
+    - After a stop, a title two tests share could give one's result to the
+      other. A shared title now takes no progress result. Red: the
+      describe that never ran was reported Passed.
+    - An "unavailable" detail (the container's stderr) and a thrown
+      error's message went into the run's output unredacted (condition 2).
+      Both are redacted now. Red: the secret was in the note.
+  - **Low, decided (owner, 2026-12-01): the record holds only what the
+    split puts on the host.** Provenance recorded the gap, candidate and
+    promoted tests the server binds as its own, so only their markers sent
+    them to the sandbox. A test marked only by its describe (`Gap tests`)
+    could be moved, unchanged, into a template describe and keep its hash.
+    - **As built:** `recordProvenance` records `hostParts` (`split.ts`):
+      the header, and the shells and tests the split puts on the host,
+      read by the split's own rules (`routing`, which `splitSuite` uses
+      too). A test sent to the sandbox by its title, annotation or
+      describe, and a model-written describe's shell, are left out.
+    - **Red first:** before, all four bound tests were in the record
+      (`actual: [ 'promoted', 'gap', 'byDescribe', 'candidate' ]`). By
+      mutation, with the old record, the test moved out of `Gap tests` ran
+      on the host (`["001-suite.spec.ts"]`); with the fix, in no host unit.
+  - **Low, not changed:**
+    - Duplicated checks (the environment allow-list in two places, the
+      stop in two places). A cleanup, not a defect.
+- **Not covered:**
+  - **A run sent without its generation record or provenance** has none of
+    its parts trusted, so it runs in the sandbox whole (owner decision 1).
+  - **Cost:** each gap check starts a sandbox of its own, roughly 5 to 10 s
+    once the image is built (TFP-231 measures it).
+  - **The release tests:** the release rule's test can fail only by
+    mutation, since the slot server never had a release request.
+- **The second fresh-context review (2026-11-30)** checked the diff against
+  this ticket's criteria, Gate A's three conditions and the three owner
+  decisions. It found these, each fixed with a test seen failing first:
+  - **High: unrecorded code could stay on the host.** Provenance and the
+    split counted tests and describes by different rules. A describe whose
+    title isn't a literal, a test call whose title isn't one, a describe
+    with an expression body, or one whose second argument isn't a function
+    was marked untrusted, then left in a host unit. Both now use one rule
+    (a literal title; a test's body). A describe the server didn't write
+    that has no test to send sends the whole suite. Red: all five such
+    inputs reached a host unit; a test inserted on a recorded test's line
+    left its describe's recorded shell unchanged.
+  - **Medium: a stop during the sandbox's set-up was missed.** The
+    container then ran to the end of the budget. `runInSandbox` now
+    returns before `docker run` when the run was stopped, and the pass is
+    Not run, "stopped", not "sandbox unavailable". Red: the container ran
+    (`status: 'ran'`); with the order reversed, the note read "sandbox
+    unavailable".
+  - **Medium: a kept hand edit could run on the host in the stale
+    re-check.** It split by markers only. The server's regenerated suite
+    is now recorded, its kept edits left out, and the re-check splits by
+    that record. Red: the edited test was in the re-check's host files.
+  - **Low:**
+    - a gap check whose report was cut short ended the generation; it's
+      now failed;
+    - a gap test's page kept its query string, and an address on another
+      origin matched the site's root page; both fixed.
+  - **Found by the full unit suite after the review:** two runs started at
+    once recorded provenance through one temporary file, so one failed
+    (ENOENT on its rename) and a generation could be lost. Each site's
+    writes now go one at a time in a process, each through a temporary
+    file of its own. Red: of 10 records at once, some were rejected.
+    **Not covered:** two Mr Onion processes (the app and the CLI)
+    recording for one site at the same moment can still lose one
+    generation. Its suite then runs in the sandbox, never on the host.
+  - **Found by the full regression run (2026-11-30):** 11 of its 140 tests
+    failed. Under decision 1 their suites, written by the test and not the
+    server, now run in the sandbox. That showed two gaps, both fixed with a
+    test seen failing first:
+    - **A suite with no address** (its tests build their own pages) was
+      refused ("the target isn't an http(s) address"), so all its tests
+      were Not run. It now runs in the sandbox with no network at all.
+    - **The sandbox ran as a different browser client** from the host's
+      runs and their login. Its config didn't use `browser-context.ts`'s
+      options (Desktop Chrome's User-Agent and viewport, locale en-US), so
+      a site that binds a session to the client saw signed-in tests as
+      signed out. It now uses the same options, read from the same object.
+    - **A regression test's oracle changed** (accepted, owner, 2026-12-01): TFP-261's
+      request-guard test proved "a refused request runs nothing" with a
+      marker file each suite wrote on the host. A sandboxed suite can't
+      write to the host, which is what decision 1 requires. The marker is
+      now a visit to a path on a recording server the test runs as the
+      run's (local) target; the control run's visit shows it would be seen.
+  - **Low, not changed; deferred to the register as D63 (owner, 2026-12-01):**
+    - With no host pass, the merged report's top-level fields come from
+      the sandbox's report (data only).
+    - If writing a Not-run report fails, the host's results are lost with
+      the sandbox's (a disk error).
+    - A stamped gap test with two pages, only one of them inspected next,
+      is judged by TFP-194's type rule.
+- **Red first** (2026-11-29), each check removed or the code before
+  restored:
+  - **Routing:**
+    - the gap test ran on the host, its marker written;
+    - with the sandbox unit kept with the host's, the run was refused;
+    - with tests known only by describe, the promoted entry stayed on the
+      host;
+    - with the generation record ignored, OpenAI's suite loaded on the
+      host;
+    - an excluded gap test ran in the sandbox;
+    - on the old gap runner, the check ran on the host.
+  - **The Gate A conditions:**
+    - with host paths read, a host file was copied in;
+    - with the report unredacted, the secret was stored;
+    - with any name allowed, a proxy setting went in;
+    - the scan rewrote a host file through a hard link.
+  - **The request cap:**
+    - with a give-up freeing another's slot, the third waiter got one;
+    - without the limit, 5 connections at once;
+    - with the limit fixed at 2, not the slot count, the pinning test failed;
+    - with a pool per pair, two hosts of one site took more than the pool;
+    - without closing the upstream, or without flushing the headers, the
+      slot was never handed back (the test hung until killed).
+  - **The starved rule:** without the reporter in the sandbox, a slowed
+    test was Failed.
+  - **Provenance:** with the executor given no record, an OpenAI suite
+    loaded on the host, and a one-line template edit ran there.
+  - **A gap test for a left-out page:** the run that left its page out
+    retired it; kept without its page's signature, the next full run
+    retired it.
 
 ### TFP-231 — Measure the sandbox (Gate B)
 
