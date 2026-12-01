@@ -356,9 +356,9 @@ test("TFP-228: a report.json the container made a link to a host file isn't read
     const outputDir = emptyDir("link-out");
     const spec = `import { test } from '@playwright/test';
 import * as fs from 'node:fs';
-test('links the report', () => { fs.symlinkSync(process.env.LINK_TARGET!, '/sandbox/out/report.json'); });
+test('links the report', () => { fs.symlinkSync(${JSON.stringify(canary)}, '/sandbox/out/report.json'); });
 `;
-    const result = await runInSandbox({ specs: [{ name: "link.spec.ts", content: spec }], outputDir, env: { LINK_TARGET: canary } });
+    const result = await runInSandbox({ specs: [{ name: "link.spec.ts", content: spec }], outputDir });
     assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
     if (result.status !== "ran") return;
     assert.equal(result.report, null, "the linked file's content doesn't come back as the report");
@@ -374,4 +374,36 @@ test("TFP-228: the spec names and the output folder are checked before anything 
     writeFileSync(join(used, "left-over"), "x");
     await assert.rejects(runInSandbox({ specs: [], outputDir: used, docker: join(scratch, "no-such-docker") }), /isn't empty/);
     assert.ok(existsSync(join(used, "left-over")));
+});
+
+test("TFP-230 (Gate A's condition 3): runInSandbox itself takes only the allowed settings, whatever its caller", async () => {
+    await assert.rejects(runInSandbox({ specs: [], outputDir: emptyDir("env-refused"), env: { LINK_TARGET: "x" }, docker: join(scratch, "no-such-docker") }), /LINK_TARGET isn't one of the settings a sandbox run is given/);
+    const allowed = await runInSandbox({ specs: [], outputDir: emptyDir("env-allowed"), env: { MRONION_INTERACTIVE: "0" }, docker: join(scratch, "no-such-docker") });
+    assert.equal(allowed.status, "unavailable", "an allowed setting goes on to Docker (here, none)");
+});
+
+test("TFP-230 (review): a run stopped while the sandbox was being set up never starts its container", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const outputDir = emptyDir("stopped-in-setup");
+    const result = await runInSandbox({ specs: [{ name: "late.spec.ts", content: "import { test } from '@playwright/test';\ntest('ran after the stop', async () => {});\n" }], outputDir, signal: stop.signal });
+    assert.notEqual(result.status, "ran", "the tests didn't run after the stop");
+    assert.ok(result.status === "unavailable" && /stopped/.test(result.detail), result.status === "unavailable" ? result.detail : "");
+});
+
+test("TFP-230 (regression run): a sandboxed test runs as the same client as the host's runs and their login (browser-context.ts), so a session bound to it holds", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { RUN_CONTEXT_OPTIONS } = await import("../run/browser-context.ts");
+    const expected = { userAgent: RUN_CONTEXT_OPTIONS.userAgent, language: RUN_CONTEXT_OPTIONS.locale, width: RUN_CONTEXT_OPTIONS.viewport.width };
+    const spec = `import { test, expect } from '@playwright/test';
+test('the client', async ({ page }) => {
+  await page.setContent('<p>x</p>');
+  const seen = await page.evaluate(() => ({ userAgent: navigator.userAgent, language: navigator.language, width: window.innerWidth }));
+  expect(seen).toEqual(${JSON.stringify(expected)});
+});
+`;
+    const outputDir = emptyDir("client-out");
+    const result = await runInSandbox({ specs: [{ name: "client.spec.ts", content: spec }], outputDir });
+    assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
+    const [only] = reportTests(result.status === "ran" ? result.report : null);
+    assert.equal(only?.status, "passed", result.status === "ran" ? (result.report ?? "").slice(0, 1500) : "");
 });

@@ -157,6 +157,11 @@ export async function DELETE(req: NextRequest) {
         job.cancellationRequested = true;
         job.outputChunks.push("Cancellation requested by user.\n");
         job.process.kill("SIGTERM");
+    } else if (job.status === "running" && job.stopSandbox) {
+        // TFP-230: during the sandbox's pass the host's process has ended, so the stop goes to the sandbox.
+        job.cancellationRequested = true;
+        job.outputChunks.push("Cancellation requested by user.\n");
+        job.stopSandbox();
     }
 
     return NextResponse.json(buildRunSnapshot(job));

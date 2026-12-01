@@ -19,13 +19,18 @@
  * Not counted, as Playwright doesn't route them: a redirect's later hops, a service worker's own requests and
  * WebSockets.
  */
+import { request as httpRequest } from "node:http";
+import type { ClientRequest } from "node:http";
 import { test as base } from "@playwright/test";
 import type { APIRequestContext, Browser, BrowserContext, Frame, Request } from "@playwright/test";
 
 export * from "@playwright/test";
 
 const SLOT_URL = process.env.MRONION_REQUEST_CAP_URL ?? "";
-const TOKEN = process.env.MRONION_REQUEST_CAP_TOKEN ?? "";
+// Phase 45 (TFP-230): in the sandbox the token comes under a name without "TOKEN" (the sandbox refuses those names),
+// and the slot server is reached through the sandbox's proxy, which relays its one port to the host.
+const TOKEN = process.env.MRONION_REQUEST_CAP_TOKEN ?? process.env.MRONION_REQUEST_CAP_SLOT ?? "";
+const PROXY = process.env.MRONION_REQUEST_CAP_PROXY ?? "";
 const DOMAIN = process.env.MRONION_REQUEST_CAP_DOMAIN ?? "";
 const NOT_JUDGED = (JSON.parse(process.env.MRONION_NOT_JUDGED_TITLES ?? "[]") as string[]).map((source) => new RegExp(source));
 const NOT_JUDGED_REASON = process.env.MRONION_NOT_JUDGED_REASON ?? "not judged under the request cap";
@@ -108,8 +113,50 @@ const heldSlots = new Set<Response>();
  * worker Playwright restarts after a failed test never keeps one (Gate D ruling 1). `signal` gives up the place in the
  * queue: a test's context closing while its requests still wait. `owner` is the test its waiting counts for.
  */
+/**
+ * TFP-230: a slot through the sandbox's proxy, as an absolute-form request held open: the same slot as fetch's, its
+ * connection the proxy's connection on through the relay, so closing it hands the slot back the same way.
+ */
+function proxiedSlot(signal: AbortSignal | undefined): Promise<{ queued: boolean; release: () => void }> {
+    return new Promise((resolve, reject) => {
+        const proxy = new URL(PROXY);
+        let held: ClientRequest | null = null;
+        const req = httpRequest({ host: proxy.hostname, port: Number(proxy.port || 80), method: "POST", path: `${SLOT_URL}/slot`, headers: { ...HEADERS, host: new URL(SLOT_URL).host } }, (answer) => {
+            if (answer.statusCode !== 200) {
+                req.destroy();
+                reject(new Error(`the request cap's slot server answered HTTP ${answer.statusCode}`));
+                return;
+            }
+            held = req;
+            resolve({ queued: answer.headers[QUEUED_HEADER] === "1", release: () => req.destroy() });
+        });
+        const giveUp = () => {
+            if (held) return;
+            req.destroy();
+            reject(new Error("gave up waiting for a slot"));
+        };
+        signal?.addEventListener("abort", giveUp, { once: true });
+        req.on("error", (error) => { if (!held) reject(error); });
+        req.end();
+    });
+}
+
 async function slot(url: string, signal?: AbortSignal, owner = currentTest): Promise<() => void> {
     if (!SLOT_URL || !counts(url)) return () => undefined;
+    if (PROXY) {
+        const started = startWaiting(owner);
+        let queued = false;
+        try {
+            const given = await proxiedSlot(signal);
+            queued = given.queued;
+            return given.release;
+        } catch (error) {
+            queued = Boolean(signal?.aborted);
+            throw error;
+        } finally {
+            stopWaiting(started, queued);
+        }
+    }
     const connection = new AbortController();
     const giveUp = () => connection.abort();
     signal?.addEventListener("abort", giveUp, { once: true });

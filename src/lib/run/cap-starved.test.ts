@@ -34,7 +34,8 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 const { starvedReason, waitingWithin, failingStep, markCapStarved, STEP_TIMING_SLACK_MS } = await import("./cap-starved.ts");
 const { REQUEST_CAP_STARVED_ANNOTATION, REQUEST_CAP_WAITS_ANNOTATION } = await import("../report/execution.ts");
 const { saveConfirmation, validConfirmation } = await import("../../test-support/ownership.ts");
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
 const { lanAddress, withRecordingSite } = await import("../../test-support/recording-site.ts");

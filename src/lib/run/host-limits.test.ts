@@ -45,7 +45,8 @@ const { saveConfirmation, validConfirmation, expiredOverrides, withdrawnOverride
 const { readFileSync } = await import("node:fs");
 const { runJsonPath } = await import("./persistence.ts");
 const { TIMED_CHECK_TITLES } = await import("../generate/mock/performance-checks.ts");
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
 const needsChromium = await chromiumSkipReason();
@@ -380,4 +381,35 @@ test("in a real browser: a valid saved confirmation covering the host, with no t
             assert.equal(cappedRecord.activeGate.confirmation.status, label === "another host" ? "valid" : label, `${label}: the run keeps the copy as it was`);
         }
     });
+});
+
+test("TFP-230: a client releases only the slot it took: another client's give-up, its own short-lived slot, or a release request it sends leaves the held slot held (owner, 2026-11-29)", async () => {
+    const cap = await startRequestCap(1);
+    try {
+        // A holds the only slot.
+        const a = await takeSlot(cap);
+        assert.equal(a.status, 200);
+        // B tries everything a client in the sandbox could send to the slot server: a release by request, in each shape,
+        // and a place in the queue it then gives up.
+        for (const [method, path] of [["POST", "/release"], ["DELETE", "/slot"], ["POST", "/slot/release"], ["PUT", "/slot"]] as const) {
+            const answer = await fetch(`${cap.url}${path}`, { method, headers: { [REQUEST_CAP_TOKEN_HEADER]: cap.token } });
+            assert.equal(answer.status, 404, `${method} ${path} is no request the server takes`);
+        }
+        const giveUp = new AbortController();
+        const b = takeSlot(cap, giveUp.signal).catch(() => null);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        giveUp.abort();
+        await b;
+        // C waits: the slot is still A's.
+        let cGiven = false;
+        const c = takeSlot(cap).then((slot) => { cGiven = true; return slot; });
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        assert.equal(cGiven, false, "A's slot is still held: nothing B did released it");
+        a.release();
+        const slot = await c;
+        assert.equal(slot.status, 200, "once A hands it back, C gets it");
+        slot.release();
+    } finally {
+        await cap.close();
+    }
 });

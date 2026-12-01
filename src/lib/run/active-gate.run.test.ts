@@ -35,7 +35,8 @@ const ambient = { MRONION_ACTIVE: process.env.MRONION_ACTIVE, MRONION_ACTIVE_GAT
 process.env.MRONION_ACTIVE = "1";
 process.env.MRONION_ACTIVE_GATE = "open";
 
-const { startRunJob } = await import("./executor.ts");
+// TFP-230: these suites stand in for ones the server generated, so each is recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../../test-support/recorded-run.ts");
 const { STANDARD_RUN } = await import("../comprehensive/run-mode.ts");
 const { MODEL_ACTIVE_SKIP } = await import("./test-gates.ts");
 const { mockGenerate } = await import("../generate/mock/index.ts");

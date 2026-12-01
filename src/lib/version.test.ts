@@ -24,7 +24,8 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 const { currentVersion } = await import("./version.ts");
 const { buildVersionFooterHtml } = await import("./report/text.ts");
 const { buildResultHtmlDocument } = await import("./report/html.ts");
-const { startRunJob } = await import("./run/executor.ts");
+// TFP-230: this suite stands in for one the server generated, so it's recorded as the server's first.
+const { startRecordedRun: startRunJob } = await import("../test-support/recorded-run.ts");
 const { runJsonPath } = await import("./run/persistence.ts");
 const { waitForSavedRun } = await import("../test-support/saved-run.ts");
 const { chromiumSkipReason } = await import("../test-support/chromium.ts");

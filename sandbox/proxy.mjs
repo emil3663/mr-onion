@@ -64,6 +64,36 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
     const local = new Map((config.local ?? []).map((entry) => [pairKey(entry.host, entry.port), entry.via]));
     const own = new Map((config.own ?? []).map((entry) => [Number(entry.port), String(entry.what)]));
     const unrouted = new Set((config.unrouted ?? []).map((entry) => pairKey(entry.host, entry.port)));
+    // TFP-230 (owner, 2026-11-29): a capped host gets at most `limit` connections at once, so a test that ignores the
+    // request cap's fixture is still bounded. The rest wait their turn rather than fail. For HTTPS this bounds
+    // connections, not the requests sent over each one.
+    // Pairs in one pool share it (owner, 2026-11-29): a capped run's pairs are one pool, as its request cap's slots are
+    // one pool for the run. A pair with no pool has its own.
+    const pools = new Map();
+    const limits = new Map((config.connectionLimits ?? []).map((entry) => {
+        const poolKey = entry.pool ? `pool|${entry.pool}` : pairKey(entry.host, entry.port);
+        if (!pools.has(poolKey)) pools.set(poolKey, { limit: Math.max(1, Number(entry.limit)), active: 0, waiting: [] });
+        return [pairKey(entry.host, entry.port), pools.get(poolKey)];
+    }));
+    /** Resolves with a release function once the pair has a free connection; at once for a pair with no limit. */
+    function takeConnection(host, port) {
+        const entry = limits.get(pairKey(host, port));
+        if (!entry) return Promise.resolve(() => undefined);
+        return new Promise((resolve) => {
+            const give = () => {
+                entry.active++;
+                let released = false;
+                resolve(() => {
+                    if (released) return;
+                    released = true;
+                    entry.active--;
+                    entry.waiting.shift()?.();
+                });
+            };
+            if (entry.active < entry.limit) give();
+            else entry.waiting.push(give);
+        });
+    }
     const logged = new Set();
     let lines = 0;
 
@@ -139,16 +169,30 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         for (const [name, value] of Object.entries(req.headers)) if (!HOP_BY_HOP.has(name)) headers[name] = value;
         // The host the proxy checked, not one the test put in the header: a local pair's is localhost:<port> either way.
         headers.host = url.host;
+        const release = await takeConnection(host, port);
+        if (res.destroyed) {
+            release();
+            return;
+        }
         const upstream = httpRequest({ host: target.address, port: target.port, method: req.method, path: `${url.pathname}${url.search}`, headers, agent: false, timeout: IDLE_MS }, (answer) => {
             const out = {};
             for (const [name, value] of Object.entries(answer.headers)) if (!HOP_BY_HOP.has(name)) out[name] = value;
             res.writeHead(answer.statusCode ?? 502, out);
+            // Sent at once: an answer that is headers only and stays open (a request cap's slot) must reach the client
+            // before any body does, or it never would.
+            res.flushHeaders();
             answer.pipe(res);
         });
+        upstream.on("close", release);
         upstream.on("timeout", () => upstream.destroy(new Error("timed out")));
         upstream.on("error", () => {
             if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy couldn't reach the host.\n");
             else res.destroy();
+        });
+        // TFP-230: a client that goes closes the connection to the target too, so whatever that connection held (a request
+        // cap's slot) is handed back, rather than waiting out the idle time.
+        res.on("close", () => {
+            if (!res.writableFinished) upstream.destroy();
         });
         req.pipe(upstream);
     });
@@ -168,7 +212,13 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
             socket.end(`HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nRefused by Mr Onion's sandbox: ${authority.host}:${authority.port} isn't in this run's allowed set (${target.refused}).\n`);
             return;
         }
+        const release = await takeConnection(authority.host, authority.port);
+        if (socket.destroyed) {
+            release();
+            return;
+        }
         const upstream = connect({ host: target.address, port: target.port });
+        upstream.on("close", release);
         upstream.setTimeout(IDLE_MS, () => upstream.destroy());
         socket.setTimeout(IDLE_MS, () => socket.destroy());
         let connected = false;

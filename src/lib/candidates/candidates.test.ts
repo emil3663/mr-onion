@@ -29,7 +29,6 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { RunReport, SiteSuiteRecord } from "../report/types.ts";
 import type { SiteSuiteManifest } from "../site-suites/store.ts";
-import { MODEL_BODIES_OFF, MODEL_BODIES_RUN } from "@/lib/gap-writer/model-bodies";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-candidates-"));
 const savedEnv = Object.fromEntries(["MRONION_DATA_DIR", "MRONION_RUNS_ROOT", "MRONION_CLAUDE_COMMAND", "MRONION_GAP_LIMIT", "FAKE_CLAUDE_LOG", "FAKE_CLAUDE_MODE", "MRONION_OLLAMA_MODEL", "OPENAI_API_KEY"].map((key) => [key, process.env[key]]));
@@ -57,7 +56,6 @@ const { buildCoverageMap, untouched } = await import("../report/coverage-map.ts"
 const { describeSiteSuite } = await import("../report/site-suite-text.ts");
 const needsChromium = await chromiumSkipReason();
 // TFP-292: these run model-written bodies, which don't run until Phase 45's sandbox; they come back with it.
-const heldBack = MODEL_BODIES_RUN ? false : MODEL_BODIES_OFF;
 
 const PATHS = ["types/legal/privacy", "types/help/terms"];
 const COMPREHENSIVE = { kind: "comprehensive", area: "accessibility" };
@@ -96,7 +94,7 @@ async function generate(origin: string, runMode?: unknown) {
     return (await response.json()) as { code: string; siteSuite: SiteSuiteRecord };
 }
 
-test("first site: a saved gap test is generalised, checked bound back, and pooled with its source (TFP-195)", { skip: heldBack || needsChromium }, async () => {
+test("first site: a saved gap test is generalised, checked bound back, and pooled with its source (TFP-195)", { skip: needsChromium }, async () => {
     await optIn(siteA.origin, "claude-code");
     process.env.MRONION_GAP_LIMIT = "1";
     const body = await generate(siteA.origin);
@@ -118,7 +116,7 @@ test("first site: a saved gap test is generalised, checked bound back, and poole
     assert.deepEqual(candidate.evidence, []);
 });
 
-test("second site, Comprehensive: the candidate runs in its own section, outside the verdict, and gains the run as evidence (TFP-195)", { skip: heldBack || needsChromium }, async () => {
+test("second site, Comprehensive: the candidate runs in its own section, outside the verdict, and gains the run as evidence (TFP-195)", { skip: needsChromium }, async () => {
     assert.ok(candidateId, "the first column ran");
     const before = calls().length;
     const body = await generate(siteB.origin, COMPREHENSIVE);
@@ -148,7 +146,7 @@ test("second site, Comprehensive: the candidate runs in its own section, outside
     assert.deepEqual(candidate!.evidence.map((evidence) => [evidence.origin, evidence.status, evidence.run]), [[siteB.origin, "Passed", runId]]);
 });
 
-test("second site, Standard: the matching candidate becomes the gap's test after the gates; no gap test is written (TFP-203)", { skip: heldBack || needsChromium }, async () => {
+test("second site, Standard: the matching candidate becomes the gap's test after the gates; no gap test is written (TFP-203)", { skip: needsChromium }, async () => {
     const before = calls().length;
     const body = await generate(siteB.origin);
     assert.equal(calls().length, before, "no writer asked: the site's opt-in is off, and the gap has its test");
@@ -173,7 +171,7 @@ test("second site, Standard: the matching candidate becomes the gap's test after
     assert.equal(parseTestUnits(again.code).filter((unit) => unit.describe[0] === "Gap tests").length, 1);
 });
 
-test("another site, Standard: a candidate that fails the gates there is not bound (TFP-203)", { skip: heldBack || needsChromium }, async () => {
+test("another site, Standard: a candidate that fails the gates there is not bound (TFP-203)", { skip: needsChromium }, async () => {
     const candidate = (await loadCandidate(candidateId))!;
     const bodies = {
         // Breaches the read-only gate: a form sent by POST.
@@ -200,7 +198,7 @@ test("another site, Standard: a candidate that fails the gates there is not boun
     }
 });
 
-test("second site, Standard: the bound candidate's run counts toward its promotion evidence, gaining that site (TFP-203)", { skip: heldBack || needsChromium }, async () => {
+test("second site, Standard: the bound candidate's run counts toward its promotion evidence, gaining that site (TFP-203)", { skip: needsChromium }, async () => {
     const candidate = (await loadCandidate(candidateId))!;
     process.env.MRONION_DATA_DIR = join(scratch, "standard-evidence");
     try {
@@ -230,7 +228,7 @@ test("second site, Standard: the bound candidate's run counts toward its promoti
     }
 });
 
-test("second site, opted in: no new gap test for the candidate's pattern (TFP-195; TFP-203: the gap already has the candidate as its test)", { skip: heldBack || needsChromium }, async () => {
+test("second site, opted in: no new gap test for the candidate's pattern (TFP-195; TFP-203: the gap already has the candidate as its test)", { skip: needsChromium }, async () => {
     await optIn(siteB.origin, "claude-code");
     process.env.MRONION_GAP_LIMIT = "1";
     const body = await generate(siteB.origin);

@@ -200,3 +200,45 @@ test("withGuardHelper: a call another describe's copy can't reach gets a top-lev
     const plain = "import { test } from '@playwright/test';\n\ntest('c', async ({ page }) => { await page.goto('/'); });\n";
     assert.equal(withGuardHelper(plain), plain);
 });
+
+test("TFP-230 (owner, 2026-11-29): a saved gap test for a page this run leaves out isn't in this run's code, and stays in the site suite, neither retired nor regenerated", { skip: needsChromium }, async () => {
+    freshDataDir();
+    await fixture.control("/__fixture/defect?set=none");
+    const { composeGapTest } = await import("../gap-writer/gap-run.ts");
+    const { GAP_DESCRIBE } = await import("../gap-writer/write.ts");
+    const { hashOf, unitFileName } = await import("./store.ts");
+    const first = await generate();
+    // A gap test the writer saved for /types/product/103, as write.ts saves one.
+    const manifest = await manifestOf(first.siteSuite.store);
+    const productType = Object.keys(manifest.types).find((type) => type.includes("product"));
+    assert.ok(productType, Object.keys(manifest.types).join(", "));
+    const source = composeGapTest({ key: "element:product-103-buy", page: "/types/product/103", kind: "element", name: "Buy", label: "Buy" } as never, "await page.goto('/types/product/103');");
+    const unit = parseTestUnits(`test.describe('${GAP_DESCRIBE}', () => {\n${source}\n});`)[0];
+    const file = unitFileName(unit.key);
+    await writeFile(join(first.siteSuite.store, "tests", file), source, "utf8");
+    manifest.units.push({ unit: file, key: unit.key, describe: [GAP_DESCRIBE], title: unit.title, type: productType!, writtenHash: hashOf(source), writtenAt: new Date().toISOString(), origin: "gap-writer", covers: "element:product-103-buy" });
+    await writeFile(join(first.siteSuite.store, "manifest.json"), JSON.stringify(manifest), "utf8");
+
+    // With it, the run that inspects 103 has the gap test; the one that leaves 103 out (101 and 102 keep its type) doesn't.
+    const withPage = await generate();
+    assert.ok(withPage.code.includes("gap test: Buy on /types/product/103"), "a run with the page has its gap test");
+    const without = await generate(PATHS.filter((path) => path !== "types/product/103"));
+    assert.ok(!without.code.includes("gap test: Buy on /types/product/103"), "a run that leaves the page out doesn't");
+    const after = await manifestOf(without.siteSuite.store);
+    const entry = after.units.find((stored) => stored.key === unit.key);
+    assert.ok(entry && entry.origin === "gap-writer", "it stays in the site suite");
+    assert.equal(entry!.writtenHash, hashOf(source), "neither retired nor rewritten");
+    assert.equal(await readFile(join(without.siteSuite.store, "tests", file), "utf8"), source, "its file is as the writer saved it");
+    // And the next run that inspects 103 has it again.
+    const back = await generate();
+    assert.ok(back.code.includes("gap test: Buy on /types/product/103"), "back when the page is");
+});
+
+test("TFP-230 (review): a gap test's page is compared without its query or hash, and an address on another origin is never one of the site's pages", async () => {
+    const { pagePath } = await import("./reuse.ts");
+    const origin = "https://shop.example";
+    assert.equal(pagePath("/search?q=x", origin), pagePath("/search", origin));
+    assert.equal(pagePath("/help#top", origin), "help");
+    assert.equal(pagePath("https://shop.example/types/product/103", origin), "types/product/103");
+    assert.notEqual(pagePath("https://other.example/", origin), pagePath("/", origin));
+});

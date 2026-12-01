@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 // Phase 20 (TFP-094): a run that logged in must not hand back its credentials
@@ -256,12 +256,29 @@ export interface ScrubNote {
     reason?: string;
 }
 
-async function listFiles(dir: string): Promise<string[]> {
+/**
+ * Every regular file under `dir`, and every entry that is a link of any kind. Phase 45 (TFP-230, Gate A's condition 2):
+ * a link is never followed. A symbolic link or junction is a link; so is a file with other names (a hard link), whose
+ * other name may be outside the folder. Each is listed apart, to be removed, never read or written.
+ */
+async function listFiles(dir: string): Promise<{ files: string[]; links: string[] }> {
     const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-    const nested = await Promise.all(
-        entries.map((entry) => (entry.isDirectory() ? listFiles(join(dir, entry.name)) : Promise.resolve([join(dir, entry.name)])))
-    );
-    return nested.flat();
+    const files: string[] = [];
+    const links: string[] = [];
+    for (const entry of entries) {
+        const path = join(dir, entry.name);
+        const stats = await lstat(path).catch(() => null);
+        if (!stats) continue;
+        if (stats.isSymbolicLink() || (stats.isFile() && stats.nlink > 1)) links.push(path);
+        else if (stats.isDirectory()) {
+            const nested = await listFiles(path);
+            files.push(...nested.files);
+            links.push(...nested.links);
+        } else if (stats.isFile()) files.push(path);
+        // Anything else (a FIFO, a socket) is neither read nor kept.
+        else links.push(path);
+    }
+    return { files, links };
 }
 
 async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | null> {
@@ -318,8 +335,24 @@ export async function scrubArtifactDirectory(dir: string, redactor: Redactor): P
     }
 
     const notes: ScrubNote[] = [];
+    const { files, links } = await listFiles(dir);
 
-    for (const file of await listFiles(dir)) {
+    // A link, or anything that isn't a regular file, is removed as an entry: unlink takes the link, not what it names.
+    for (const link of links) {
+        const removed = await unlink(link).then(() => true, () => rm(link, { force: true }).then(() => true, () => false));
+        notes.push(removed
+            ? { file: link, action: "removed", reason: "a link (or not a regular file): links in the evidence are never followed" }
+            : { file: link, action: "removed", reason: "a link (or not a regular file) that couldn't be removed: never read, and left out of the run's evidence" });
+    }
+
+    for (const file of files) {
+        // Checked again just before it's read: an entry that became a link since it was listed isn't followed.
+        const now = await lstat(file).catch(() => null);
+        if (!now || !now.isFile() || now.nlink > 1) {
+            await unlink(file).catch(() => { });
+            notes.push({ file, action: "removed", reason: "it changed into a link (or not a regular file) while the evidence was scanned" });
+            continue;
+        }
         try {
             const note = await scrubFile(file, redactor);
             if (note) {

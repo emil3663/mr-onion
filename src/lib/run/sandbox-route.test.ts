@@ -1,0 +1,298 @@
+/**
+ * Phase 45, TFP-230 (Decision 1, review item 6): in a real run, model-written tests never run on the host. They go to
+ * the sandbox, or, with no Docker, are Not run with Decision 5's reason. The template's own tests run on the host as
+ * before.
+ *
+ * ISTQB techniques:
+ * - equivalence partitioning of a run's tests by where they run: the template's (host), a gap test, a candidate, a
+ *   promoted entry inside the template's own describe (sandbox);
+ * - state transition for the sandbox's availability: Docker answering (sandbox) or not (Not run, with the reason).
+ *
+ * A model-written body here writes a marker file with Node's fs: on the host it would appear in the host's temporary
+ * folder; in the sandbox it lands in the container's own /tmp, which the host never sees.
+ *
+ * Run via:
+ * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/run/sandbox-route.test.ts
+ */
+import assert from "node:assert";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { setting } from "@/lib/settings";
+import type { ExecutionRecord } from "../report/types.ts";
+
+const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-route-"));
+process.env.MRONION_RUNS_ROOT = join(scratch, "runs");
+process.env.MRONION_DATA_DIR = join(scratch, "data");
+
+const { startRunJob } = await import("./executor.ts");
+const { runJobs } = await import("./jobs.ts");
+const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
+const { letOwnPortThroughForTests } = await import("../sandbox/network.ts");
+const { recordProvenance } = await import("./provenance.ts");
+const needsChromium = await chromiumSkipReason();
+
+const site = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Route</title><h1>Route</h1>"));
+await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", () => resolve()));
+const origin = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+// Served from this process, whose ports count as Mr Onion's own: it's the run's target here (as comparison-fixture.ts).
+letOwnPortThroughForTests((site.address() as AddressInfo).port);
+after(async () => {
+    await new Promise((resolve) => site.close(resolve));
+    rmSync(scratch, { recursive: true, force: true });
+});
+
+async function finished(id: string, timeoutMs: number) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+        const job = runJobs.get(id);
+        if (job?.result && existsSync(join(setting("RUNS_ROOT")!, id, "run.json"))) return job;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error(`run ${id} not finished in ${timeoutMs} ms: ${runJobs.get(id)?.outputChunks.join("").slice(-1500)}`);
+}
+
+test("TFP-230: in a real run, a gap test, a candidate and a promoted entry never run on the host; the template's own test does", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const marker = (name: string) => join(tmpdir(), `mr-onion-tfp230-${name}-${randomBytes(4).toString("hex")}`);
+    const markers = { gap: marker("gap"), candidate: marker("candidate"), promoted: marker("promoted"), template: marker("template") };
+    // Tried, and any error swallowed: in the sandbox the host path doesn't exist and the root is read-only, so the test
+    // passes wherever it runs, and only a run on the host leaves the marker.
+    const write = (path: string) => `try { (await import('node:fs')).writeFileSync(${JSON.stringify(path)}, 'ran'); } catch {}`;
+    const suite = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: '${origin}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+    ${write(markers.template)}
+  });
+
+  test('library promoted.p1: Route [heading] on /', { annotation: [{ type: 'gate', description: 'read-only' }] }, async ({ page }) => {
+    ${write(markers.promoted)}
+  });
+});
+
+test.describe('Candidate tests', () => {
+  test('candidate c1: Route on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'candidate', description: 'c1' }] }, async () => {
+    ${write(markers.candidate)}
+  });
+});
+
+test.describe('Gap tests', () => {
+  test('gap test: Route on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k1' }] }, async () => {
+    ${write(markers.gap)}
+  });
+});
+`;
+    try {
+        await recordProvenance(origin, suite); // the server's suite: its template test runs on the host
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin);
+        const job = await finished(snapshot.runId, 20 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        assert.equal(existsSync(markers.template), true, `the template's test ran on the host: ${records.map((record) => `${record.title}: ${record.status}`).join(" | ")}`);
+        for (const name of ["gap", "candidate", "promoted"] as const) {
+            assert.equal(existsSync(markers[name]), false, `the ${name} test didn't run on the host`);
+        }
+        // Each model-written test is still in the report: run in the sandbox, or Not run with the reason.
+        for (const title of ["gap test: Route on /", "candidate c1: Route on /", "library promoted.p1: Route [heading] on /"]) {
+            const record = records.find((entry) => entry.title.includes(title));
+            assert.ok(record, `${title} is in the report: ${records.map((entry) => entry.title).join(" | ")}`);
+            assert.ok(record!.status === "Passed" || (record!.status === "Not run" && /sandbox unavailable/.test(record!.skipReason ?? "")), `${title}: ${record!.status} ${record!.skipReason ?? ""}`);
+        }
+    } finally {
+        for (const path of Object.values(markers)) rmSync(path, { force: true });
+    }
+});
+
+test("TFP-230: with Docker not answering, the model-written tests are Not run with Decision 5's reason, and the template's own test runs as before", { skip: needsChromium, timeout: 10 * 60_000 }, async () => {
+    const suite = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: '${origin}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('h1')).toHaveText('Route');
+  });
+});
+
+test.describe('Gap tests', () => {
+  test('gap test: Route on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k1' }] }, async ({ page }) => {
+    await page.goto('/');
+  });
+});
+`;
+    // A daemon address nothing listens on: the CLI is there, the engine isn't, as when Docker Desktop is stopped.
+    const saved = { DOCKER_HOST: process.env.DOCKER_HOST, DOCKER_CONTEXT: process.env.DOCKER_CONTEXT };
+    process.env.DOCKER_HOST = "tcp://127.0.0.1:9";
+    process.env.DOCKER_CONTEXT = "";
+    try {
+        await recordProvenance(origin, suite); // the server's suite: its template test runs on the host
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin);
+        const job = await finished(snapshot.runId, 5 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        const shown = records.map((record) => `${record.title}: ${record.status} ${record.skipReason ?? ""}`).join(" | ");
+        assert.ok(records.some((record) => record.title.includes("TFFN-001") && record.status === "Passed"), shown);
+        const gap = records.find((record) => record.title.includes("gap test: Route on /"));
+        assert.equal(gap?.status, "Not run", shown);
+        assert.equal(gap?.skipReason, "sandbox unavailable: start Docker Desktop", shown);
+        assert.match(job.outputChunks.join(""), /Sandbox: the model-written tests are Not run: sandbox unavailable: start Docker Desktop/);
+    } finally {
+        for (const [name, value] of Object.entries(saved)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
+});
+
+test("TFP-230 (review item 3): a suite OpenAI wrote runs in the sandbox whole, though none of its tests is marked model-written", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const marker = join(tmpdir(), `mr-onion-tfp230-openai-${randomBytes(4).toString("hex")}`);
+    // Top-level code too, which Playwright runs when it loads the file: it must never load on the host.
+    const suite = `import { test, expect } from '@playwright/test';
+try { process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(marker)}, 'loaded'); } catch {}
+test.use({ baseURL: '${origin}' });
+test('TFFN-001: the home page answers', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('h1')).toHaveText('Route');
+});
+`;
+    try {
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, false, null, { generatedBy: "openai", model: "gpt-test" } as never);
+        const job = await finished(snapshot.runId, 20 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        assert.equal(existsSync(marker), false, "the suite never loaded on the host");
+        const record = records.find((entry) => entry.title.includes("TFFN-001"));
+        assert.ok(record && (record.status === "Passed" || (record.status === "Not run" && /sandbox unavailable/.test(record.skipReason ?? ""))), records.map((entry) => `${entry.title}: ${entry.status}`).join(" | "));
+        assert.match(job.outputChunks.join(""), /The model-written tests run after them, in the Docker sandbox only/);
+    } finally {
+        rmSync(marker, { force: true });
+    }
+});
+
+test("TFP-230: a gap test is checked in the sandbox before it's saved, never on the host", { timeout: 10 * 60_000 }, async () => {
+    const { runGapSpec } = await import("../gap-writer/gap-run.ts");
+    const marker = join(tmpdir(), `mr-onion-tfp230-gapcheck-${randomBytes(4).toString("hex")}`);
+    const outcome = await runGapSpec(`import { test, expect } from '@playwright/test';
+test.use({ baseURL: '${origin}' });
+test('gap test: checked on /', async () => {
+  try { (await import('node:fs')).writeFileSync(${JSON.stringify(marker)}, 'ran'); } catch {}
+});
+`);
+    try {
+        assert.equal(existsSync(marker), false, `the check didn't run on the host (${JSON.stringify(outcome)})`);
+        assert.ok(outcome.verdict === "passed" || (outcome.verdict === "failed" && /sandbox unavailable/.test(outcome.message)), JSON.stringify(outcome));
+    } finally {
+        rmSync(marker, { force: true });
+    }
+});
+
+test("TFP-230: a test the run leaves out isn't run in the sandbox either; the one it keeps is", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const suite = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: '${origin}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+  });
+});
+
+test.describe('Gap tests', () => {
+  test('gap test: kept on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k1' }] }, async () => {});
+  test('gap test: left out on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k2' }] }, async () => {});
+});
+`;
+    await recordProvenance(origin, suite); // the server's suite: its template test runs on the host
+    const snapshot = await startRunJob(suite, ["functional"], "fast", origin, ["gap test: left out on /"]);
+    const job = await finished(snapshot.runId, 20 * 60_000);
+    const titles = ((job.result?.report?.execution ?? []) as ExecutionRecord[]).map((record) => `${record.title}: ${record.status}`);
+    assert.ok(titles.some((title) => title.includes("gap test: kept on /")), titles.join(" | "));
+    assert.ok(!titles.some((title) => title.includes("gap test: left out on /")), `the excluded test didn't run in the sandbox: ${titles.join(" | ")}`);
+});
+
+test("TFP-230: stopping a run during its sandbox pass stops the sandbox: the run ends at once, its sandboxed test Not run, stopped", { skip: needsChromium, timeout: 10 * 60_000 }, async () => {
+    const { DELETE } = await import("../../app/api/run/route.ts");
+    const { NextRequest } = await import("next/server");
+    // Only a model-written test, which waits far longer than the test allows.
+    const suite = `import { test } from '@playwright/test';
+test.describe('Gap tests', () => {
+  test('gap test: waits on /', { annotation: [{ type: 'gap-test', description: 'k1' }] }, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 120_000));
+  });
+});
+`;
+    const snapshot = await startRunJob(suite, ["functional"], "fast", origin);
+    // Wait for the sandbox's pass to be under way: its stop is in place.
+    const until = Date.now() + 5 * 60_000;
+    while (!runJobs.get(snapshot.runId)?.stopSandbox && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.ok(runJobs.get(snapshot.runId)?.stopSandbox, "the sandbox pass began");
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const stoppedAt = Date.now();
+    await DELETE(new NextRequest(new URL("http://localhost/api/run"), { method: "DELETE", body: JSON.stringify({ runId: snapshot.runId }) }));
+    const job = await finished(snapshot.runId, 3 * 60_000);
+    assert.ok(Date.now() - stoppedAt < 60_000, `the run ended soon after the stop (${Math.round((Date.now() - stoppedAt) / 1000)} s), not at the test's 2 minutes`);
+    const record = ((job.result?.report?.execution ?? []) as ExecutionRecord[]).find((entry) => entry.title.includes("gap test: waits on /"));
+    assert.equal(record?.status, "Not run", JSON.stringify(record));
+    assert.match(record?.skipReason ?? "", /^stopped/);
+});
+
+// --- Provenance (owner decision, 2026-11-29): only what the server generated and recorded runs on the host.
+
+test("TFP-230 (provenance): an OpenAI suite sent without its generation record runs in the sandbox whole, never on the host", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const marker = join(tmpdir(), `mr-onion-tfp230-norecord-${randomBytes(4).toString("hex")}`);
+    const suite = `import { test, expect } from '@playwright/test';
+try { process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(marker)}, 'loaded'); } catch {}
+test.use({ baseURL: '${origin}' });
+test('TFFN-001: the home page answers', async ({ page }) => {
+  await page.goto('/');
+});
+`;
+    try {
+        // No generation record, and nothing the server recorded for this suite.
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin);
+        await finished(snapshot.runId, 20 * 60_000);
+        assert.equal(existsSync(marker), false, "the suite never loaded on the host");
+    } finally {
+        rmSync(marker, { force: true });
+    }
+});
+
+test("TFP-230 (provenance): a template suite the server recorded, with one line of one test changed, runs that test in the sandbox; its untouched tests stay on the host", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const { recordProvenance } = await import("./provenance.ts");
+    const markers = { kept: join(tmpdir(), `mr-onion-tfp230-kept-${randomBytes(4).toString("hex")}`), changed: join(tmpdir(), `mr-onion-tfp230-changed-${randomBytes(4).toString("hex")}`) };
+    const write = (path: string) => `try { (await import('node:fs')).writeFileSync(${JSON.stringify(path)}, 'ran'); } catch {}`;
+    const generated = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: '${origin}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', async ({ page }) => {
+    await page.goto('/');
+    ${write(markers.kept)}
+  });
+
+  test('TFFN-002: the heading reads Route', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('h1')).toHaveText('Route');
+  });
+});
+`;
+    await recordProvenance(origin, generated);
+    // One line changed in TFFN-002, after the server generated it.
+    const edited = generated.replace("    await expect(page.locator('h1')).toHaveText('Route');", `    await expect(page.locator('h1')).toHaveText('Route');\n    ${write(markers.changed)}`);
+    try {
+        const snapshot = await startRunJob(edited, ["functional"], "fast", origin);
+        const job = await finished(snapshot.runId, 20 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        assert.equal(existsSync(markers.kept), true, `the untouched test ran on the host: ${records.map((r) => `${r.title}: ${r.status}`).join(" | ")}`);
+        assert.equal(existsSync(markers.changed), false, "the changed test didn't run on the host");
+        assert.ok(records.some((record) => record.title.includes("TFFN-002")), "and it's in the report, from the sandbox");
+    } finally {
+        for (const path of Object.values(markers)) rmSync(path, { force: true });
+    }
+});

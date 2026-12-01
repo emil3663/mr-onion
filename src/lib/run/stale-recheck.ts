@@ -6,6 +6,8 @@ import type { JsonReport } from "@/lib/report/types";
 import type { RunJob } from "@/lib/run/jobs";
 import { createRunFolder, PLAYWRIGHT_RUNS_DIR, removeRunFolder } from "@/lib/run/run-folders";
 import { buildRunSelection } from "@/lib/run/selection";
+import { splitSuite } from "@/lib/run/split";
+import { trustedParts } from "@/lib/run/provenance";
 import { recheckStaleTests, type RerunTests } from "@/lib/site-suites/stale";
 
 /**
@@ -34,9 +36,17 @@ export async function recheckSiteSuiteAfterRun(job: RunJob, settings: { env: Nod
     const rerun: RerunTests = async (code, titles) => {
         // TFP-222: in a folder of its own, whose config's testDir is that folder (TFP-208's race).
         const { dir, config } = await createRunFolder(PLAYWRIGHT_RUNS_DIR, `recheck-${job.id}-${Date.now()}`);
-        const testFile = join(dir, `test-${job.id}-regenerated.spec.ts`);
         const jsonFile = join(dir, `report-${job.id}-regenerated.json`);
-        await writeFile(testFile, settings.prepare ? settings.prepare(code, dir) : code, "utf8");
+        // Phase 45 (TFP-230): only the suite's host units are written here, so a model-written test (a saved gap test
+        // the site suite carries) is never in a file the host runs, whatever the selection below matches; its result
+        // from the run's sandbox stands. A suite with none to re-check here re-checks nothing.
+        // By the server's record too (owner decision 1): a kept hand edit isn't the server's, so it isn't written here.
+        const hostUnits = splitSuite(code, { trusted: await trustedParts(job.baseUrl) }).filter((unit) => unit.kind !== "sandbox");
+        if (hostUnits.length === 0) {
+            await removeRunFolder(dir);
+            return null;
+        }
+        for (const unit of hostUnits) await writeFile(join(dir, `regenerated-${unit.name}`), settings.prepare ? settings.prepare(unit.code, dir) : unit.code, "utf8");
         try {
             const selection = buildRunSelection(code, [], titles);
             await new Promise<void>((resolve) => {

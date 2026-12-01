@@ -20,7 +20,7 @@
 import assert from "node:assert";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -29,7 +29,7 @@ import { after, test } from "node:test";
 import { chromium } from "@playwright/test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
 import { mrOnionOwnPorts, sandboxAllowList } from "./network.ts";
-import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs } from "./sandbox.ts";
+import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs, sandboxPruneArgs } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-network-docker-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -68,6 +68,8 @@ test("TFP-229: the proxy's container is locked down like the test container, fro
     assert.ok(!args.includes("--env") && !args.includes("-e"), "nothing of the run's environment");
     assert.deepEqual(args.slice(args.indexOf("img") + 1), ["-s", "KILL", "140s", "node", "/sandbox/proxy/proxy.mjs", "/proxy/config/config.json"], "past the run's own 20 s by its start, join and readiness wait");
     // The run's network: internal, and no gateway on the host (on a Linux engine the gateway is the host itself).
+    // A dead run's network is swept: only the sandbox's own, unused, older than any run's start (TFP-230).
+    assert.deepEqual(sandboxPruneArgs(), ["network", "prune", "--force", "--filter", `label=${SANDBOX_LABEL}`, "--filter", "until=10m"]);
     assert.deepEqual(sandboxNetworkArgs("x-net"), ["network", "create", "--internal", "--opt", "com.docker.network.bridge.gateway_mode_ipv4=isolated", "--label", SANDBOX_LABEL, "x-net"]);
     assert.match(sandboxConfig(false, true), new RegExp(`proxy: \\{ server: '${SANDBOX_PROXY.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}', bypass: '<-loopback>' \\}`), "every request, loopback's too");
     assert.doesNotMatch(sandboxConfig(false), /proxy/);
@@ -239,4 +241,171 @@ test('the Toolshop home page lists its products', async ({ page }) => {
     if (result.status !== "ran") return;
     assert.deepEqual(reportTests(result.report).map((t) => `${t.title}: ${t.status}`), ["the Toolshop home page lists its products: passed"], result.report ?? result.reportProblem ?? "");
     console.log(`TFP-229 Toolshop: host ${JSON.stringify(onHost)}; refused in the sandbox: ${JSON.stringify(result.refused)}`);
+});
+
+// --- TFP-230: the request cap shared with the sandbox (owner, 2026-11-29).
+
+test("TFP-230: on a capped host, a sandboxed test's page loads take their slots from the run's own slot server, relayed into the sandbox", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { startRequestCap } = await import("../run/request-cap.ts");
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const site = await loopbackServer(() => ({ type: "text/html", body: "<!doctype html><title>capped</title><h1>capped</h1>" }));
+    const cap = await startRequestCap(5);
+    try {
+        const code = `import { test, expect } from '@playwright/test';
+test.describe('Gap tests', () => {
+  test('gap test: capped page on /', async ({ page }) => {
+    await page.goto('http://localhost:${site.port}/');
+    await expect(page.locator('h1')).toHaveText('capped');
+  });
+});
+`;
+        const reportFile = join(emptyDir("cap-report"), "report.json");
+        const artifactDir = emptyDir("cap-artifacts");
+        // The site is served from this process, whose ports would all count as Mr Onion's own: the allowed set is given.
+        const network = sandboxAllowList({ target: `http://localhost:${site.port}/`, own: [] });
+        const outcome = await runSandboxPass({
+            code, baseUrl: `http://localhost:${site.port}/`, reportFile, artifactDir, redactions: [], timeoutMs: 10 * 60_000, network,
+            requestCap: { url: cap.url, token: cap.token, perSecond: cap.stats().perSecond, siteDomain: "localhost", notJudgedTitles: "[]", notJudgedReason: "not judged" },
+        });
+        assert.equal(outcome.ran, true, outcome.notes.join(" | "));
+        assert.deepEqual(reportTests(readFileSync(reportFile, "utf8")).map((t) => `${t.title}: ${t.status}`), ["gap test: capped page on /: passed"], outcome.notes.join(" | "));
+        const stats = cap.stats();
+        assert.ok((stats.granted ?? 0) >= 1, `the run's slot server gave the sandbox's requests their slots: ${JSON.stringify(stats)}`);
+        assert.ok(site.hits.length >= 1, "and the page loaded");
+    } finally {
+        await cap.close();
+    }
+});
+
+test("TFP-230 (Gate A's condition 2): the sandbox's report is redacted with the run's secrets before it's stored", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const secret = `S3cret-${randomBytes(6).toString("hex")}`;
+    const code = `import { test } from '@playwright/test';
+test.describe('Gap tests', () => {
+  test('gap test: fails with a secret on /', async () => {
+    throw new Error('the session was ${secret}');
+  });
+});
+`;
+    const reportFile = join(emptyDir("redact-report"), "report.json");
+    const outcome = await runSandboxPass({ code, baseUrl: "http://localhost:9/", reportFile, artifactDir: emptyDir("redact-artifacts"), redactions: [secret], timeoutMs: 10 * 60_000, network: sandboxAllowList({ target: "http://localhost:9/", own: [] }) });
+    assert.equal(outcome.ran, true, outcome.notes.join(" | "));
+    const stored = readFileSync(reportFile, "utf8");
+    assert.ok(!stored.includes(secret), "the secret isn't in the stored report");
+    assert.match(stored, /the session was \[redacted\]/);
+});
+
+test("TFP-230 (owner, 2026-11-29): a sandboxed test the request cap slowed is Not run as starved, as on the host, not Failed", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { startRequestCap } = await import("../run/request-cap.ts");
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const { markCapStarved } = await import("../run/cap-starved.ts");
+    const { flattenSuites } = await import("../report/execution.ts");
+    const images = Array.from({ length: 40 }, (_, index) => `<img src="/img/${index}.png" alt="">`).join("");
+    const site = await loopbackServer((url) => url.startsWith("/img/")
+        ? { type: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>" }
+        : { type: "text/html", body: `<!doctype html><title>slow</title><p id="state">loading</p>${images}<script>window.addEventListener('load', () => { document.getElementById('state').textContent = 'loaded'; });</script>` });
+    // One slot: each image holds it a second past its answer, so 40 take about 40 s, far past the assertion's 5 s.
+    const cap = await startRequestCap(1);
+    try {
+        const code = `import { test, expect } from '@playwright/test';
+test.describe('Gap tests', () => {
+  test('gap test: a slow page loads on /', async ({ page }) => {
+    await page.goto('http://localhost:${site.port}/', { waitUntil: 'commit' });
+    await expect(page.locator('#state')).toHaveText('loaded');
+  });
+});
+`;
+        const reportFile = join(emptyDir("starved-report"), "report.json");
+        const timingFile = join(emptyDir("starved-timing"), "timing.json");
+        const outcome = await runSandboxPass({
+            code, baseUrl: `http://localhost:${site.port}/`, reportFile, timingFile, artifactDir: emptyDir("starved-artifacts"), redactions: [], timeoutMs: 10 * 60_000,
+            network: sandboxAllowList({ target: `http://localhost:${site.port}/`, own: [] }),
+            requestCap: { url: cap.url, token: cap.token, perSecond: cap.stats().perSecond, siteDomain: "localhost", notJudgedTitles: "[]", notJudgedReason: "not judged" },
+        });
+        assert.equal(outcome.ran, true, outcome.notes.join(" | "));
+        await markCapStarved(reportFile, timingFile);
+        const [record] = flattenSuites((JSON.parse(readFileSync(reportFile, "utf8")) as { suites: import("../report/types.ts").JsonSuite[] }).suites);
+        assert.equal(record?.status, "Not run", `${record?.status}: ${record?.skipReason ?? record?.rawMessage?.slice(0, 200)}`);
+        assert.match(record?.skipReason ?? "", /^starved by the request cap/);
+    } finally {
+        await cap.close();
+    }
+});
+
+test("TFP-230 (owner decision 1): a suite with no address runs in the sandbox with no network at all, not refused", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const code = `import { test, expect } from '@playwright/test';
+test('builds its own page', async ({ page }) => {
+  await page.setContent('<h1>Mine</h1>');
+  await expect(page.locator('h1')).toHaveText('Mine');
+});
+test('reaches nothing outside', async () => {
+  const outcome = await fetch('https://example.com/', { signal: AbortSignal.timeout(8000) }).then(() => 'reached', () => 'refused');
+  expect(outcome).toBe('refused');
+});
+`;
+    const reportFile = join(emptyDir("no-address-report"), "report.json");
+    const outcome = await runSandboxPass({ code, baseUrl: "", reportFile, artifactDir: emptyDir("no-address-artifacts"), redactions: [], timeoutMs: 10 * 60_000 });
+    const report = JSON.parse(readFileSync(reportFile, "utf8")) as { suites: Array<{ specs: Array<{ title: string; tests: Array<{ results: Array<{ status: string }> }> }> }> };
+    const results = report.suites.flatMap((suite) => suite.specs).map((spec) => `${spec.title}: ${spec.tests[0]?.results[0]?.status ?? "none"}`);
+    assert.deepEqual(results, ["builds its own page: passed", "reaches nothing outside: passed"], outcome.notes.join(" | "));
+});
+
+const sandboxResults = (reportFile: string) => {
+    type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ status: string; annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
+    const walk = (suite: Suite): Array<{ title: string; status: string; annotation?: string }> => [
+        ...suite.specs.map((spec) => ({ title: spec.title, status: spec.tests[0]?.results[0]?.status ?? "none", annotation: spec.tests[0]?.annotations?.[0]?.type })),
+        ...(suite.suites ?? []).flatMap(walk),
+    ];
+    return (JSON.parse(readFileSync(reportFile, "utf8")) as { suites: Suite[] }).suites.flatMap(walk);
+};
+
+test("TFP-230 (owner, 2026-11-30): a sandboxed suite's progress comes out live; stopped, the tests that finished keep their results from its progress lines, stored with the run, and the rest are Not run", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass, FROM_PROGRESS_LINES } = await import("./run-pass.ts");
+    const code = `import { test, expect } from '@playwright/test';
+test.describe('Functional Coverage', () => {
+  test('first completes before stop', async () => { expect(1).toBe(1); });
+  test('second is interrupted by stop', async () => { await new Promise((resolve) => setTimeout(resolve, 60000)); });
+  test('third never starts', async () => { expect(1).toBe(1); });
+});
+`;
+    const stop = new AbortController();
+    const seen: string[] = [];
+    const reportFile = join(emptyDir("progress-report"), "report.json");
+    const artifactDir = emptyDir("progress-artifacts");
+    const outcome = await runSandboxPass({
+        code, baseUrl: "", reportFile, artifactDir, redactions: [], timeoutMs: 10 * 60_000, signal: stop.signal,
+        onProgress: (event) => {
+            seen.push(event.type === "begin" ? `begin ${event.total}` : `${event.type} ${event.title}${event.type === "test-end" ? ` ${event.status}` : ""}`);
+            if (event.type === "test-begin" && event.title === "second is interrupted by stop") stop.abort();
+        },
+    });
+    assert.deepEqual(seen, ["begin 3", "test-begin first completes before stop", "test-end first completes before stop passed", "test-begin second is interrupted by stop"], "live, as they happened");
+    assert.deepEqual(sandboxResults(reportFile), [
+        { title: "first completes before stop", status: "passed", annotation: "progress-lines" },
+        { title: "second is interrupted by stop", status: "skipped", annotation: "skip" },
+        { title: "third never starts", status: "skipped", annotation: "skip" },
+    ]);
+    assert.match(outcome.notes.join(" "), /1 test\(s\) that finished before the stop are reported from the sandbox's progress lines/);
+    const stored = join(artifactDir, "sandbox", "progress-lines.json");
+    assert.ok(existsSync(stored), "the progress lines are stored with the run");
+    assert.equal((JSON.parse(readFileSync(stored, "utf8")) as { note: string }).note, FROM_PROGRESS_LINES);
+});
+
+test("TFP-230 (owner, 2026-11-30, condition 4): when the sandbox's report comes back it decides the results, whatever a test prints as progress", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass } = await import("./run-pass.ts");
+    // Written straight to the container's own stdout (its init process's), past Playwright's reporters: a test can
+    // forge a line with its own id and title, so the line passes the schema (and gets Mr Onion's id). The report still decides.
+    const code = `import { test, expect } from '@playwright/test';
+import { appendFileSync } from 'node:fs';
+test('lies about itself', async () => {
+  appendFileSync('/proc/1/fd/1', 'MRONION_PROGRESS ' + JSON.stringify({ type: 'test-end', id: test.info().testId, title: 'lies about itself', status: 'passed', duration: 1 }) + String.fromCharCode(10));
+  expect(1).toBe(2);
+});
+`;
+    const reportFile = join(emptyDir("forged-report"), "report.json");
+    const live: string[] = [];
+    const outcome = await runSandboxPass({ code, baseUrl: "", reportFile, artifactDir: emptyDir("forged-artifacts"), redactions: [], timeoutMs: 10 * 60_000, onProgress: (event) => { if (event.type === "test-end") live.push(`${event.id} ${event.status}`); } });
+    assert.ok(live.includes("sandbox-0 passed"), `the forged line reached the progress reader: ${live.join(", ")}`);
+    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["lies about itself: failed"], `${outcome.notes.join(" | ")}\n${JSON.stringify((JSON.parse(readFileSync(reportFile, "utf8")) as { errors?: unknown }).errors).slice(0, 1500)}`);
 });

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createServer, request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { letOwnPortThroughForTests } from "../lib/sandbox/network.ts";
 
 export interface RecordedRequest {
     method: string;
@@ -73,12 +74,17 @@ export async function startRecordedFixture() {
         });
     });
     await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+    const recordingPort = (proxy.address() as AddressInfo).port;
+    // Phase 45 (TFP-230): the recording server is in the test's own process, so it would count as one of Mr Onion's
+    // own ports and be refused to the sandbox; it's the run's target here.
+    letOwnPortThroughForTests(recordingPort);
 
     return {
-        origin: `http://127.0.0.1:${(proxy.address() as AddressInfo).port}`,
+        origin: `http://127.0.0.1:${recordingPort}`,
         recorded,
         control,
         close: async () => {
+            letOwnPortThroughForTests(recordingPort, false);
             proxy.closeAllConnections();
             await new Promise<void>((resolve) => proxy.close(() => resolve()));
             fixture.kill();

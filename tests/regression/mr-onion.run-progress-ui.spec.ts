@@ -236,3 +236,30 @@ test("TFP-301: while a run is shown, nothing on the page has a backdrop filter, 
     // A translucent colour, not just any (the fresh-context review: any oklab matched, an opaque one too).
     expect(layers.some((layer) => /rgba\([^)]*,\s*0?\.\d+\)|oklab\([^)]*\/\s*0?\.\d+\)/.test(layer.background)), `the page behind is dimmed: ${JSON.stringify(layers)}`).toBe(true);
 });
+
+// Phase 45 (TFP-230, owner decision 2026-11-30, condition 3): a sandboxed suite's progress lines are shown as text,
+// never as HTML. A suite the client wrote runs in the sandbox (decision 1); its test's title holds markup.
+test("TFP-230: a sandboxed test's title from its progress lines is shown as text on the run page, never as HTML", async ({ page, request }) => {
+    test.setTimeout(240_000);
+    const title = "<img src=x onerror=window.__mrOnionXss=1> waits";
+    const accepted = await request.post("/api/run", {
+        data: {
+            code: `import { test } from '@playwright/test';\n\ntest.describe('Functional Coverage', () => {\n  test('${title}', async () => {\n    await new Promise((resolve) => setTimeout(resolve, 60_000));\n  });\n});\n`,
+            selectedPractices: ["functional"],
+            auditMode: "fast",
+        },
+    });
+    expect(accepted.status()).toBe(202);
+    const { runId } = (await accepted.json()) as { runId: string };
+    try {
+        // The page follows the run its session holds (TFP-294), as when the tester comes back to it.
+        await page.addInitScript((id) => window.sessionStorage.setItem("mronion.run.activeRunId", JSON.stringify(id)), runId);
+        await page.goto("/");
+        // Running, from the sandbox's progress lines: the title is the text itself.
+        await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 120_000 });
+        expect(await page.evaluate(() => (window as unknown as { __mrOnionXss?: number }).__mrOnionXss), "the title's handler never ran").toBeUndefined();
+        expect(await page.locator("img[src='x']").count(), "no element was made from the title").toBe(0);
+    } finally {
+        await request.delete("/api/run", { data: { runId } });
+    }
+});
