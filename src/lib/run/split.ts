@@ -51,7 +51,44 @@ type Place = "host" | "serial" | "sandbox";
 
 type Call = { call: ts.CallExpression; statement: ts.Statement };
 
-const partHash = (text: string) => createHash("sha256").update(text.trim()).digest("hex").slice(0, 40);
+const partHash = (text: string) => createHash("sha256").update(tokensOf(text)).digest("hex").slice(0, 40);
+
+/**
+ * TFP-312: a part as its comments and tokens, each token marked by whether a line break comes before it (which can
+ * change what code means), so whitespace alone doesn't count; any other change, any comment included (on its own line,
+ * at a line's end, or inside a line), does (a hand edit, owner decision 1). A string, template or regular expression is
+ * one token, spaces and all. Each part is taken from its full start (walkSuite), so the comments above a statement are
+ * that statement's, and a describe's shell is the same part whether its tests were taken out of the suite or out of a
+ * host unit, so a host unit can be checked against the record part by part (hostUnitRefusal).
+ */
+function tokensOf(text: string): string {
+    const file = ts.createSourceFile("part.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const tokens: string[] = [];
+    // Every comment in the whitespace before a token, read by the scanner (that stretch holds nothing else).
+    const commentsIn = (trivia: string) => {
+        const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, trivia);
+        const comments: string[] = [];
+        for (let kind = scanner.scan(); kind !== ts.SyntaxKind.EndOfFileToken; kind = scanner.scan()) {
+            if (kind === ts.SyntaxKind.SingleLineCommentTrivia || kind === ts.SyntaxKind.MultiLineCommentTrivia) comments.push(scanner.getTokenText());
+        }
+        return comments;
+    };
+    const visit = (node: ts.Node) => {
+        if (node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode) return;
+        const children = node.getChildren(file);
+        if (children.length > 0) return children.forEach(visit);
+        // A zero-width node shares the next token's whitespace; only a real token, or the end, reads it.
+        if (node.getWidth(file) === 0 && node.kind !== ts.SyntaxKind.EndOfFileToken) return;
+        const before = text.slice(node.getFullStart(), node.getStart(file));
+        for (const comment of commentsIn(before)) tokens.push(`\n${comment}`);
+        if (node.kind === ts.SyntaxKind.EndOfFileToken) return;
+        // The first token's line break is where the part sits, not what it says.
+        const lineBreak = tokens.length > 0 && /[\n\r\u2028\u2029]/.test(before);
+        tokens.push(`${lineBreak ? "\n" : " "}${node.getText(file)}`);
+    };
+    visit(file);
+    return tokens.join("");
+}
 
 /**
  * Phase 45 (TFP-230, owner decision 2026-11-29): the parts of a suite, each hashed, so a run can tell whether each is
@@ -69,7 +106,8 @@ export function provenanceParts(code: string): string[] {
  * The parts of the server's suite it records as its own (owner decision, 2026-12-01): only those the split puts on the
  * host. A test the split sends to the sandbox by its title, annotation or describe (a gap test, a candidate, a promoted
  * entry), and a model-written describe's shell, are left out, so a copy moved out of what marks it is still untrusted:
- * the record and the markers are two checks, not one.
+ * the record and the markers are two checks, not one. TFP-312: `code` is Mr Onion's own, before any model's text is
+ * merged in; given the merged suite, this would record whatever a model's body left outside its test as the server's.
  */
 export function hostParts(code: string): string[] {
     const file = ts.createSourceFile("suite.spec.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
@@ -147,18 +185,20 @@ function walkSuite(code: string, visit: (kind: "header" | "shell" | "test", text
     };
     for (const statement of file.statements) {
         if (!isEntry(statement, DESCRIBE) && !isEntry(statement, TEST)) {
-            visit("header", code.slice(statement.getStart(file), statement.getEnd()), statement, null);
+            visit("header", code.slice(statement.getFullStart(), statement.getEnd()), statement, null);
             continue;
         }
         const tests = testsIn(statement);
         if (isEntry(statement, DESCRIBE)) {
-            let shell = code.slice(statement.getStart(file), statement.getEnd());
+            // Each part from its full start, comments above it included; each test taken out with them, as splitSuite
+            // writes a host unit's copy (TFP-312).
+            let shell = code.slice(statement.getFullStart(), statement.getEnd());
             for (const test of [...tests].sort((a, b) => b.getStart(file) - a.getStart(file))) {
-                shell = shell.slice(0, test.getStart(file) - statement.getStart(file)) + shell.slice(test.getEnd() - statement.getStart(file));
+                shell = shell.slice(0, test.getFullStart() - statement.getFullStart()) + shell.slice(test.getEnd() - statement.getFullStart());
             }
             visit("shell", shell, statement, statement);
         }
-        for (const test of tests) visit("test", code.slice(test.getStart(file), test.getEnd()), test, isEntry(statement, DESCRIBE) ? statement : null);
+        for (const test of tests) visit("test", code.slice(test.getFullStart(), test.getEnd()), test, isEntry(statement, DESCRIBE) ? statement : null);
     }
 }
 
@@ -231,6 +271,21 @@ export function splitSuite(code: string, options: { wholeSuiteModelWritten?: boo
         ...(serial.length > 0 ? [{ name: SERIAL_UNIT, kind: "serial" as const, code: `${head}\n${serial.join("")}\n` }] : []),
         ...(sandbox.length > 0 ? [{ name: SANDBOX_UNIT, kind: "sandbox" as const, code: `${head}\n${sandbox.join("")}\n` }] : []),
     ];
+}
+
+/**
+ * The last guard before a unit is written to a host folder (TFP-230, Decision 1; the executor's run and the stale
+ * re-check): why the run is refused, or null when every host unit may run on the host. A host unit may hold no test a
+ * marker names model-written and, since TFP-312, no part the server didn't record for the site (`trusted`, from
+ * provenance.ts): the markers alone passed code that had closed its own test and sat in a describe or the header.
+ * The split already routes by the record; this checks what it wrote, so a fault in the split can't put code on the host.
+ */
+export function hostUnitRefusal(units: SuiteUnit[], trusted: Set<string>): string | null {
+    for (const unit of units.filter((part) => part.kind !== "sandbox")) {
+        if (splitSuite(unit.code).some((part) => part.kind === "sandbox")) return `refused: the host's unit ${unit.name} holds a model-written test, which runs only in the sandbox`;
+        if (provenanceParts(unit.code).some((part) => !trusted.has(part))) return `refused: the host's unit ${unit.name} holds code the server didn't generate for this site, which runs only in the sandbox`;
+    }
+    return null;
 }
 
 function slug(title: string) {

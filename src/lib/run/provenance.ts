@@ -1,21 +1,29 @@
 /**
  * Phase 45 (TFP-230, owner decision 2026-11-29): what the server generated, so a run can tell which parts of a suite
- * are its own. When the server generates a suite it records, per site, the hashes of the parts it wrote itself
- * (split.ts's hostParts: the header's statements, and each describe's shell and each test the split puts on the host,
- * never a gap test, candidate or promoted entry it binds) from Mr Onion's own code, before any model's text is merged
- * in, less any test a person edited (a kept site-suite edit). A run reads that record
- * and runs on the host only the parts in it; everything else runs in the sandbox, the whole suite when a top-level
- * statement isn't one the server wrote. A suite with no record (an OpenAI suite, a suite the client wrote or edited,
- * a run with no address) is the sandbox's entire.
+ * are its own. When the server generates a suite it records, per site, the hashes of the parts of Mr Onion's own code
+ * that the split puts on the host (split.ts's hostParts: each top-level statement, each describe's shell, each test it
+ * keeps on the host), and a run runs on the host only the parts in that record; everything else runs in the sandbox,
+ * the whole suite when a top-level statement isn't in it.
+ *
+ * What "Mr Onion's own code" is (TFP-312): the generator's suite with the site suite's unedited saved tests that Mr
+ * Onion wrote (reuse.ts's ownCode), taken before any model's text is merged in: promoted entries, the site suite's saved
+ * gap tests, pool candidates and the gap writer's new tests are never in it, and nor are a person's kept edits. Before
+ * TFP-312 the record was taken from the merged suite, so a body that closed its own test early left its middle in a
+ * describe's shell or the header, and that was recorded as the server's. Also recorded: the fixed helpers a merge
+ * may add at the top level (the page-visit helper, the request and covered-host guards), which are Mr Onion's own text.
+ * Less any test a person edited. A suite with no record (an OpenAI suite, a suite the client wrote or edited, a run
+ * with no address) is the sandbox's entire.
  *
  *   <data>/provenance/<site>.json   { generations: [{ at, parts: string[] }] }   the last GENERATIONS_KEPT of them
  *
- * Only hashes are kept: no code, nothing of the site's.
+ * Only hashes are kept (of each part's tokens, split.ts's partHash): no code, nothing of the site's.
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { ACTIVE_GUARD_HELPER } from "@/lib/generate/active-guard";
 import { PAGE_VISIT_HELPER } from "@/lib/generate/page-visits";
+import { READ_ONLY_GUARD_HELPER } from "@/lib/generate/read-only-guard";
 import { originOf } from "@/lib/ownership/confirmation";
 import { hostParts, provenanceParts } from "@/lib/run/split";
 import { siteFolderName } from "@/lib/site-suites/store";
@@ -41,9 +49,10 @@ async function load(file: string): Promise<Record> {
 }
 
 /**
- * Records the parts of `mrOnionCode` (the server's own code, before any model's text) as the server's, for `baseUrl`'s
- * site: less the tests in `editedTests` (a person's edits, kept by the site suite), plus the fixed helper a model's
- * block may bring (routeAddedVisits' PAGE_VISIT_HELPER), which is Mr Onion's own text.
+ * Records the parts of `mrOnionCode` as the server's, for `baseUrl`'s site. `mrOnionCode` must be Mr Onion's own code
+ * (applySiteSuite's ownCode), never a suite with a model's text merged in (TFP-312). Less the tests in `editedTests`
+ * (a person's edits, kept by the site suite), plus the fixed helpers a merge may add at the top level: a model's
+ * block's PAGE_VISIT_HELPER (routeAddedVisits) and the guards' helpers withGuardHelper adds for a merged test.
  */
 export async function recordProvenance(baseUrl: string, mrOnionCode: string, editedTests: string[] = []): Promise<void> {
     const file = fileFor(baseUrl);
@@ -51,7 +60,7 @@ export async function recordProvenance(baseUrl: string, mrOnionCode: string, edi
     const edited = new Set(editedTests.flatMap((source) => provenanceParts(source).filter((part) => part.startsWith("test:"))));
     // Only what the split puts on the host (owner decision, 2026-12-01): a bound gap test, candidate or promoted entry
     // is never recorded, so it's the sandbox's even moved out of the title, annotation or describe that marks it.
-    const parts = [...new Set([...hostParts(mrOnionCode), ...provenanceParts(PAGE_VISIT_HELPER)])].filter((part) => !edited.has(part));
+    const parts = [...new Set([...hostParts(mrOnionCode), ...[PAGE_VISIT_HELPER, READ_ONLY_GUARD_HELPER, ACTIVE_GUARD_HELPER].flatMap(provenanceParts)])].filter((part) => !edited.has(part));
     // One write at a time per site, each read after the one before: two runs started at once both land, neither lost.
     const previous = writing.get(file) ?? Promise.resolve();
     const done = previous.catch(() => {}).then(async () => {

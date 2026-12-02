@@ -149,8 +149,12 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         // bound into the code again, and run only in the sandbox (split.ts sends them there); TFP-292 held them back.
         const promoted = identity.runType === "standard" && getBestPracticeAreas(description, normalizedPractices).includes("functional") ? await loadPromotedEntries() : [];
         const library = promoted.length > 0 ? bindPromotedEntries(code, normalizedContentProfile, promoted).code : code;
-        const fromSuite = await applySiteSuite(library, normalizedContentProfile, origin, identity, inputs);
+        const fromSuite = await applySiteSuite(library, normalizedContentProfile, origin, identity, inputs, code);
         editedKeys = fromSuite.editedKeys;
+        // TFP-312: what's recorded is Mr Onion's own code, taken here, before the promoted entries bound above, the site
+        // suite's saved gap tests and kept edits, candidates and the gap writer's tests: never the merged suite, where a
+        // body that closed its own test early would leave its code in a describe or the header as if the server wrote it.
+        mrOnionCode = fromSuite.ownCode;
         // Phase 42 (TFP-203, batch 2 ruling 2): on Standard, a pool candidate matching a gap becomes its test once it
         // passes the gates here. Nothing leaves the machine, so it doesn't wait for the opt-in.
         const bound = identity.runType === "standard" ? await bindCandidatesToGaps({ baseUrl: normalizedBaseUrl.value, store: fromSuite.record.store, code: fromSuite.code, profile: normalizedContentProfile }) : null;
@@ -158,17 +162,17 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         siteSuite = { ...applied.record };
         // Phase 42 (TFP-194, Decision 6): gap tests only for a site that opted in; off, nothing is sent anywhere.
         const { gapWriter } = models ? await loadSiteSettings(origin) : { gapWriter: "off" as const };
-        if (gapWriter === "off") return (mrOnionCode = applied.code);
+        if (gapWriter === "off") return applied.code;
         const localModel = configuredLocalModel;
         const writer = gapWriter === "claude-code" ? claudeCodeWriter() : localModel ? localModelWriter(localModel) : null;
         if (!writer) {
             siteSuite = { ...applied.record, gapTests: { writer: gapWriter, gaps: 0, asked: 0, saved: 0, rejected: 0, failed: 0, costUsd: 0, tests: [], note: "the site chose the local model, and no MRONION_OLLAMA_MODEL is set" } };
-            return (mrOnionCode = applied.code);
+            return applied.code;
         }
         // TFP-202: the writer's working folder goes when the generation's gaps are done.
         const gaps = await writeGapTests({ baseUrl: normalizedBaseUrl.value, store: applied.record.store, code: applied.code, profile: normalizedContentProfile, writer }).finally(() => writer.dispose?.());
         siteSuite = { ...applied.record, gapTests: gaps.record };
-        return (mrOnionCode = gaps.code);
+        return gaps.code;
     };
     const template = () =>
         withSiteSuite(mockGenerate(
@@ -199,7 +203,6 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         const built = await withSiteSuite(buildComprehensiveSuite(normalizedBaseUrl.value, normalizedRunMode, pageScope));
         // Phase 45 (TFP-230): bound again; they run in the sandbox only.
         const suite = (await applyCandidates(built, normalizedContentProfile, siteSuite?.store)).code;
-        mrOnionCode = suite;
         const scope = { runMode: normalizedRunMode, pageScope };
         const localModel = configuredLocalModel;
         if (!localModel) return respond({ code: suite, generatedBy: "template", ...scope, gates: [] });

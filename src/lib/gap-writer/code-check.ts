@@ -19,6 +19,8 @@ import ts from "typescript";
  * (`BROWSER_GLOBALS`) but not the network or code built at run time (`BROWSER_FORBIDDEN`).
  * Everywhere: no import, `this`, `arguments`, computed property name (only a number may go in brackets), or a
  * prototype's or descriptor's name (`FORBIDDEN_MEMBERS`), spelled or quoted.
+ * TFP-312: before any of that, the body must be exactly one function body that parses with no errors
+ * (notOneFunctionBody), or its middle could close its test and run outside it.
  * This narrows what a test can do; it is not a sandbox.
  */
 
@@ -135,6 +137,8 @@ const navigable = (address: string) => !/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(address.
 /** Why the body is refused, naming the construct, or null when it keeps to the allowlist. */
 export function forbiddenConstruct(body: string): string | null {
     const source = ts.createSourceFile("__mrOnion_body__.ts", `async function __body__() {\n${body}\n}`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    const structure = notOneFunctionBody(source);
+    if (structure) return structure;
     const declared = declaredNames(source);
     declared.delete("__body__");
     let found: string | null = null;
@@ -177,6 +181,26 @@ export function forbiddenConstruct(body: string): string | null {
     };
     visit(source, false);
     return found;
+}
+
+/**
+ * TFP-312: Mr Onion writes a body into a test of its own (`async ({ page }) => { ... }`, inside the request guard's
+ * function), so a body is safe to place only if it is exactly one function body. One that closes its function early
+ * (`});`) and opens blocks again for Mr Onion's own closing lines to close leaves its middle outside its test: in the
+ * describe, or at the top of the file. Parsed in its own function, such a body ends the function before its last line
+ * (the file holds more than the one function), or doesn't parse at all; the allowlist below checks names, not
+ * structure, and passed both.
+ */
+function notOneFunctionBody(source: ts.SourceFile): string | null {
+    const [only, ...others] = source.statements;
+    const wrapper = only && ts.isFunctionDeclaration(only) && only.name?.text === "__body__" && only.body ? only : null;
+    if (!wrapper || others.length > 0) return "code outside its own function body";
+    const diagnostics = (source as unknown as { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics;
+    // The parser's own list: without it the check can't tell, so it refuses rather than passing the body.
+    const parses = Array.isArray(diagnostics) && diagnostics.length === 0;
+    // The function's own closing brace must be the file's last character (a comment never closed hides it).
+    if (wrapper.body!.getEnd() !== source.getEnd()) return parses ? "code outside its own function body" : "code that doesn't parse as a function body";
+    return parses ? null : "code that doesn't parse as a function body";
 }
 
 const isEvaluateCall = (node: ts.CallExpression) => ts.isPropertyAccessExpression(node.expression) && ["evaluate", "evaluateAll"].includes(node.expression.name.text);

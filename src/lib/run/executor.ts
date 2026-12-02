@@ -22,7 +22,7 @@ import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing
 import { underBothNames } from "@/lib/settings";
 import type { RawTiming } from "@/lib/run/timing";
 import { STANDARD_RUN } from "@/lib/comprehensive/run-mode";
-import { splitSuite } from "@/lib/run/split";
+import { hostUnitRefusal, splitSuite } from "@/lib/run/split";
 import { trustedParts } from "@/lib/run/provenance";
 import { startSandboxPass } from "@/lib/sandbox/run-pass";
 import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
@@ -122,7 +122,8 @@ export async function startRunJob(
     // Owner decision (2026-11-29): only what the server generated and recorded for this site runs on the host
     // (provenance.ts); anything else, a client's suite, a hand edit or an OpenAI suite sent without its record, runs in
     // the sandbox. The generation record isn't trusted for that: it comes from the client too.
-    const units = splitSuite(code, { wholeSuiteModelWritten: generation?.generatedBy === "openai", trusted: await trustedParts(baseUrl) });
+    const trusted = await trustedParts(baseUrl);
+    const units = splitSuite(code, { wholeSuiteModelWritten: generation?.generatedBy === "openai", trusted });
     // TFP-220 (Decision 3): the site's confirmation, read once as the run starts, gives both the host's row (the caps are
     // lifted on a host it covers while it is valid, replacing TFP-157's stub) and, with TFP-219 (Decisions 4, 7 and 8),
     // the active gate. The run keeps that copy (Decision 1). A closed gate never stops the run.
@@ -194,11 +195,10 @@ export async function startRunJob(
     const sandboxUnit = units.find((unit) => unit.kind === "sandbox") ?? null;
     const parallelUnits = units.filter((unit) => unit.kind !== "serial" && unit.kind !== "sandbox");
     const serialUnit = units.find((unit) => unit.kind === "serial") ?? null;
-    for (const unit of [...parallelUnits, ...(serialUnit ? [serialUnit] : [])]) {
-        if (splitSuite(unit.code).some((part) => part.kind === "sandbox")) {
-            await removeRunFolder(runDir);
-            throw new Error(`refused: the host's unit ${unit.name} holds a model-written test, which runs only in the sandbox`);
-        }
+    const refusal = hostUnitRefusal(units, trusted);
+    if (refusal) {
+        await removeRunFolder(runDir);
+        throw new Error(refusal);
     }
     for (const unit of parallelUnits) await writeFile(join(runDir, unit.name), capped(unit.code, runDir), "utf8");
     const serialFolder = serialUnit ? await createRunFolder(runDir, "serial") : null;

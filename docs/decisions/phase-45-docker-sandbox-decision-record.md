@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01).** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02 and awaiting verification.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -20,7 +20,7 @@ Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #
 - Its build order: after D19, before Phase 44's writer (TFP-226)
   (`deferred-work-register.md`). Amended 2026-11-21: next, before D29
   (review item 1).
-- Tickets TFP-228 to TFP-231.
+- Tickets TFP-228 to TFP-231, and TFP-312 (opened 2026-12-02).
 
 ## Review before building (planning session, 2026-11-21)
 
@@ -1001,6 +1001,146 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     retired it; kept without its page's signature, the next full run
     retired it.
 
+### TFP-312 — A model-written body that closes its own test early never reaches the host
+
+- **Phase:** 45 · **Priority:** P0 (High) · **Labels:** `security`, `run`
+- **Status:** Built 2026-12-02, stopped for verification before pushing.
+  `src/lib/gap-writer/code-check.ts`, `src/lib/run/split.ts`,
+  `src/lib/run/provenance.ts`, `src/lib/site-suites/reuse.ts`,
+  `src/lib/pipeline/generate.ts`, `src/lib/site-suites/stale.ts`,
+  `src/lib/run/stale-recheck.ts`, `src/lib/run/executor.ts`; RUN-116.
+- **How it was found:** by `/ponytail-review` after TFP-230 was verified
+  (D60's trial), and confirmed by the planning session (2026-12-02). TFP-230's
+  three fresh-context reviews, the three verification rounds it had, all
+  missed it.
+- **The defect (High):** a promoted entry's body can close its own test
+  (`});` twice), run statements, then open two blocks again for Mr Onion's
+  closing lines to close. Its middle lands in the template's Functional
+  describe, a host unit. A gap test's or candidate's body that does the same
+  three levels deep reaches the top of the file, so it is in every host unit.
+  - `forbiddenConstruct` passed both: it checks names, not structure.
+  - `hostParts` recorded the escaped code as the server's: the record was
+    taken from the merged suite.
+  - The executor's last guard checked markers only, and the escaped code
+    has none.
+- **The Gate A assumption it breaks:** that a model-written body stays inside
+  the test Mr Onion wraps it in, so that the markers and the record can tell
+  model-written code from Mr Onion's by its test. Acceptance Criterion 1 (no
+  model-written test runs on the host) rests on it.
+- **Scope:** three layers, each enough for these reproductions on its own
+  route.
+  1. The code check refuses a body that doesn't parse as exactly one
+     function body with no parse errors.
+  2. Provenance records Mr Onion's own code, before any model text is merged
+     in: promoted entries, the site suite's saved gap tests (and kept edits),
+     the gap writer's tests and candidates. `applySiteSuite` returns it
+     (`ownCode`): the template with the saved tests Mr Onion wrote and reuses
+     unedited, nothing appended. The comment in `provenance.ts` says what is
+     really recorded.
+  3. The executor's last guard checks each host unit against the provenance
+     record, not the markers alone. The stale re-check uses the same guard.
+- **Acceptance criteria:**
+  - Red first with both reproductions: a promoted entry two levels out, and a
+    gap test three levels out.
+  - Each layer has its own failing test.
+  - Each reproduction holds every layer to the same attack, so removing any
+    one layer turns both red.
+  - The full unit suite (Docker answering), the full regression run and
+    `check:template-unchanged` pass; an independent review (`/ponytail-review`
+    on the diff and a fresh-context `/code-review`).
+  - Nothing is tagged; TFP-231 waits until this is verified.
+- **As built:**
+  - **Layer 1.** `notOneFunctionBody` parses the body in its own function.
+    The function must be the file's only statement, its closing brace the
+    file's last character, with no parse errors. Otherwise the body is
+    refused, naming "code outside its own function body" or "code that
+    doesn't parse as a function body".
+  - **Layer 2.** `generate.ts` records `ownCode`, taken before promoted
+    entries are bound, so nothing a model wrote is in the record. The fixed
+    helpers a merge can add at the top level (the page visits' and both
+    guards') are recorded as Mr Onion's text. `stale.ts` records `ownCode`
+    too.
+  - **Layer 3.** `hostUnitRefusal` (in `split.ts`) refuses a host unit holding
+    any part the record lacks.
+  - **A part's hash now reads its comments and tokens.** Each token is
+    marked with whether a line break comes before it, so only whitespace
+    doesn't count. Every comment counts: on its own line, at a line's end,
+    or inside a line. Each part is taken from its full start, so the comments
+    above a statement or a test are that part's. A test is taken out of its
+    describe's shell with them, as the split writes a host unit. Without
+    this, a host unit's describe shell would not match the recorded one, and
+    layer 3 would refuse every ordinary run.
+    - The first version ignored comments. The full unit run caught it: a
+      hand edit that only added a comment ran on the host (`stale.test.ts`,
+      "the edited test isn't in a host file the re-check runs").
+    - The second version still missed comments at a line's end, inside a
+      line, and above a statement. The fresh-context review caught it.
+    - Records written before this change no longer match, so a suite
+      generated before it runs in the sandbox until it is generated again.
+      None was ever in a release.
+- **The independent review (2026-12-03).** `/ponytail-review` couldn't run:
+  `/plugin` isn't available in the implementing session, so Ponytail isn't
+  installed. A fresh-context review, given only the diff and these criteria,
+  found nothing High.
+  - **Medium, fixed:** the hash still ignored comments at a line's end,
+    inside a line and above a statement. So a saved template test whose
+    only edit was a comment ran on the host, which goes against owner
+    decision 1. Nothing escaped, since a comment doesn't run. Red first:
+    6 of 7 comment positions stayed on the host; only a comment on its own
+    line inside a test was caught.
+  - **Low, open:** removing the guard call from the executor or the stale
+    re-check, or `ownCode` from `stale.ts`, turns no test red. The guard
+    can't be reached through a working split, so testing that wiring needs
+    a faked split. The layer-3 tests show the guard works, not that those
+    callers use it.
+  - **Nit, not changed:** `parseDiagnostics` is TypeScript's internal API.
+    The check fails closed without it, and the allowed-bodies test would
+    go red.
+  - **Found sound:**
+    - layer 1 against ` `, CRLF, conflict markers and `-->`;
+    - `<!--` reads the same in TypeScript and Playwright's Babel;
+    - no token-stream collision;
+    - the local model's blocks, Comprehensive and Standard candidates, and
+      the gap writer: each is stopped by a layer;
+    - no false refusal and no template test sent to the sandbox, over
+      Standard (with reuse and with a promoted entry), all practices with
+      the serial unit, and Comprehensive security and accessibility.
+- **Red first (2026-12-02),** on the code before, 11 of 11 new tests failing,
+  each on its own assertion:
+  - both bodies passed the code check (`actual: null`);
+  - the two-level escape sat in `001-functional-coverage.spec.ts`;
+  - the three-level escape sat in `001-functional-coverage.spec.ts`,
+    `002-page.spec.ts`, `003-page-st...`, every host unit;
+  - the guard returned null for both;
+  - a second generation with a kept edit, a saved gap test and a promoted
+    entry merged in recorded one more part than the first
+    (`shell:401995a3...`).
+- **Checks on the final code (2026-12-03),** Docker answering, a temporary
+  `LOCALAPPDATA`:
+
+  | Check | Result |
+  |---|---|
+  | Full unit suite | 1,045 tests, 1,043 passed, 0 failed, 2 skipped (no symbolic links without Developer Mode; the local with-bugs Toolshop not running), 23.3 min |
+  | Full local regression run | 141 of 141 passed, 12.3 min |
+  | `check:template-unchanged origin/main` | 172 inputs, 172 identical |
+  | `check:old-name` | 16,854 hits, all allowed |
+
+- **Each layer removed** (mutation, 2026-12-02), the other two kept:
+
+  | Removed | Reproduction 1 | Reproduction 2 | Layer 1's test | Layer 2's test | Layer 3's test |
+  |---|---|---|---|---|---|
+  | 1 (the code check) | red | red | red | green | green |
+  | 2 (the record) | red | red | green | red | green |
+  | 3 (the guard) | red | red | green | green | red |
+
+- **Not done here:**
+  - A gap test's composition is not checked again when the site suite reuses
+    it. Layers 2 and 3 cover that route.
+  - The gap spec's type check, which happens to reject a three-level body, is
+    not counted as a defence.
+  - `recordProvenance` still drops a person's edited tests, now
+    redundantly.
+
 ### TFP-231 — Measure the sandbox (Gate B)
 
 - **Phase:** 45 · **Priority:** P2 · **Labels:** `measurement`
@@ -1010,7 +1150,7 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   - the same-results comparison on the fixture;
   - an `outcome.md`;
   - the 60 s rule applied.
-- **Dependencies:** TFP-230.
+- **Dependencies:** TFP-230, TFP-312 (verified first).
 - **Stop at Gate B.**
 
 ## Recommended Execution Order
@@ -1018,7 +1158,8 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 1. TFP-228.
 2. TFP-229.
 3. TFP-230.
-4. TFP-231.
+4. TFP-312 (found after TFP-230 was verified).
+5. TFP-231.
 
 ## Suggested Milestone Gates
 
@@ -1043,5 +1184,5 @@ green** (merged 2026-11-29). The evidence:
 | D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
-- TFP-230 and TFP-231 landed and independently verified.
+- TFP-230, TFP-312 and TFP-231 landed and independently verified.
 - The 60 s rule is applied and recorded.

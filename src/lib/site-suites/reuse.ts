@@ -95,6 +95,12 @@ export interface SiteSuiteResult {
     record: SiteSuiteRecord;
     /** TFP-230: the keys of the tests a person edited, kept as they left them: never the server's own (provenance.ts). */
     editedKeys: string[];
+    /**
+     * TFP-312: Mr Onion's own code, what provenance records: `own` (the generator's suite, before anything a model wrote
+     * is bound into it) with the saved tests Mr Onion wrote and reuses unedited, and nothing else of the site suite's:
+     * no hand edit, and no saved gap test or other test appended to a describe.
+     */
+    ownCode: string;
 }
 
 /**
@@ -103,8 +109,10 @@ export interface SiteSuiteResult {
  * keeps its scaffolding (imports, helpers, describes) and replaces, keeps or
  * drops its tests as Decision 1 says. `inputs` and the page data are saved
  * with it, so a page type can be written again after a run (TFP-191).
+ * `own` (TFP-312): the generator's suite before any model-written test was bound into `fresh` (a promoted entry), for
+ * the result's ownCode; `fresh` itself when nothing was.
  */
-export async function applySiteSuite(fresh: string, profile: ContentProfile | null, origin: string, identity: SiteSuiteIdentity, inputs?: SiteSuiteInputs): Promise<SiteSuiteResult> {
+export async function applySiteSuite(fresh: string, profile: ContentProfile | null, origin: string, identity: SiteSuiteIdentity, inputs?: SiteSuiteInputs, own: string = fresh): Promise<SiteSuiteResult> {
     const savedAt = new Date().toISOString();
     const fingerprint = fingerprintOf(profile);
     const units = parseTestUnits(fresh);
@@ -124,6 +132,8 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     const kept: StoredUnit[] = [];
     const files = new Map<string, string>();
     const matched = new Set<string>();
+    // TFP-312: each reused test's saved source, Mr Onion's own unedited, by key, for ownCode.
+    const reusedByKey = new Map<string, string>();
 
     for (const unit of units) {
         const type = typeOfUnit(unit, fingerprint);
@@ -142,6 +152,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         const written = withId(unit.source, unit.id);
         if (stored && stored.type === type && unchanged(type) && saved!.sources.has(stored.unit) && !unguardedActiveTest(saved!.sources.get(stored.unit)!)) {
             replacements.push({ start: unit.start, end: unit.end, text: withId(saved!.sources.get(stored.unit)!, unit.id) });
+            reusedByKey.set(unit.key, saved!.sources.get(stored.unit)!);
             kept.push(stored);
             counts.reused++;
             continue;
@@ -204,6 +215,10 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         code = code.slice(0, start) + text + code.slice(end);
     }
     code = appendToDescribes(code, appended);
+    let ownCode = own;
+    for (const unit of parseTestUnits(own).filter((item) => reusedByKey.has(item.key)).sort((a, b) => b.start - a.start)) {
+        ownCode = ownCode.slice(0, unit.start) + withId(reusedByKey.get(unit.key)!, unit.id) + ownCode.slice(unit.end);
+    }
 
     const manifest: SiteSuiteManifest = {
         version: 1,
@@ -225,6 +240,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         code,
         record: { store, firstRun: !saved, ...counts, changedTypes, newTypes, goneTypes, editedOnChangedPages },
         editedKeys,
+        ownCode,
     };
 }
 

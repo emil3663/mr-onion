@@ -201,6 +201,31 @@ test("TFP-292: a body may call only what the allowlist names, goto a quoted http
     for (const body of allowed) assert.equal(forbiddenConstruct(body), null, body);
 });
 
+test("TFP-312: a body that isn't exactly one function body, with no parse errors, is refused: it would leave code outside its test", () => {
+    const outside = "code outside its own function body";
+    const unparsed = "code that doesn't parse as a function body";
+    const refused: Array<[string, string, string]> = [
+        ["closing its test twice, then opening again", "});\n});\nconst fixture = Math.max(1, 2);\nPromise.resolve().then(async () => {\nawait Promise.resolve().then(async () => {", outside],
+        ["closing its test and describe, then opening again", "});\n});\n});\nconst fixture = 1;\nPromise.resolve().then(async () => {\nawait Promise.resolve().then(async () => {\nawait Promise.resolve().then(async () => {", outside],
+        ["one brace closing the body, the rest after it", "await page.goto('/');\n}\nconst fixture = 1;\nif (fixture) {", outside],
+        ["a brace closed early and never reopened", "await page.goto('/');\n});", outside],
+        ["a block never closed", "await page.goto('/');\nif (page) {", unparsed],
+        ["a comment never closed, hiding the end", "await page.goto('/');\n/* the rest", unparsed],
+        ["a template never closed", "await page.goto('/');\nconst fixture = `open", unparsed],
+    ];
+    const wrong = refused.filter(([, body, reason]) => forbiddenConstruct(body) !== reason).map(([name, body]) => `${name}: ${forbiddenConstruct(body)}`);
+    assert.deepEqual(wrong, [], "each refused, naming why");
+    // Braces in strings, templates, comments and regular expressions are text, not structure.
+    const allowed = [
+        "await page.goto('/');\nawait expect(page.getByText('});')).toHaveCount(0);",
+        "await page.goto('/');\n// });\nawait expect(page.locator('body')).toBeVisible();",
+        "await page.goto('/');\nconst fixture = `}); ${1 + 1} {`;\nexpect(fixture.length).toBeGreaterThan(0);",
+        "await page.goto('/');\nexpect('a}b').toMatch(/\\}/);",
+        "await page.goto('/');\nif (await page.locator('a').count()) {\n  await expect(page.locator('a').first()).toBeVisible();\n}",
+    ];
+    for (const body of allowed) assert.equal(forbiddenConstruct(body), null, body);
+});
+
 test("the environment: a gap test reads no key, token or Mr Onion setting (TFP-202)", { skip: needsChromium }, async () => {
     Object.assign(process.env, PROBES);
     try {

@@ -6,7 +6,7 @@ import type { JsonReport } from "@/lib/report/types";
 import type { RunJob } from "@/lib/run/jobs";
 import { createRunFolder, PLAYWRIGHT_RUNS_DIR, removeRunFolder } from "@/lib/run/run-folders";
 import { buildRunSelection } from "@/lib/run/selection";
-import { splitSuite } from "@/lib/run/split";
+import { hostUnitRefusal, splitSuite } from "@/lib/run/split";
 import { trustedParts } from "@/lib/run/provenance";
 import { recheckStaleTests, type RerunTests } from "@/lib/site-suites/stale";
 
@@ -41,8 +41,11 @@ export async function recheckSiteSuiteAfterRun(job: RunJob, settings: { env: Nod
         // the site suite carries) is never in a file the host runs, whatever the selection below matches; its result
         // from the run's sandbox stands. A suite with none to re-check here re-checks nothing.
         // By the server's record too (owner decision 1): a kept hand edit isn't the server's, so it isn't written here.
-        const hostUnits = splitSuite(code, { trusted: await trustedParts(job.baseUrl) }).filter((unit) => unit.kind !== "sandbox");
-        if (hostUnits.length === 0) {
+        const trusted = await trustedParts(job.baseUrl);
+        const units = splitSuite(code, { trusted });
+        const hostUnits = units.filter((unit) => unit.kind !== "sandbox");
+        // TFP-312: the executor's last guard, here too: a host unit holding code the server didn't record re-checks nothing.
+        if (hostUnits.length === 0 || hostUnitRefusal(units, trusted)) {
             await removeRunFolder(dir);
             return null;
         }
