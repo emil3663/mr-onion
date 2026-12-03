@@ -40,16 +40,28 @@ export function claudeCommand(): string[] {
  * The configured command with `args` after its own first arguments. An npm-installed `claude` on Windows is a .cmd
  * shim, run through the shell; there each argument is quoted, or the empty `--tools ""` would be dropped.
  */
-export function spawnClaude(args: string[], options: { cwd?: string; stdio: StdioOptions }): ChildProcess {
+export function spawnClaude(args: string[], options: { cwd?: string; stdio: StdioOptions; ownGroup?: boolean }): ChildProcess {
     const [program, ...first] = claudeCommand();
     const shell = process.platform === "win32" && (program === "claude" || /\.(cmd|bat)$/i.test(program));
     const all = [...first, ...args].map((arg) => (shell ? `"${arg}"` : arg));
-    return spawn(shell ? `"${program}"` : program, all, { cwd: options.cwd, windowsHide: true, stdio: options.stdio, shell });
+    // ownGroup (off Windows): its own process group, so stopClaude can end whatever a wrapper (`npx claude`) started.
+    const detached = Boolean(options.ownGroup) && process.platform !== "win32";
+    return spawn(shell ? `"${program}"` : program, all, { cwd: options.cwd, windowsHide: true, stdio: options.stdio, shell, detached });
 }
 
-/** TFP-313: stops a CLI and everything it started. Through the Windows shell, killing the shell alone leaves the CLI running. */
+/**
+ * TFP-313: stops a CLI and everything it started. Through the Windows shell, killing the shell alone leaves the CLI
+ * running; elsewhere a wrapper's child outlives the wrapper, so a CLI spawned with `ownGroup` is ended by its group.
+ */
 export function stopClaude(child: ChildProcess): void {
     if (child.pid === undefined) return;
-    if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
-    else child.kill("SIGKILL");
+    if (process.platform === "win32") {
+        spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+        return;
+    }
+    try {
+        process.kill(-child.pid, "SIGKILL");
+    } catch {
+        child.kill("SIGKILL");
+    }
 }

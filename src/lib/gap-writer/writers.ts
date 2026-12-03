@@ -150,6 +150,12 @@ async function runClaude(prompt: string, session: string | null, cwd: string): P
     return { result: reply.result, costUsd: typeof reply.total_cost_usd === "number" ? reply.total_cost_usd : null, sessionId: typeof reply.session_id === "string" ? reply.session_id : null };
 }
 
+/**
+ * TFP-313: a call refused because the CLI failed its flag check. Not a failed attempt at a gap: write.ts stops on it
+ * without recording the gap as tried, so the next generation whose CLI passes asks for it.
+ */
+export class ClaudeCliRefused extends Error {}
+
 export function claudeCodeWriter(): GapWriter {
     let session: string | null = null;
     // TFP-202: one empty folder for the generation's calls (a resumed session is looked up from it), removed after.
@@ -158,11 +164,12 @@ export function claudeCodeWriter(): GapWriter {
     // TFP-313: one flag check per writer, and generate.ts makes one writer per generation, so each generation checks
     // the CLI again (it updates itself while Mr Onion runs). write.ts asks for it before the first call; every call
     // waits for it too, so a caller that skipped the preflight still can't reach a CLI that failed it.
+    // The check runs from the calls' own folder: through the Windows shell a program is looked for there first.
     let checked: Promise<string | null> | null = null;
-    const preflight = () => (checked ??= checkClaudeFlags());
+    const preflight = () => (checked ??= cwd().then((folder) => checkClaudeFlags({ cwd: folder })));
     const call = async (prompt: string, resume: string | null) => {
         const refused = await preflight();
-        if (refused) throw new Error(refused);
+        if (refused) throw new ClaudeCliRefused(refused);
         return runClaude(prompt, resume, await cwd());
     };
     return {

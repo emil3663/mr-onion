@@ -44,6 +44,8 @@ const { loadSiteSuiteProfile } = await import("../site-suites/store.ts");
 const { parseTestUnits } = await import("../site-suites/units.ts");
 const { buildCoverageMap, untouched } = await import("../report/coverage-map.ts");
 const { describeSiteSuite } = await import("../report/site-suite-text.ts");
+const { writeGapTests } = await import("./write.ts");
+const { claudeCodeWriter } = await import("./writers.ts");
 const needsChromium = await chromiumSkipReason();
 // TFP-292: these run model-written bodies, which don't run until Phase 45's sandbox; they come back with it.
 
@@ -244,6 +246,43 @@ test("TFP-313 attack 6: the CLI changing between generations - each checks again
         delete process.env.FAKE_CLAUDE_HELP;
         delete process.env.FAKE_CLAUDE_HELP_LOG;
     }
+});
+
+test("TFP-313 review finding 4: a writer refused at its first call (its preflight skipped) leaves the note, not a tried gap", { skip: needsChromium }, async () => {
+    fresh("good");
+    process.env.MRONION_GAP_LIMIT = "1";
+    const real = readFileSync(join(process.cwd(), "src/test-support/claude-help-2.1.335.txt"), "utf8");
+    const helpFile = join(scratch, "help-finding-4.txt");
+    writeFileSync(helpFile, real);
+    process.env.FAKE_CLAUDE_HELP = helpFile;
+    try {
+        await optIn("claude-code");
+        const first = await generate();
+        const before = await manifestOf(first.siteSuite.store);
+        writeFileSync(helpFile, real.replace("\n  --safe-mode ", "\n  --safe "));
+        const callsBefore = calls().length;
+        // writeGapTests asks a writer's preflight first; this one has none, so only the call's own check stands.
+        const { preflight: _skipped, ...writer } = claudeCodeWriter();
+        void _skipped;
+        const profile = await loadSiteSuiteProfile(first.siteSuite.store);
+        const { record } = await writeGapTests({ baseUrl: fixture.origin, store: first.siteSuite.store, code: first.code, profile, writer }).finally(() => writer.dispose?.());
+        assert.equal(record.asked, 0, JSON.stringify(record.tests));
+        assert.match(record.note ?? "", /lacks --safe-mode, .*so gap tests and candidates were skipped$/);
+        assert.equal(calls().length, callsBefore, "no model call");
+        const after = await manifestOf(first.siteSuite.store);
+        assert.deepEqual(after.gapAttempts ?? [], before.gapAttempts ?? [], "no gap marked tried");
+    } finally {
+        delete process.env.MRONION_GAP_LIMIT;
+        delete process.env.FAKE_CLAUDE_HELP;
+    }
+});
+
+test("TFP-313 review finding 6: a skipped generation's report still says which gaps a pool candidate already matched", () => {
+    const text = describeSiteSuite({
+        store: "/data/site-suites/x", firstRun: false, reused: 3, generated: 0, regenerated: 0, retired: 0, edited: 0, changedTypes: [], newTypes: [], goneTypes: [], editedOnChangedPages: [],
+        gapTests: { writer: "claude-code", gaps: 2, asked: 0, saved: 0, rejected: 0, failed: 0, costUsd: 0, tests: [], note: "the Claude Code CLI (2.1.335) lacks --safe-mode, one of the flags, so gap tests and candidates were skipped", candidates: { matched: 3, added: 0, notKept: 0 } },
+    });
+    assert.match(text, /Gap tests: none written, as the Claude Code CLI \(2\.1\.335\) lacks --safe-mode, one of the flags, so gap tests and candidates were skipped\. 3 gaps already had a pool candidate, so no test was written for them\./);
 });
 
 test("the local model chosen with none configured: nothing written, and the report says why (TFP-194)", { skip: needsChromium }, async () => {

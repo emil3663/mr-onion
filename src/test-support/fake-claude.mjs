@@ -29,7 +29,7 @@ if (process.argv.includes("--version")) {
     process.exit(0);
 }
 if (process.argv.includes("--help")) {
-    if (process.env.FAKE_CLAUDE_HELP_LOG) appendFileSync(process.env.FAKE_CLAUDE_HELP_LOG, `${JSON.stringify({ args: process.argv.slice(2), pid: process.pid })}\n`);
+    if (process.env.FAKE_CLAUDE_HELP_LOG) appendFileSync(process.env.FAKE_CLAUDE_HELP_LOG, `${JSON.stringify({ args: process.argv.slice(2), pid: process.pid, cwd: process.cwd() })}\n`);
     const help = process.env.FAKE_CLAUDE_HELP;
     if (help === "hang") {
         setInterval(() => {}, 60_000);

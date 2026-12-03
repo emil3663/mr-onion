@@ -11,7 +11,7 @@ import { parseTestUnits } from "@/lib/site-suites/units";
 import { addToPool, bindCandidate, loadPool, matchingCandidate, patternOf, poolHas } from "@/lib/candidates/pool";
 import { setting } from "@/lib/settings";
 import { composeGapTest, gapTestTitle, runGapTest, type GapRunOutcome } from "./gap-run";
-import { revisionPrompt, type GapTarget, type GapWriter } from "./writers";
+import { ClaudeCliRefused, revisionPrompt, type GapTarget, type GapWriter } from "./writers";
 
 /**
  * Phase 42 (TFP-194, Decisions 5 and 6): gap tests, once per gap. For each
@@ -130,6 +130,7 @@ export async function writeGapTests(options: {
         let body = "";
         let tries = 0;
         let error: string | null = null;
+        let refused: string | null = null;
         try {
             while (tries < MAX_GAP_ATTEMPTS) {
                 tries++;
@@ -142,7 +143,15 @@ export async function writeGapTests(options: {
                 if (outcome.verdict === "passed" || outcome.verdict === "breach") break;
             }
         } catch (caught) {
-            error = caught instanceof Error ? caught.message : String(caught);
+            if (caught instanceof ClaudeCliRefused) refused = caught.message;
+            else error = caught instanceof Error ? caught.message : String(caught);
+        }
+        // TFP-313: the writer refused because its CLI failed the flag check (a caller that skipped the preflight above
+        // reaches it here). That isn't an attempt at the gap: nothing is recorded as tried, and nothing more is asked.
+        if (refused) {
+            record.asked--;
+            record.note = `${refused}, so gap tests and candidates were skipped`;
+            break;
         }
         record.costUsd += cost;
         const title = gapTestTitle(target);
@@ -191,7 +200,10 @@ export async function writeGapTests(options: {
         if (error) break;
     }
 
-    if (newUnits.length === 0 && attempts.length === 0) return { code: options.code, record };
+    if (newUnits.length === 0 && attempts.length === 0) {
+        if (record.note) await writeFile(join(dir, "gap-writing.json"), JSON.stringify(record, null, 2), "utf8");
+        return { code: options.code, record };
+    }
     await saveSiteSuite({ ...saved.manifest, units: [...saved.manifest.units, ...newUnits], gapAttempts: [...(saved.manifest.gapAttempts ?? []), ...attempts] }, files);
     await writeFile(join(dir, "gap-writing.json"), JSON.stringify(record, null, 2), "utf8");
     const code = sources.length > 0 ? appendToDescribes(options.code, new Map([[JSON.stringify([GAP_DESCRIBE]), sources]])) : options.code;

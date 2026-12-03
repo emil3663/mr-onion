@@ -23,7 +23,7 @@ const FAKE = join(process.cwd(), "src/test-support/fake-claude.mjs");
 const STAND_IN = JSON.stringify([process.execPath, FAKE]);
 process.env.MRONION_CLAUDE_COMMAND = STAND_IN;
 
-const { CLAUDE_NO_TOOLS, claudeCodeWriter } = await import("./writers.ts");
+const { CLAUDE_NO_TOOLS, ClaudeCliRefused, claudeCodeWriter } = await import("./writers.ts");
 const { HELP_TIMEOUT_MS, checkClaudeFlags, missingFlags, noToolsFlags } = await import("./flag-check.ts");
 
 const HELP = readFileSync(join(process.cwd(), "src/test-support/claude-help-2.1.335.txt"), "utf8");
@@ -53,8 +53,9 @@ function standIn(help: string | null, extra: Record<string, string> = {}) {
     }
     Object.assign(process.env, extra);
 }
-const helpCalls = () => (existsSync(process.env.FAKE_CLAUDE_HELP_LOG!) ? readFileSync(process.env.FAKE_CLAUDE_HELP_LOG!, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as { args: string[]; pid: number }) : []);
+const helpCalls = () => (existsSync(process.env.FAKE_CLAUDE_HELP_LOG!) ? readFileSync(process.env.FAKE_CLAUDE_HELP_LOG!, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line) as { args: string[]; pid: number; cwd: string }) : []);
 const modelCalls = () => (existsSync(process.env.FAKE_CLAUDE_LOG!) ? readFileSync(process.env.FAKE_CLAUDE_LOG!, "utf8").trim().split("\n").filter(Boolean) : []);
+const modelCallsParsed = () => modelCalls().map((line) => JSON.parse(line) as { cwd: string });
 
 /** The help with one flag's own line removed (its description lines stay, as a wrapped description would). */
 const withoutLine = (help: string, flag: string) => help.split("\n").filter((line) => !new RegExp(`^ {2}(-\\w, )?${flag}[ ,<\\[=]`).test(line) && line !== `  ${flag}`).join("\n");
@@ -152,10 +153,48 @@ test("attack 4: --help taking too long fails closed, names the timeout, and leav
     const reason = await checkClaudeFlags({ timeoutMs: 1500 });
     const took = Date.now() - started;
     assert.match(reason ?? "", /--help didn't answer within 1\.5 s/);
+    // Review finding 5: a CLI that didn't answer --help isn't asked for its version too, so the check stays within
+    // its own timeout.
+    assert.match(reason ?? "", /^the Claude Code CLI \(version unknown\) /);
     assert.ok(took < 10_000, `settled on the timer, not on the process: ${took} ms`);
     const [{ pid }] = helpCalls();
     await new Promise((done) => setTimeout(done, 500));
     assert.throws(() => process.kill(pid, 0), /ESRCH/, "the hung CLI itself was killed, not only its shell");
+});
+
+test("the check runs from the folder the calls run from, not Mr Onion's (review finding 2)", async () => {
+    // Through the Windows shell a program is looked for in the current folder first, so a check run from Mr Onion's
+    // folder could find a different claude from the one the calls run.
+    standIn(null);
+    const writer = claudeCodeWriter();
+    try {
+        assert.equal(await writer.preflight!(), null);
+        await writer.write({ key: "k", page: "/", name: "n", kind: "element", locator: null }, "http://127.0.0.1:9");
+        const [help] = helpCalls();
+        const [first] = modelCallsParsed();
+        assert.equal(help.cwd, first.cwd, "the check and the call ran from one folder");
+        assert.notEqual(help.cwd, process.cwd());
+    } finally {
+        await writer.dispose!();
+    }
+    // Called on its own, the check uses an empty folder of its own, removed afterwards.
+    standIn(null);
+    assert.equal(await checkClaudeFlags(), null);
+    const [alone] = helpCalls();
+    assert.notEqual(alone.cwd, process.cwd());
+    assert.ok(!existsSync(alone.cwd), "its own folder is removed");
+});
+
+test("off Windows, a timeout ends whatever a wrapper command started (review finding 3)", { skip: process.platform === "win32" && "POSIX only: on Windows the hang case above covers the shell" }, async () => {
+    standIn(null, { FAKE_CLAUDE_HELP: "hang" });
+    // A wrapper that starts the CLI as its own child, as `npx claude` does.
+    const wrapper = join(scratch, "wrapper.sh");
+    writeFileSync(wrapper, `#!/bin/sh\n"${process.execPath}" "${FAKE}" "$@"\n`, { mode: 0o755 });
+    process.env.MRONION_CLAUDE_COMMAND = JSON.stringify(["/bin/sh", wrapper]);
+    assert.match((await checkClaudeFlags({ timeoutMs: 1500 })) ?? "", /didn't answer within 1\.5 s/);
+    const [{ pid }] = helpCalls();
+    await new Promise((done) => setTimeout(done, 500));
+    assert.throws(() => process.kill(pid, 0), /ESRCH/, "the wrapper's child was ended with it");
 });
 
 test("the writer won't call a CLI that failed the check, even when called directly", async () => {
@@ -165,9 +204,10 @@ test("the writer won't call a CLI that failed the check, even when called direct
         assert.match((await writer.preflight!()) ?? "", /lacks --tools/);
         await assert.rejects(writer.write({ key: "k", page: "/", name: "n", kind: "element", locator: null }, "http://127.0.0.1:9"), /lacks --tools/);
         assert.deepEqual(modelCalls(), [], "no model call was made");
-        // A writer that skipped the preflight checks before its first call all the same.
+        // A writer that skipped the preflight checks before its first call all the same, and says it was refused (review
+        // finding 4), not that the call failed: write.ts tells the two apart.
         const direct = claudeCodeWriter();
-        await assert.rejects(direct.write({ key: "k", page: "/", name: "n", kind: "element", locator: null }, "http://127.0.0.1:9"), /lacks --tools/);
+        await assert.rejects(direct.write({ key: "k", page: "/", name: "n", kind: "element", locator: null }, "http://127.0.0.1:9"), (error: Error) => error instanceof ClaudeCliRefused && /lacks --tools/.test(error.message));
         await direct.dispose!();
         assert.deepEqual(modelCalls(), []);
     } finally {

@@ -1,3 +1,6 @@
+import { mkdtemp, rm } from "fs/promises";
+import { tmpdir } from "os";
+import { join } from "path";
 import { CLAUDE_NO_TOOLS, claudeCommand, spawnClaude, stopClaude } from "./claude-cli";
 
 /**
@@ -58,7 +61,7 @@ interface Ran {
 }
 
 /** The configured command with `args`, as the gap writer spawns it, settled by its end or by the timer - never by a CLI that won't exit. */
-function run(args: string[], timeoutMs: number): Promise<Ran> {
+function run(args: string[], timeoutMs: number, cwd: string): Promise<Ran> {
     return new Promise((resolve) => {
         let settled = false;
         let stdout = "";
@@ -74,7 +77,7 @@ function run(args: string[], timeoutMs: number): Promise<Ran> {
             finish({ code: null, timedOut: true, error: null });
         }, timeoutMs);
         try {
-            child = spawnClaude(args, { stdio: ["ignore", "pipe", "ignore"] });
+            child = spawnClaude(args, { cwd, stdio: ["ignore", "pipe", "ignore"], ownGroup: true });
         } catch (caught) {
             finish({ code: null, timedOut: false, error: caught instanceof Error ? caught.message : String(caught) });
             return;
@@ -90,32 +93,41 @@ function run(args: string[], timeoutMs: number): Promise<Ran> {
 const seconds = (ms: number) => `${ms / 1000} s`;
 
 /** The CLI's version for the message, best-effort: `2.1.335`, or "version unknown". */
-async function version(): Promise<string> {
-    const ran = await run(["--version"], VERSION_TIMEOUT_MS);
+async function version(cwd: string): Promise<string> {
+    const ran = await run(["--version"], VERSION_TIMEOUT_MS, cwd);
     return /\d+\.\d+\.\d+\S*/.exec(ran.stdout)?.[0] ?? "version unknown";
 }
 
 /**
  * Null when the configured CLI lists every no-tools flag; otherwise why not, as a phrase for the run's output
- * ("the Claude Code CLI (2.1.335) lacks --safe-mode, ..."). Never throws.
+ * ("the Claude Code CLI (2.1.335) lacks --safe-mode, ..."). Never throws. `cwd` is the folder the calls run from
+ * (the writer's empty one): through the Windows shell a program is looked for in the current folder first, so the
+ * check must find the same `claude` the calls will. Without one, it uses an empty folder of its own.
  */
-export async function checkClaudeFlags(options: { timeoutMs?: number } = {}): Promise<string | null> {
+export async function checkClaudeFlags(options: { timeoutMs?: number; cwd?: string } = {}): Promise<string | null> {
     const timeoutMs = options.timeoutMs ?? HELP_TIMEOUT_MS;
     try {
         claudeCommand();
     } catch (caught) {
         return `the Claude Code CLI couldn't be checked: MRONION_CLAUDE_COMMAND isn't usable (${caught instanceof Error ? caught.message : String(caught)})`;
     }
-    const help = await run(["--help"], timeoutMs);
-    let problem: string;
-    if (help.error) problem = `couldn't run --help (${help.error})`;
-    else if (help.timedOut) problem = `--help didn't answer within ${seconds(timeoutMs)}`;
-    else if (help.code !== 0) problem = `--help exited with ${help.code}`;
-    else if (!help.stdout.trim()) problem = "--help printed nothing";
-    else {
-        const missing = missingFlags(help.stdout);
-        if (missing.length === 0) return null;
-        problem = `lacks ${missing.join(", ")}, ${missing.length === 1 ? "one" : "some"} of the flags that keep the gap writer's calls from using tools, skills, plugins or hooks`;
+    const own = options.cwd ? null : await mkdtemp(join(tmpdir(), "mr-onion-claude-check-"));
+    const cwd = options.cwd ?? own!;
+    try {
+        const help = await run(["--help"], timeoutMs, cwd);
+        let problem: string;
+        if (help.error) problem = `couldn't run --help (${help.error})`;
+        else if (help.timedOut) problem = `--help didn't answer within ${seconds(timeoutMs)}`;
+        else if (help.code !== 0) problem = `--help exited with ${help.code}`;
+        else if (!help.stdout.trim()) problem = "--help printed nothing";
+        else {
+            const missing = missingFlags(help.stdout);
+            if (missing.length === 0) return null;
+            problem = `lacks ${missing.join(", ")}, ${missing.length === 1 ? "one" : "some"} of the flags that keep the gap writer's calls from using tools, skills, plugins or hooks`;
+        }
+        // A CLI that didn't answer --help in time is not asked again: the check stays within its 30 s.
+        return `the Claude Code CLI (${help.timedOut ? "version unknown" : await version(cwd)}) ${problem}`;
+    } finally {
+        if (own) await rm(own, { recursive: true, force: true });
     }
-    return `the Claude Code CLI (${await version()}) ${problem}`;
 }

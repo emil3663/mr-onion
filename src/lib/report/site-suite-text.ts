@@ -43,8 +43,8 @@ function describeGapTests(record: SiteSuiteRecord): string {
     const gaps = record.gapTests;
     if (!gaps) return "";
     const writer = gaps.writer === "claude-code" ? "Claude Code" : gaps.writer === "local-model" ? "the local model" : gaps.writer;
-    if (gaps.note) return ` Gap tests: none written, as ${gaps.note}.`;
     const pool = gaps.candidates && gaps.candidates.matched > 0 ? ` ${plural(gaps.candidates.matched, "gap")} already had a pool candidate, so no test was written for ${gaps.candidates.matched === 1 ? "it" : "them"}.` : "";
+    if (gaps.note) return ` Gap tests: none written, as ${gaps.note}.${pool}`;
     if (gaps.asked === 0) return ` Gap tests: ${writer} was asked for nothing; ${gaps.gaps === 0 ? "no gap is left that hasn't been written for or tried" : `${gaps.gaps} gaps wait, over this run's limit`}.${pool}`;
     const cost = gaps.writer === "claude-code" ? `, at a cost of $${gaps.costUsd.toFixed(2)}` : "";
     const saved = gaps.tests.filter((test) => test.outcome.startsWith("saved")).map((test) => test.title);
