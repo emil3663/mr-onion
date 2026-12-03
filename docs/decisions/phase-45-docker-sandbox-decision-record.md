@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2).** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03).** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -20,7 +20,8 @@ Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #
 - Its build order: after D19, before Phase 44's writer (TFP-226)
   (`deferred-work-register.md`). Amended 2026-11-21: next, before D29
   (review item 1).
-- Tickets TFP-228 to TFP-231, and TFP-312 (opened 2026-12-02).
+- Tickets TFP-228 to TFP-231, TFP-312 (opened 2026-12-02) and TFP-313
+  (opened 2026-12-03, from D67).
 
 ## Review before building (planning session, 2026-11-21)
 
@@ -1290,6 +1291,80 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     lines. It is about ten lines plus a test, so it's a register item
     instead: D70.
 
+### TFP-313 — The gap writer proves its safety flags exist before it runs
+
+- **Phase:** 45 · **Priority:** P1 · **Labels:** `generate`, `security`
+- **Status:** Not started. Opened 2026-12-03 from D67 (owner-accepted
+  2026-12-03, on D61's recommendation).
+- **Why:** the gap writer's `claude` updates itself (2.1.311 on 2026-12-01,
+  2.1.334 the next day, 2.1.335 on 2026-12-03), and TFP-202's flags were
+  checked once, by hand. A CLI that drops or renames one would run the gap
+  writer with a tool, a skill or a plugin's hooks back on, and nothing would
+  say so. Pinning a version was rejected: it would stop updates for the
+  owner's own Claude Code too.
+- **Invariant:** the gap writer never calls a `claude` that lacks any flag in
+  `CLAUDE_NO_TOOLS` (`src/lib/gap-writer/writers.ts`).
+- **How:**
+  - Once per generation, before that generation's first CLI call, the gap
+    writer runs the configured command with `--help`. That's
+    `MRONION_CLAUDE_COMMAND` (the program and its first arguments, with
+    `--help` after them) or `claude`. It runs through the shell on Windows
+    exactly as `runClaude` does. Not once per process (owner, 2026-12-03):
+    the CLI updates itself while Mr Onion runs, so a result kept for the
+    process would vouch for a binary that has since changed.
+  - `--help` gets 30 s. A timeout fails the check closed, and the output
+    says it timed out.
+  - It checks that every flag in `CLAUDE_NO_TOOLS` appears in that output
+    *as a flag*. Only the flags are checked: the entries starting with
+    `--`, not their values (`""`, `"*"`).
+  - If one is missing, it writes no gap tests and says so in the run's
+    output, naming the missing flag and the CLI's version.
+- **Attacks, each a red-first test before the code exists:**
+  1. A CLI whose help lacks one flag.
+  2. A flag renamed.
+  3. A flag's description wrapping onto two lines, as `--safe-mode`'s does.
+     The check matches the flag name, not its description.
+  4. `--help` failing (a non-zero exit, nothing on stdout) or taking more than
+     30 s. Either fails closed, named in the output.
+  5. A different command set in `MRONION_CLAUDE_COMMAND`. Its help is the one
+     checked, not `claude`'s.
+  6. The CLI changing between generations: one generation passes the check,
+     the CLI's help then loses a flag, and the next generation fails the
+     check.
+
+  Two layouts in today's help (2.1.335, checked by the planning session) that
+  the matching must get right:
+  - **A flag named inside another flag's description:** `--strict-mcp-config`
+    appears in `--safe-mode`'s wrapped text as well as on its own line. A
+    mention in a description must not count as the flag.
+  - **An alias pair:** `--disallowedTools, --disallowed-tools <tools...>`.
+    The flag counts when it is either name in the pair.
+- **Consequences (owner-confirmed, 2026-12-03):**
+  - When the check fails, no gap tests and no candidates are written (the
+    generalising call uses the same CLI). The run's output says both were
+    skipped and why; it never just produces none.
+  - Template tests are unaffected. So is the local-model writer, which
+    doesn't use the CLI.
+  - Each generation checks again, so a CLI fixed after a failure is used
+    from the next generation.
+- **Acceptance criteria:**
+  - Each attack above has its own test, seen failing first.
+  - With the real CLI, the check passes and the gap writer runs as before.
+  - **One proof run, recorded:** with Ponytail installed (mode `off`), one
+    real gap-writer call on the local Toolshop, showing no Ponytail output in
+    the model's answer. That proves `--safe-mode` keeps a plugin's hooks out
+    (D67's unproven part).
+  - Process per `QUALITY_GATES.md`:
+    - before code, the section 4 design check, with this ticket's invariant,
+      attacks and consequences as items 1 to 3, and a review of the plan
+      (item 4);
+    - after building, both reviews (`/ponytail-review` and a fresh-context
+      `/code-review`), then the full unit suite (Docker answering), the full
+      regression run and `check:template-unchanged`;
+    - then stop for verification.
+- **Dependencies:** TFP-312 (verified). Before TFP-231, which runs the gap
+  writer.
+
 ### TFP-231 — Measure the sandbox (Gate B)
 
 - **Phase:** 45 · **Priority:** P2 · **Labels:** `measurement`
@@ -1299,7 +1374,7 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   - the same-results comparison on the fixture;
   - an `outcome.md`;
   - the 60 s rule applied.
-- **Dependencies:** TFP-230, TFP-312 (verified first).
+- **Dependencies:** TFP-230, TFP-312 and TFP-313 (verified first).
 - **Stop at Gate B.**
 
 ## Recommended Execution Order
@@ -1308,7 +1383,8 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 2. TFP-229.
 3. TFP-230.
 4. TFP-312 (found after TFP-230 was verified).
-5. TFP-231.
+5. TFP-313 (D67, added 2026-12-03).
+6. TFP-231.
 
 ## Suggested Milestone Gates
 
@@ -1333,5 +1409,5 @@ green** (merged 2026-11-29). The evidence:
 | D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
-- TFP-230, TFP-312 and TFP-231 landed and independently verified.
+- TFP-230, TFP-312, TFP-313 and TFP-231 landed and independently verified.
 - The 60 s rule is applied and recorded.
