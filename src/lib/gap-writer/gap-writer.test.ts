@@ -21,7 +21,7 @@
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/gap-writer/gap-writer.test.ts
  */
 import assert from "node:assert";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,7 +30,7 @@ import type { SiteSuiteRecord } from "../report/types.ts";
 import type { SiteSuiteManifest } from "../site-suites/store.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-gap-writer-"));
-const savedEnv = Object.fromEntries(["MRONION_DATA_DIR", "MRONION_CLAUDE_COMMAND", "MRONION_GAP_LIMIT", "FAKE_CLAUDE_LOG", "FAKE_CLAUDE_MODE", "MRONION_OLLAMA_MODEL", "OPENAI_API_KEY"].map((key) => [key, process.env[key]]));
+const savedEnv = Object.fromEntries(["MRONION_DATA_DIR", "MRONION_CLAUDE_COMMAND", "MRONION_GAP_LIMIT", "FAKE_CLAUDE_LOG", "FAKE_CLAUDE_MODE", "FAKE_CLAUDE_HELP", "FAKE_CLAUDE_HELP_LOG", "MRONION_OLLAMA_MODEL", "OPENAI_API_KEY"].map((key) => [key, process.env[key]]));
 process.env.MRONION_CLAUDE_COMMAND = JSON.stringify([process.execPath, join(process.cwd(), "src/test-support/fake-claude.mjs")]);
 delete process.env.MRONION_OLLAMA_MODEL;
 delete process.env.OPENAI_API_KEY;
@@ -118,6 +118,8 @@ test("opt-in on: a test for each uncovered element only, each run and saved; the
     const first = await generate();
     const gaps = first.siteSuite.gapTests;
     assert.ok(gaps, "the record says what the writer did");
+    // TFP-313: the stand-in's help (the real 2.1.335 help) passed the flag check, so the writer was asked.
+    assert.equal(gaps.note, undefined, gaps.note);
     assert.ok(gaps.asked > 0 && gaps.asked === gaps.gaps, `${gaps.asked} asked of ${gaps.gaps}`);
     assert.equal(gaps.saved, gaps.asked, JSON.stringify(gaps.tests.filter((t) => !t.outcome.startsWith("saved"))));
     // One call to write each test, one per revision (a run can fail under load and be revised), and one to
@@ -193,6 +195,55 @@ test("a test that breaches the read-only gate is rejected, never saved, and not 
     delete process.env.MRONION_GAP_LIMIT;
     assert.equal(calls().length, 2);
     assert.notEqual(again.siteSuite.gapTests!.tests[0].covers, gaps.tests[0].covers);
+});
+
+test("TFP-313 attack 6: the CLI changing between generations - each checks again; a failed check skips gap tests and candidates, says why, and marks no gap tried", { skip: needsChromium }, async () => {
+    fresh("good");
+    process.env.MRONION_GAP_LIMIT = "1";
+    const real = readFileSync(join(process.cwd(), "src/test-support/claude-help-2.1.335.txt"), "utf8");
+    const helpFile = join(scratch, "help-attack-6.txt");
+    const helpLog = join(scratch, "help-attack-6.log");
+    writeFileSync(helpFile, real);
+    process.env.FAKE_CLAUDE_HELP = helpFile;
+    process.env.FAKE_CLAUDE_HELP_LOG = helpLog;
+    const checks = () => (existsSync(helpLog) ? readFileSync(helpLog, "utf8").trim().split("\n").filter(Boolean).length : 0);
+    try {
+        await optIn("claude-code");
+        const first = await generate();
+        assert.equal(first.siteSuite.gapTests?.note, undefined);
+        assert.equal(first.siteSuite.gapTests?.asked, 1);
+        assert.equal(checks(), 1, "generation 1 checked the CLI");
+        const callsBefore = calls().length;
+        const before = await manifestOf(first.siteSuite.store);
+
+        // The CLI updates itself between generations and loses --safe-mode.
+        writeFileSync(helpFile, real.replace("\n  --safe-mode ", "\n  --safe "));
+        const second = await generate();
+        const gaps = second.siteSuite.gapTests!;
+        assert.equal(checks(), 2, "generation 2 checked again: no result kept from generation 1");
+        assert.equal(gaps.asked, 0);
+        assert.ok(gaps.gaps > 0, "gaps were waiting");
+        assert.equal(calls().length, callsBefore, "no model call: neither a gap test nor a candidate");
+        assert.match(gaps.note ?? "", /^the Claude Code CLI \(2\.1\.335\) lacks --safe-mode, .*so gap tests and candidates were skipped$/);
+        assert.match(describeSiteSuite(second.siteSuite), /Gap tests: none written, as the Claude Code CLI \(2\.1\.335\) lacks --safe-mode, .*so gap tests and candidates were skipped\./);
+        const after = await manifestOf(second.siteSuite.store);
+        assert.deepEqual(after.gapAttempts ?? [], before.gapAttempts ?? [], "no gap marked tried");
+        assert.equal(after.units.filter((unit) => unit.origin === "gap-writer").length, before.units.filter((unit) => unit.origin === "gap-writer").length);
+
+        // Fixed: the next generation checks again, and asks for a gap generation 2 skipped.
+        writeFileSync(helpFile, real);
+        const third = await generate();
+        assert.equal(checks(), 3);
+        assert.equal(third.siteSuite.gapTests?.note, undefined);
+        assert.equal(third.siteSuite.gapTests?.asked, 1);
+        assert.equal(third.siteSuite.gapTests?.gaps, gaps.gaps, "the gaps generation 2 skipped are still open");
+        assert.ok(calls().length > callsBefore);
+        assert.notEqual(third.siteSuite.gapTests!.tests[0].covers, first.siteSuite.gapTests!.tests[0].covers);
+    } finally {
+        delete process.env.MRONION_GAP_LIMIT;
+        delete process.env.FAKE_CLAUDE_HELP;
+        delete process.env.FAKE_CLAUDE_HELP_LOG;
+    }
 });
 
 test("the local model chosen with none configured: nothing written, and the report says why (TFP-194)", { skip: needsChromium }, async () => {

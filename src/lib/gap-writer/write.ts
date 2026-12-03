@@ -108,8 +108,21 @@ export async function writeGapTests(options: {
     const attempts: GapAttempt[] = [];
     const files = new Map<string, string>();
     const sources: string[] = [];
+    const toAsk = gaps.slice(0, limit);
 
-    for (const entry of gaps.slice(0, limit)) {
+    // TFP-313: before the generation's first call, the writer may refuse (Claude Code, when its CLI no longer lists a
+    // no-tools flag). Then nothing is asked - no gap test, no candidate - the record says why, and no gap is recorded as
+    // tried, so the next generation that passes asks for them. Checked only when a call would follow.
+    if (toAsk.length > 0 && options.writer.preflight) {
+        const refused = await options.writer.preflight();
+        if (refused) {
+            record.note = `${refused}, so gap tests and candidates were skipped`;
+            await writeFile(join(dir, "gap-writing.json"), JSON.stringify(record, null, 2), "utf8");
+            return { code: options.code, record };
+        }
+    }
+
+    for (const entry of toAsk) {
         const target = targetOf(entry, map.entries);
         record.asked++;
         let cost = 0;

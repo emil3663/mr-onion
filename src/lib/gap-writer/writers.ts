@@ -1,4 +1,3 @@
-import { spawn } from "child_process";
 import { randomBytes } from "crypto";
 import { mkdtemp, rm } from "fs/promises";
 import { tmpdir } from "os";
@@ -7,6 +6,10 @@ import OpenAI from "openai";
 import { DEFAULT_OLLAMA_BASE_URL, OLLAMA_PLACEHOLDER_API_KEY, resolveLocalModel, stripCodeFence } from "@/lib/generate/ollama";
 import { ollamaTimeoutMs } from "@/lib/generate/local-generation";
 import { setting } from "@/lib/settings";
+import { CLAUDE_NO_TOOLS, spawnClaude } from "./claude-cli";
+import { checkClaudeFlags } from "./flag-check";
+
+export { CLAUDE_NO_TOOLS };
 
 /**
  * Phase 42 (TFP-194, Decision 6): the writers of gap tests. Each writes the
@@ -57,6 +60,12 @@ export interface GapWriter {
     generalise(): Promise<GapWriterReply>;
     /** TFP-202: removes what the writer made for its calls (Claude Code's working folder). */
     dispose?(): Promise<void>;
+    /**
+     * TFP-313: why the writer mustn't be called this generation, or null when it may. Asked once, before the
+     * generation's first call; Claude Code's checks that its CLI still lists every no-tools flag. A writer with no
+     * CLI (the local model) has none.
+     */
+    preflight?(): Promise<string | null>;
 }
 
 /** TFP-195 (Decision 8): the candidate - the same test with the site's page and locator left as blanks. */
@@ -112,35 +121,7 @@ function body(text: string): string {
     return stripCodeFence(text).trim();
 }
 
-function claudeCommand(): string[] {
-    const configured = setting("CLAUDE_COMMAND")?.trim();
-    if (configured) {
-        const parsed = JSON.parse(configured) as unknown;
-        if (Array.isArray(parsed) && parsed.length > 0 && parsed.every((part) => typeof part === "string")) return parsed as string[];
-        throw new Error("MRONION_CLAUDE_COMMAND must be a JSON array of strings");
-    }
-    return ["claude"];
-}
-
-/**
- * TFP-202: Claude Code with nothing but its answer, from its CLI reference
- * (code.claude.com/docs/en/cli-reference, read 2026-10-14; Claude Code
- * 2.1.238 here):
- * - `--tools ""`: every built-in tool off;
- * - `--disallowedTools "*"`: every tool removed, MCP tools included (which
- *   `--tools` doesn't touch);
- * - `--strict-mcp-config` with no `--mcp-config`: no MCP server loaded;
- * - `--disable-slash-commands`: no skills or commands;
- * - `--safe-mode` (TFP-209; the same reference, read 2026-11-02, Claude Code
- *   2.1.311 here): the machine's CLAUDE.md, auto memory and hooks don't load,
- *   and sign-in works as normal. Hooks from managed policy still apply.
- * Not used: `--restricted` and `--permission-prompts none`, not revisited
- * since 2.1.238 (they needed 2.1.248 and 2.1.259); `--bare` reads only an API key, not a signed-in subscription; and
- * `--no-session-persistence` would stop `--resume`, which revisions need.
- */
-export const CLAUDE_NO_TOOLS = ["--tools", "", "--disallowedTools", "*", "--strict-mcp-config", "--disable-slash-commands", "--safe-mode"];
-
-/** The arguments of one call: print mode, JSON out, no tools, and the session to resume. */
+/** The arguments of one call: print mode, JSON out, no tools (claude-cli.ts), and the session to resume. */
 export function claudeArgs(session: string | null): string[] {
     return ["-p", "--output-format", "json", ...CLAUDE_NO_TOOLS, ...(session ? ["--resume", session] : [])];
 }
@@ -149,21 +130,18 @@ export function claudeArgs(session: string | null): string[] {
  * One `claude -p` call, from `cwd` (an empty temporary folder). The prompt
  * goes in on stdin, never as an argument: it carries text read from the site,
  * and an npm-installed `claude` on Windows is a .cmd shim run through the
- * shell. The arguments are fixed, and a session id must look like one. Through
- * the shell each is quoted, or the empty `--tools ""` would be dropped.
+ * shell (claude-cli.ts). The arguments are fixed, and a session id must look
+ * like one.
  */
 async function runClaude(prompt: string, session: string | null, cwd: string): Promise<{ result: string; costUsd: number | null; sessionId: string | null }> {
-    const [program, ...first] = claudeCommand();
     if (session !== null && !/^[A-Za-z0-9-]{1,100}$/.test(session)) throw new Error("Claude Code returned a session id Mr Onion won't pass on");
-    const shell = process.platform === "win32" && (program === "claude" || /\.(cmd|bat)$/i.test(program));
-    const args = [...first, ...claudeArgs(session)].map((arg) => (shell ? `"${arg}"` : arg));
     const output = await new Promise<string>((resolve, reject) => {
-        const child = spawn(shell ? `"${program}"` : program, args, { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], shell });
-        child.stdin.end(prompt, "utf8");
+        const child = spawnClaude(claudeArgs(session), { cwd, stdio: ["pipe", "pipe", "pipe"] });
+        child.stdin!.end(prompt, "utf8");
         let stdout = "";
         let stderr = "";
-        child.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-        child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+        child.stdout!.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
+        child.stderr!.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
         child.on("error", reject);
         child.on("close", (code) => (code === 0 ? resolve(stdout) : reject(new Error(`Claude Code exited with ${code}: ${stderr.trim().slice(0, 400)}`))));
     });
@@ -177,20 +155,31 @@ export function claudeCodeWriter(): GapWriter {
     // TFP-202: one empty folder for the generation's calls (a resumed session is looked up from it), removed after.
     let folder: Promise<string> | null = null;
     const cwd = () => (folder ??= mkdtemp(join(tmpdir(), "mr-onion-claude-")));
+    // TFP-313: one flag check per writer, and generate.ts makes one writer per generation, so each generation checks
+    // the CLI again (it updates itself while Mr Onion runs). write.ts asks for it before the first call; every call
+    // waits for it too, so a caller that skipped the preflight still can't reach a CLI that failed it.
+    let checked: Promise<string | null> | null = null;
+    const preflight = () => (checked ??= checkClaudeFlags());
+    const call = async (prompt: string, resume: string | null) => {
+        const refused = await preflight();
+        if (refused) throw new Error(refused);
+        return runClaude(prompt, resume, await cwd());
+    };
     return {
         name: "claude-code",
+        preflight,
         async write(target, baseUrl) {
-            const reply = await runClaude(gapPrompt(target, baseUrl), null, await cwd());
+            const reply = await call(gapPrompt(target, baseUrl), null);
             session = reply.sessionId;
             return { body: body(reply.result), costUsd: reply.costUsd };
         },
         async revise(feedback) {
-            const reply = await runClaude(feedback, session, await cwd());
+            const reply = await call(feedback, session);
             session = reply.sessionId ?? session;
             return { body: body(reply.result), costUsd: reply.costUsd };
         },
         async generalise() {
-            const reply = await runClaude(GENERALISE_PROMPT, session, await cwd());
+            const reply = await call(GENERALISE_PROMPT, session);
             session = reply.sessionId ?? session;
             return { body: body(reply.result), costUsd: reply.costUsd };
         },

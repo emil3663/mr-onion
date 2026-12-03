@@ -9,7 +9,37 @@
 // TFP-195: a prompt asking to generalise is answered with the good body, its
 // page and locator written as the __PAGE__ and __LOCATOR__ blanks. TFP-197: as
 // the real Claude Code writes them, both as bare expressions.
+//
+// TFP-313: `--help` and `--version` are answered first, before stdin is read,
+// and are never logged as calls (FAKE_CLAUDE_LOG holds model calls only); each
+// `--help` adds a line to FAKE_CLAUDE_HELP_LOG when set. FAKE_CLAUDE_HELP says
+// what `--help` does:
+//   unset   - prints the real Claude Code help, as captured (claude-help-2.1.335.txt)
+//   fail    - prints nothing and exits 3
+//   hang    - never answers
+//   empty   - prints nothing and exits 0
+//   a path  - prints that file, read at each call (so a test can change it between generations)
+// FAKE_CLAUDE_VERSION is what `--version` prints (default "2.1.335 (Claude Code)").
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+if (process.argv.includes("--version")) {
+    process.stdout.write(`${process.env.FAKE_CLAUDE_VERSION ?? "2.1.335 (Claude Code)"}\n`);
+    process.exit(0);
+}
+if (process.argv.includes("--help")) {
+    if (process.env.FAKE_CLAUDE_HELP_LOG) appendFileSync(process.env.FAKE_CLAUDE_HELP_LOG, `${JSON.stringify({ args: process.argv.slice(2), pid: process.pid })}\n`);
+    const help = process.env.FAKE_CLAUDE_HELP;
+    if (help === "hang") {
+        setInterval(() => {}, 60_000);
+        await new Promise(() => {});
+    }
+    if (help === "fail") process.exit(3);
+    if (help === "empty") process.exit(0);
+    process.stdout.write(readFileSync(help || join(dirname(fileURLToPath(import.meta.url)), "claude-help-2.1.335.txt"), "utf8"));
+    process.exit(0);
+}
 
 const log = process.env.FAKE_CLAUDE_LOG;
 const prompt = readFileSync(0, "utf8");
