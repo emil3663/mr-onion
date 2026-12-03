@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03).** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -1294,8 +1294,12 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 ### TFP-313 — The gap writer proves its safety flags exist before it runs
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `generate`, `security`
-- **Status:** Not started. Opened 2026-12-03 from D67 (owner-accepted
-  2026-12-03, on D61's recommendation).
+- **Status:** **Verified** (planning session, 2026-12-03); PR #100, merged 2026-12-03
+  (`f816cf9`, `d82c926`). Built 2026-12-03. Opened 2026-12-03 from D67
+  (owner-accepted 2026-12-03, on D61's recommendation).
+  `src/lib/gap-writer/claude-cli.ts` (new), `flag-check.ts` (new),
+  `writers.ts`, `write.ts`; `src/lib/report/site-suite-text.ts`;
+  `src/test-support/fake-claude.mjs`, `claude-help-2.1.335.txt` (new).
 - **Why:** the gap writer's `claude` updates itself (2.1.311 on 2026-12-01,
   2.1.334 the next day, 2.1.335 on 2026-12-03), and TFP-202's flags were
   checked once, by hand. A CLI that drops or renames one would run the gap
@@ -1335,8 +1339,10 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   Two layouts in today's help (2.1.335, checked by the planning session) that
   the matching must get right:
   - **A flag named inside another flag's description:** `--strict-mcp-config`
-    appears in `--safe-mode`'s wrapped text as well as on its own line. A
-    mention in a description must not count as the flag.
+    appears in `--restricted`'s wrapped text (at the start of a line, column
+    40) as well as on its own line. A mention in a description must not count
+    as the flag. (Corrected 2026-12-03: this said `--safe-mode`'s text; the
+    plan review found the mention is in `--restricted`'s.)
   - **An alias pair:** `--disallowedTools, --disallowed-tools <tools...>`.
     The flag counts when it is either name in the pair.
 - **Consequences (owner-confirmed, 2026-12-03):**
@@ -1364,6 +1370,95 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     - then stop for verification.
 - **Dependencies:** TFP-312 (verified). Before TFP-231, which runs the gap
   writer.
+- **As built (2026-12-03, Claude Code):**
+  - **The plan review** (section 4, item 4; a fresh-context reviewer, before
+    code) found two blockers in the first plan. The help parser would have
+    counted `--strict-mcp-config` from `--restricted`'s description, because
+    17 description lines in 2.1.335's help start with `--`. And the timeout
+    would have killed only `cmd.exe`, leaving `claude.exe` running and
+    holding the pipe. Both shaped the build, with 13 smaller points.
+  - **The check** (`flag-check.ts`) counts a flag only on a line of the help's
+    Options section that starts with exactly two spaces (perhaps a short
+    alias, then the flag and its aliases), each name whole. `--help` runs
+    from the calls' own empty folder, spawned through the one path the calls
+    use (`claude-cli.ts`). It gets 30 s, then the whole process tree is
+    killed (`taskkill /T` on Windows, the process group elsewhere). A failure
+    reads, for example, "Gap tests: none written, as the Claude Code CLI
+    (2.1.335) lacks --safe-mode, one of the flags that keep the gap writer's
+    calls from using tools, skills, plugins or hooks, so gap tests and
+    candidates were skipped."
+  - **Where it sits:** `writeGapTests`, once, before the loop, and only when a
+    gap will be asked for. A writer error inside the loop would be recorded
+    as a tried gap. Each generation makes a new writer and checks again.
+    Every call also waits for the check (a `ClaudeCliRefused` stops the loop
+    with the note), so a caller that skips the preflight can't reach a
+    failed CLI either.
+  - **Red first:** every attack, and every test the reviews added, was seen
+    failing and is quoted in the two commit bodies. That includes attack 6
+    end to end ("generation 1 checked the CLI - actual: 0") and, on Linux in
+    WSL, the process-group kill ("the wrapper's child was ended with it").
+    That red run left the stand-in orphaned for 306 s, holding the test
+    runner open, which is the failure the fix prevents. The four tests that
+    held under a substring search were each seen failing against a
+    deliberately broken parser.
+  - **Reviews** (both before the full suites): `/ponytail-review` "Looks good.
+    Ship." A fresh-context `/code-review high` found 8 nits. Six were fixed in
+    `d82c926`. Two were left:
+    - the TFP-197 benchmark's `claude-logger.mjs` would log `--help` as a
+      call (for TFP-231's harness);
+    - `f816cf9`'s subject is about 80 characters. **Owner ruling
+      (2026-12-03): left as it is.**
+  - **Proof run** (on `d82c926`): one real generation through
+    `POST /api/generate` on the clean local Toolshop, with Claude Code
+    2.1.335 as the writer and Ponytail 5.3.3 installed (mode `off`, no mode
+    flags). It ran with its own data folder and `MRONION_GAP_LIMIT=1`; a
+    recorder in `MRONION_CLAUDE_COMMAND` passed every call through unchanged
+    and logged it.
+    - One `--help` (exit 0), then two model calls carrying all five flags:
+      the gap test for "Testing Guide [button] on /contact", saved after one
+      attempt, and its candidate, added to the pool. 1 of 39 gaps asked,
+      $0.078, 48 s.
+    - Both answers were the body in one code block, with 0 mentions of
+      Ponytail in the calls' full output.
+    - With mode `off` Ponytail's hooks print nothing anyway, so that alone
+      doesn't separate `--safe-mode` working from Ponytail being quiet.
+  - **The plugin probe** (the gap writer's five flags plus
+    `--output-format stream-json --verbose --include-hook-events`, from an
+    empty folder):
+    - With `--safe-mode`, no hook ran. Without it, `SessionStart:startup` and
+      `UserPromptSubmit` ran: Ponytail's two hook events. So `--safe-mode`
+      keeps a plugin's hooks out.
+    - The `init` event lists `ponytail` among its plugins with `--safe-mode`
+      as well, although the help says `--safe-mode` starts with installed
+      plugins disabled. No other `init` field names it. **Owner ruling
+      (2026-12-03): accepted.** Its hooks don't run under `--safe-mode` (the
+      probe), and its skills, commands, tools and MCP servers are blocked by
+      the other four flags (`--tools ""`, `--disallowedTools "*"`,
+      `--strict-mcp-config`, `--disable-slash-commands`).
+  - **Checks** (on `d82c926`, a temporary `LOCALAPPDATA`, Docker answering):
+    - The full regression run: 141 of 141 passed, 0 skipped (12.4 min).
+    - `check:template-unchanged 5552b7b`: 172 inputs, 172 identical,
+      0 different.
+    - tsc and eslint on the changed files: clean. The flag-check tests on
+      Linux (WSL): 14 of 14.
+    - The full unit suite: 1070 tests, 1065 passed, 1 failed, 1 cancelled,
+      3 skipped, each with its reason (the POSIX-only test, the with-bugs
+      Toolshop test, and the symbolic link this machine can't make). 42 min
+      29 s. The failed test is `cap-arrivals.test.ts:218` (TFP-265: "fetch
+      failed" on a test meant to pass while its images wait). The cancelled
+      one is `active-guard.test.ts:74` (TFP-220: timed out after 300 s).
+      Neither touches the gap writer.
+    - The two files alone, straight after on the same commit:
+      `active-guard.test.ts` 2 of 2 (60 s), `cap-arrivals.test.ts` 3 of 3
+      (48 s). One failure each, under the full suite's load. **Owner ruling
+      (2026-12-03): they are D51 (`cap-arrivals`) and D50 (`active-guard`),**
+      in the load-sensitive ticket with D23 and D64, which is to be placed
+      before Gate B (register).
+  - Before the full suites, the targeted test runs and the proof run used
+    their own data folders (`MRONION_DATA_DIR`) but not a temporary
+    `LOCALAPPDATA`. The real data folder (`%LOCALAPPDATA%\MrOnion`) shows no
+    file changed after 12:00 that day. **Owner ruling (2026-12-03): no
+    breach;** they used their own folders, not the real one.
 
 ### TFP-231 — Measure the sandbox (Gate B)
 

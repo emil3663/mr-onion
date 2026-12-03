@@ -1,0 +1,29 @@
+{
+  "started": "2026-12-03T11:08:32.406Z",
+  "finished": "2026-12-03T11:09:18.385Z",
+  "status": 200,
+  "gapTests": {
+    "writer": "claude-code",
+    "gaps": 39,
+    "asked": 1,
+    "saved": 1,
+    "rejected": 0,
+    "failed": 0,
+    "costUsd": 0.0778808,
+    "tests": [
+      {
+        "title": "gap test: Testing Guide [button] on /contact",
+        "covers": "/contact element page.getByText('Testing Guide', { exact: true }).first()",
+        "attempts": 1,
+        "costUsd": 0.0778808,
+        "outcome": "saved; candidate 56b26ecbe019 added"
+      }
+    ],
+    "candidates": {
+      "matched": 0,
+      "added": 1,
+      "notKept": 0
+    }
+  },
+  "report": "Site suite: first run for this site and suite type, so all 16 tests were generated and saved in <home>\\AppData\\Local\\Temp\\claude\\ed0f8d0b9f4de0e4\\<session-id>\\scratchpad\\proof\\out\\data\\site-suites\\http_localhost_4200\\standard-fast-ca80797556. Gap tests: Claude Code was asked for 1 gap, at a cost of $0.08: 1 saved to the site suite (gap test: Testing Guide [button] on /contact), 0 rejected for breaching the read-only gate, 0 not kept. 38 more wait for a later run. Candidates for the pool: 1 added, 0 not kept."
+}

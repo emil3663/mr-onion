@@ -1,0 +1,61 @@
+[
+  {
+    "at": "2026-12-03T11:08:38.501Z",
+    "kind": "--help",
+    "args": [
+      "--help"
+    ],
+    "exit": 0,
+    "helpSha256": "cdcbe5f3291e36264e6a47fccc7aeace14187203b7992446dcd4a1bbf8977bcc",
+    "sameAsTheTestFixture": true,
+    "ponytailMentions": 0
+  },
+  {
+    "at": "2026-12-03T11:08:45.574Z",
+    "kind": "model call",
+    "args": [
+      "-p",
+      "--output-format",
+      "json",
+      "--tools",
+      "",
+      "--disallowedTools",
+      "*",
+      "--strict-mcp-config",
+      "--disable-slash-commands",
+      "--safe-mode"
+    ],
+    "exit": 0,
+    "promptStart": "Write the body of one Playwright test (TypeScript) that checks one element on the site at http://localhost:4200.\n\nThe el",
+    "answer": "```ts\nawait page.goto(\"/contact\");\n\nconst element = page.getByText('Testing Guide', { exact: true }).first();\n\nawait expect(element).toBeVisible();\nawait expect(element).toHaveText('Testing Guide');\nawait expect(element).toBeEnabled();\n\nconst clickable = element.locator('xpath=ancestor-or-self::*[self::button or self::a or @role=\"button\" or @role=\"link\"][1]');\nawait expect(clickable).toHaveCount(1);\nawait expect(clickable).toBeVisible();\nawait expect(clickable).toBeEnabled();\n\nconst tagName = await clickable.evaluate((el) => el.tagName.toLowerCase());\nif (tagName === 'a') {\n  const href = await clickable.getAttribute('href');\n  expect(href).not.toBeNull();\n  expect((href ?? '').trim().length).toBeGreaterThan(0);\n} else if (tagName === 'button') {\n  const type = await clickable.getAttribute('type');\n  const inForm = await clickable.evaluate((el) => (el as HTMLButtonElement).form !== null);\n  if (inForm) {\n    expect(type).not.toBe('submit');\n  }\n}\n\nawait clickable.hover();\nawait expect(clickable).toBeVisible();\n\nawait clickable.focus();\nawait expect(clickable).toBeFocused();\n\nconst box = await clickable.boundingBox();\nexpect(box).not.toBeNull();\nexpect(box!.width).toBeGreaterThan(0);\nexpect(box!.height).toBeGreaterThan(0);\n```",
+    "isError": false,
+    "costUsd": 0.0298738,
+    "numTurns": 1,
+    "ponytailMentionsInFullOutput": 0
+  },
+  {
+    "at": "2026-12-03T11:09:05.788Z",
+    "kind": "model call",
+    "args": [
+      "-p",
+      "--output-format",
+      "json",
+      "--tools",
+      "",
+      "--disallowedTools",
+      "*",
+      "--strict-mcp-config",
+      "--disable-slash-commands",
+      "--safe-mode",
+      "--resume",
+      "<session-id>"
+    ],
+    "exit": 0,
+    "promptStart": "Generalise the test you just wrote to the component's pattern, so it can run on another site that has the same component",
+    "answer": "```ts\nawait page.goto(__PAGE__);\n\nconst element = __LOCATOR__;\n\nawait expect(element).toBeVisible();\nconst text = (await element.innerText()).trim();\nexpect(text.length).toBeGreaterThan(0);\nawait expect(element).toBeEnabled();\n\nconst clickable = element.locator('xpath=ancestor-or-self::*[self::button or self::a or @role=\"button\" or @role=\"link\"][1]');\nawait expect(clickable).toHaveCount(1);\nawait expect(clickable).toBeVisible();\nawait expect(clickable).toBeEnabled();\n\nconst tagName = await clickable.evaluate((el) => el.tagName.toLowerCase());\nif (tagName === 'a') {\n  const href = await clickable.getAttribute('href');\n  expect(href).not.toBeNull();\n  expect((href ?? '').trim().length).toBeGreaterThan(0);\n} else if (tagName === 'button') {\n  const type = await clickable.getAttribute('type');\n  const inForm = await clickable.evaluate((el) => (el as HTMLButtonElement).form !== null);\n  if (inForm) {\n    expect(type).not.toBe('submit');\n  }\n}\n\nawait clickable.hover();\nawait expect(clickable).toBeVisible();\n\nawait clickable.focus();\nawait expect(clickable).toBeFocused();\n\nconst box = await clickable.boundingBox();\nexpect(box).not.toBeNull();\nexpect(box!.width).toBeGreaterThan(0);\nexpect(box!.height).toBeGreaterThan(0);\n```",
+    "isError": false,
+    "costUsd": 0.048006999999999994,
+    "numTurns": 1,
+    "ponytailMentionsInFullOutput": 0
+  }
+]

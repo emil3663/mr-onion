@@ -1,0 +1,51 @@
+{
+  "flags": [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-hook-events",
+    "--tools",
+    "",
+    "--disallowedTools",
+    "*",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--safe-mode"
+  ],
+  "claudeCodeVersion": "2.1.335",
+  "initPlugins": [
+    {
+      "name": "ponytail",
+      "source": "ponytail@ponytail",
+      "version": "5.3.3"
+    },
+    {
+      "name": "cc-plugin-agents-md",
+      "source": "cc-plugin-agents-md@builtin"
+    },
+    {
+      "name": "cc-plugin-telemetry",
+      "source": "cc-plugin-telemetry@builtin"
+    },
+    {
+      "name": "cc-plugin-privacy",
+      "source": "cc-plugin-privacy@builtin"
+    },
+    {
+      "name": "cc-plugin-plugin-authoring",
+      "source": "cc-plugin-plugin-authoring@builtin"
+    },
+    {
+      "name": "cc-plugin-verbs",
+      "source": "cc-plugin-verbs@builtin"
+    }
+  ],
+  "initFieldsNamingPonytail": [
+    "plugins"
+  ],
+  "hooksRun": [],
+  "hookOutputs": [],
+  "answer": "OK.",
+  "costUsd": 0.0055062
+}
