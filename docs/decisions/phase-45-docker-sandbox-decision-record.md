@@ -229,10 +229,29 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 - **Over 60 s:** the design is revisited before it is kept, for example by
   keeping one container warm between runs. Recorded either way.
 
+**Amended 2026-12-03 (Emil; TFP-231's design check, refined the same day
+after its plan reviews):** the same 60 s rule applies per generation. A
+generation's gap checks, each in a sandbox of its own, may add at most 60 s,
+judged at 15 checks (the defaults' maximum: 5 gaps × 3 attempts); checks are
+counted, not gaps. The overhead is the sandbox side's wall time minus the
+host side's on the same specs, run in pairs; per generation, it is the
+per-check overhead × 15. The per-run and per-generation limits are judged
+separately; for a run that does both, their sum is recorded in `outcome.md`,
+ungated. Over 60 s, the design is revisited from the comparison in TFP-231's
+design check.
+
 7. Results are the same.
 - On the fixture, every model-written test gets the same result inside the
   sandbox as it got on the host, apart from tests that reach a host outside
   the allowed set. Those are now refused, and each is named.
+
+**Amended 2026-12-03 (Emil; TFP-231's plan review, ruling 2):** since TFP-230
+no model-written test can run on the host, so the comparison uses the
+stand-in writer's tests and the template's, run on both sides. One stand-in
+spec calls a host outside the allowed set, which is fixed before measuring:
+a small local server on a spare port that isn't one of Mr Onion's own. It is
+refused and named in the sandbox and passes on the host: the one expected
+difference.
 
 ## Acceptance Criteria
 
@@ -276,9 +295,14 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 - **Same results:** Decision 7's comparison on the fixture.
 - **Template:** `check:template-unchanged` reports every fixed input identical against
   the recorded baseline (`TEMPLATE_BASELINE`). The count is whatever the
-  check's input set holds at the time, 166 when this was written, not a
-  fixed number. Model-written tests
+  check's input set holds at the time, 172 as recorded on 2026-12-03, not a
+  fixed number; 0 inputs is a failure. Model-written tests
   aren't template output.
+
+**Amended 2026-12-03 (Emil; TFP-231's plan review, rulings 2 and 9):** the
+same-results comparison uses the stand-in writer's tests and the template's,
+as Decision 7 now says, with its one expected difference. The template check
+is a TFP-231 deliverable, its input count recorded.
 
 ## Regression Policy
 
@@ -1467,10 +1491,202 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
 - **Deliverables:**
   - the overhead on local Toolshop;
   - the same-results comparison on the fixture;
-  - an `outcome.md`;
-  - the 60 s rule applied.
+  - an `outcome.md`, with the image's first-run cost beside the per-run
+    figure (ungated; ruling 10);
+  - the 60 s rule applied, per run and per generation, judged separately;
+    for a run that does both, the sum recorded in `outcome.md`, ungated
+    (second review, ruling 4);
+  - `check:template-unchanged`, with its input count recorded; 0 inputs is a
+    failure (ruling 9).
 - **Dependencies:** TFP-230, TFP-312 and TFP-313 (verified first).
 - **Stop at Gate B.**
+- **Design check (planning session, 2026-12-03; the first under
+  `QUALITY_GATES.md` section 4's pre-build check).** Accepted by the owner
+  where marked; the review of the plan comes before any code.
+  - **The problem it solves:** Decisions 6 and 7 compare the sandbox with
+    "the same tests run on the host", but since TFP-230 no model-written test
+    can run on the host (one route, no switch; Acceptance Criterion 5).
+  - **Owner decision 1 (Emil, 2026-12-03): a measurement harness.** The host
+    side comes only from tests that are safe there: the stand-in writer's
+    tests and the template's. A harness outside the product (`benchmarks/`
+    or `scripts/`, imported by nothing in `src/`) runs the same spec file
+    once per pair on each side: on the host, as plain `npx playwright test`
+    with the product's run config (ruling 11), and in the sandbox (second
+    review, ruling 6). The sandbox side takes the product's own route for
+    each figure: per run through `runSandboxPass`; per check through
+    `runGapSpec` with a stand-in gap spec, with its own allowed set, output
+    folder and 3-minute timeout, as the product uses it. The build reads
+    `runInSandbox` for both callers and records any set-up that differs
+    between them (third review, ruling 1). The stand-in gap spec is built
+    with `gapSpec(baseUrl, …)`, so it gets the base-URL line and the
+    read-only guard, but its test's title and annotations carry no model
+    marker (fourth review, ruling 1). The sandbox's cost
+    doesn't depend on who wrote the test. Rejected: comparing
+    with a commit from before 0.5.0, when model tests ran on the host (a
+    real baseline, but on different code, so its numbers mix the sandbox's
+    cost with every other change since).
+  - **Owner decision 2 (Emil, 2026-12-03): the 60 s rule per generation as
+    well** (Decision 6, amended above). Rejected: a per-check limit (never
+    says whether a whole generation got too slow); recording without a gate
+    (decides after the numbers are seen).
+  - **Revised 2026-12-03 after the plan review** (below): the owner accepted
+    all twelve findings; each change is marked with its ruling. **Revised
+    again the same day after the second review:** seven rulings, marked
+    "second review, ruling N"; **and after the third:** four, marked "third
+    review, ruling N"; **and on 2026-12-04 after the fourth:** two, marked
+    "fourth review, ruling N".
+  - **Invariants:**
+    1. No model output runs on the host, the harness included. It runs only
+       its own committed stand-in specs, each matched by its exact hash, and
+       refuses everything else (ruling 1). Stand-in specs carry no model
+       markers (ruling 11).
+    2. Both sides run byte-identical spec text on the same machine state;
+       only the runner differs. The hash is taken on the exact bytes each
+       side receives (ruling 11). Both sides run with 1 worker, 0 retries
+       and the same timeouts (ruling 7), and the Toolshop's data is reset
+       before every run (ruling 6). Neither side has a request cap: the
+       local Toolshop is a local development host, uncapped in the product
+       too (third review, ruling 3). The harness runs the product's
+       `isLocalDevelopmentHost` on the base URL and stops if it isn't local
+       (fourth review, ruling 2).
+    3. The rules are fixed before any number exists: Decision 6 (per run and
+       per generation), Decision 7, the statistic and the load rule below,
+       and the allowed host set for attack 7.
+    4. Inputs are the local Toolshop and the recorded fixture only. The real
+       gap writer, if used, gets one smoke call (TFP-313 guards its CLI).
+  - **Attacks, each a red-first test or a stop in the harness:**
+    1. The harness leaking into the product, or running what it shouldn't:
+       - the executor still refuses a host unit holding a model-written test;
+       - a test fails if any `src/` file imports the harness;
+       - the harness is absent from the packed app and the release image
+         (ruling 1);
+       - pointed at a model-marked spec, the harness refuses it, seen failing
+         first (ruling 1).
+    2. Different specs or set-ups on the two sides: the harness compares the
+       hashes of the bytes each side receives and stops if they differ. It
+       records each side's config, environment variable names, request cap
+       (what `isLocalDevelopmentHost` returned; third review, ruling 3;
+       fourth review, ruling 2), and Playwright and browser versions. For
+       Decision 7 it stops if the Playwright versions differ (ruling 7).
+       Before recording a per-check time, it checks the sandbox received a
+       non-empty allowed set, and a red-first test shows it refusing when
+       the set is empty (fourth review, ruling 1).
+    3. A cold start counted as overhead: the harness checks the image is
+       present before timing. The image's first-run cost (its pull or build,
+       whichever a new install does) is measured once on its own and recorded
+       in `outcome.md`, ungated (ruling 10).
+    4. A busy machine: the measurement runs overnight on a quiet machine (the
+       standing rule). A pair starts only when the CPU has averaged under 15%
+       for the 10 s before (ruling 5), sampled from Node (`os.cpus()`
+       idle-time deltas) so it works the same on Windows. A pair during
+       which the CPU averaged over 15% is repeated. After 30 minutes without
+       a quiet window, or 3 repeats in a row, the harness stops and records
+       the load: no result, and the measurement is rescheduled (second
+       review, ruling 3). The load is recorded with each pair.
+    5. Noise passed off as a result: the statistic is the median of 5 paired
+       differences (sandbox minus host, same specs), with the minimum and
+       maximum recorded. If the figure being judged (the per-run median, or
+       the per-check median × 15) falls within 54-66 s, 5 more pairs run
+       and the rule is judged on all 10 (ruling 5; third review, ruling 2).
+       The extra pairs serve Decision 6's timing only (second review,
+       ruling 2).
+    6. A same-results difference explained away (Decision 7): Decision 7 is
+       scored on the first 5 pairs only, and a test's result is its majority
+       over those runs on each side. A test inconsistent on the host side is
+       reported as flaky, not as a difference. A test inconsistent on the
+       sandbox side, or tied, counts as a difference. Every difference other
+       than the expected one (attack 7) is a failure (ruling 5; second
+       review, ruling 2).
+    7. The refused host never exercised: one stand-in spec calls a host
+       outside the allowed set, which is fixed before measuring: a small
+       local server on a spare port, not an internet site, and not one of
+       Mr Onion's own ports, so the recorded reason is "outside the allowed
+       set". It must be refused and named in the sandbox and pass on the
+       host: the one expected difference (ruling 2; second review, ruling
+       5).
+    8. Order and state skewing the pairs: the Toolshop's data is reset before
+       every run, and the side that goes first alternates between pairs
+       (ruling 6).
+  - **What is measured:**
+    - **The split:** each sandbox's cost, split into container start, network
+      and proxy set-up, the tests' own time, and removal. The split lets the
+      alternatives below be costed without building them.
+    - **The overhead:** the sandbox side's wall time minus the host side's,
+      on the same specs, run in pairs (ruling 4).
+    - **Per run:** the overhead of one run's model-written pass, through
+      `runSandboxPass`.
+    - **Per check:** the overhead of one gap check, through `runGapSpec`
+      (third review, ruling 1).
+    - **Per generation:** the per-check overhead × 15, the defaults' maximum
+      (5 gaps × 3 attempts); checks are counted, not gaps (ruling 3).
+  - **Consequences:**
+    - Over 60 s (per run or per generation, judged separately) fails Gate B
+      until the design is revisited. For a run that does both, the sum is
+      recorded, ungated (second review, ruling 4).
+    - Nothing touches the real data folder: the harness uses a temporary
+      `LOCALAPPDATA`. Before that, `PLAYWRIGHT_BROWSERS_PATH` is set to the
+      real browsers; without it, the host side finds no browsers (TFP-290;
+      ruling 8; wording, second review, ruling 7). Stand-in tests cost
+      nothing to run.
+  - **If the rule fails, the alternatives (costed from the split, not
+    built):**
+
+    | Design | Speed | What it costs |
+    | --- | --- | --- |
+    | One container per gap check (today) | A start per check | The strongest isolation: each untrusted body in a fresh container |
+    | One warm container per generation, fed checks one by one | One start per generation | Untrusted bodies share a container: one could leave files or cookies to fake the next one's pass; it needs wiping between checks, and a long-lived process with a way to submit specs is new attack surface |
+    | Checks for different gaps in parallel | About one start's time | Isolation kept; costs memory and CPU, and the checks share the site's request cap |
+    | All checks batched at the end | One start | Breaks the write-check-revise loop (each check's result feeds the next model call), so the gap tests' quality changes |
+
+    Batching isn't possible without changing the gap writer's loop, and the
+    faster designs trade away the isolation this phase exists for, so they
+    are worth building only if the measurement shows the cost is real.
+  - **Review of the plan (2026-12-03, before any code; ruling 12):** two
+    reviews of the check as first written:
+    - `/ponytail-review uncommitted`, from the docs worktree: 2 must-fix, 2
+      should-fix, 1 nice-to-have;
+    - a fresh-context `/code-review high`, given only this section, Decisions
+      6 and 7, and Acceptance Criteria 1, 5 and 6: 9 important, 1 nit.
+
+    Three findings were raised by both. That gives twelve in all, and the
+    owner accepted every one. The fixes:
+    - the harness's allowlist (ruling 1);
+    - Decision 7's and Acceptance Criterion 6's amendments, and the
+      refused-host spec (2);
+    - checks, not gaps, judged at 15 (3);
+    - the overhead's definition (4);
+    - the statistic and the load rule (5);
+    - the reset and the alternating order (6);
+    - matched set-ups (7);
+    - the browsers' path (8);
+    - the template check as a deliverable (9);
+    - the image's first-run cost (10);
+    - the host runner named (11);
+    - this line (12).
+
+  - **The second review (2026-12-03):** `/ponytail-review uncommitted` on
+    the revised check: 2 must-fix, 3 should-fix, 2 nice-to-have, all
+    accepted. The fixes: one per-generation rule in Decision 6 (1); Decision
+    7 scored on the first 5 pairs, with sandbox-side inconsistency and ties
+    as differences (2); the load rule's repeat, wait limit and Node sampling
+    (3); the per-run and per-generation limits judged separately, the sum
+    recorded (4, owner ruling); a local server for the refused-host spec
+    (5); two wording fixes (6, 7).
+  - **The third review (2026-12-03):** `/ponytail-review uncommitted` on the
+    twice-revised check: 1 must-fix, 3 should-fix, 1 nice-to-have, all
+    accepted. The fixes: each figure measured on the product's own route,
+    per run through `runSandboxPass` and per check through `runGapSpec`, with
+    any set-up difference in `runInSandbox` recorded (1); the 54-66 s band
+    applied to the figure being judged (2); no request cap on either side
+    (3); this entry's indentation and this line (4).
+  - **The fourth review (2026-12-03):** `/ponytail-review uncommitted` on the
+    changes since the third review only: 1 must-fix, 1 should-fix, 1
+    nice-to-have, all accepted on 2026-12-04. The fixes: the stand-in gap
+    spec built with `gapSpec` but without model markers, and a non-empty
+    allowed set checked before a time is recorded (1); the request cap taken
+    from `isLocalDevelopmentHost`, stopping if the base URL isn't local (2);
+    two lines re-wrapped (3). The 30 s timeout matching on both sides is
+    required by ruling 7, and the build shows it. No fifth review (owner).
 
 ## Recommended Execution Order
 
