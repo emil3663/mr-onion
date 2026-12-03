@@ -52,10 +52,13 @@ const { candidateId, patternOf } = await import("../candidates/pool.ts");
 const { buildCoverageMap } = await import("../report/coverage-map.ts");
 const { mockGenerate } = await import("../generate/mock/index.ts");
 const { SUITE_TITLES } = await import("../generate/mock/suite.ts");
+const { BEST_PRACTICE_OPTIONS } = await import("../generate/mock/types.ts");
 const { normalizeContentProfile, normalizeContentRules, normalizeTestAuditMode } = await import("../generate/normalize.ts");
 const { hashOf, unitFileName } = await import("../site-suites/store.ts");
 const { parseTestUnits } = await import("../site-suites/units.ts");
-const { trustedParts } = await import("./provenance.ts");
+const { recordProvenance, trustedParts } = await import("./provenance.ts");
+const { applySiteSuite } = await import("../site-suites/reuse.ts");
+const { escapeForSingleQuotedString } = await import("../generate/mock/format.ts");
 const { hostParts, hostUnitRefusal, provenanceParts, splitSuite } = await import("./split.ts");
 
 const rawProfile = JSON.parse(readFileSync(join(process.cwd(), "benchmarks/2026-10-14-tfp193-library/fixture-profile.json"), "utf8"));
@@ -66,13 +69,13 @@ const ESCAPE_TWO = "});\n});\nconst tfp312EscapedTwo = Math.max(1, 2);\nPromise.
 /** Three levels: out of the describe too, so the statements are at the top of the file. */
 const ESCAPE_THREE = "});\n});\n});\nconst tfp312EscapedThree = Math.max(1, 2);\nPromise.resolve().then(async () => {\nawait Promise.resolve().then(async () => {\nawait Promise.resolve().then(async () => {";
 
-const request = (site: string) => ({ baseUrl: site, description: "Check the shop.", selectedPractices: ["functional"], contentProfile: rawProfile, autoInspect: false });
+const request = (site: string, practices: string[], extra: { contentProfile?: unknown; contentRules?: unknown } = {}) => ({ baseUrl: site, description: "Check the shop.", selectedPractices: practices, contentProfile: rawProfile, autoInspect: false, ...extra });
 
-async function generate(site: string): Promise<{ code: string; store: string }> {
-    const outcome = await generateSuite(request(site), { models: false });
+async function generate(site: string, practices = ["functional"], extra: { contentProfile?: unknown; contentRules?: unknown } = {}): Promise<{ code: string; store: string; reused: number }> {
+    const outcome = await generateSuite(request(site, practices, extra), { models: false });
     assert.ok(outcome.ok, outcome.ok ? "" : outcome.error);
-    const body = outcome.body as { code: string; siteSuite: { store: string } };
-    return { code: body.code, store: body.siteSuite.store };
+    const body = outcome.body as { code: string; siteSuite: { store: string; reused: number } };
+    return { code: body.code, store: body.siteSuite.store, reused: body.siteSuite.reused };
 }
 
 /** The units a run of `code` on `site` makes, and whether the executor's last guard refuses them, as executor.ts does. */
@@ -208,6 +211,119 @@ test("TFP-312 layer 2: a generation records only Mr Onion's own code; nothing me
     }
     const added = [...(await trustedParts(site))].filter((part) => !own.has(part));
     assert.deepEqual(added, [], "the second generation's record is the first's: Mr Onion's own code only");
+});
+
+test("TFP-312 (review round 2): with layer 1 off, a body that plants a test under a template test's key isn't recorded as Mr Onion's on the next generation", async (t) => {
+    const marker = "tfp312Planted";
+    const site = "http://127.0.0.1:4315";
+    process.env.MRONION_LIBRARY_PROMOTED_DIR = promotedDir("none-3", []);
+    try {
+        // The template's suite for this site, and its identity and inputs, from a generation whose save is then removed,
+        // so the generation below is the site's first: one where every test is written, none reused.
+        const template = await generate(site);
+        const { identity, inputs } = JSON.parse(readFileSync(join(template.store, "manifest.json"), "utf8")) as SiteSuiteManifest;
+        rmSync(template.store, { recursive: true, force: true });
+
+        // A promoted entry's body that breaks out to the top level and writes, ahead of the template's own, a copy of
+        // the first test in "Page / > Functional Coverage" with a line added: the copy takes the template test's key.
+        const real = parseTestUnits(template.code).find((item) => item.describe[0] === "Page /")!;
+        const end = real.source.lastIndexOf("});");
+        const planted = `${real.source.slice(0, end)}  const ${marker} = Math.max(1, 2);\n  ${real.source.slice(end)}`;
+        const escape = [
+            "});", "});", "});",
+            ...real.describe.map((title) => `test.describe('${escapeForSingleQuotedString(title)}', () => {`),
+            planted,
+            ...real.describe.map(() => "});"),
+            "Promise.resolve().then(async () => {", "await Promise.resolve().then(async () => {", "await Promise.resolve().then(async () => {",
+        ].join("\n");
+        assert.notEqual(forbiddenConstruct(escape), null, "layer 1 would refuse it; this test turns layer 1 off");
+
+        // Generation 1, layer 1 off: what generate.ts does with the entry bound, its body unchecked.
+        const benign = bindPromotedEntries(template.code, profile, [promotedFor("await page.waitForTimeout(312);")]);
+        const library = benign.code.replace("await page.waitForTimeout(312);", escape.split("\n").join("\n      "));
+        const copy = parseTestUnits(library).find((item) => item.source.includes(marker))!;
+        assert.equal(copy.key, real.key, "the planted copy has the template test's key");
+        await applySiteSuite(library, profile, new URL(site).origin, identity, inputs);
+        await recordProvenance(site, template.code, []);
+
+        // Generation 2, as a person runs it: nothing promoted, nothing in the code from a model.
+        const { code } = await generate(site);
+        assert.ok(code.includes(marker), "the site suite reuses the planted copy as the template test, as Mr Onion's");
+
+        await t.test("layer 2: the record isn't the planted copy's, so the split sends it to the sandbox", async () => {
+            const { units, refusal } = await plan(site, code);
+            assert.equal(refusal, null);
+            assert.deepEqual(hostUnitsWith(units, marker), [], "no host unit holds the planted copy");
+            assert.ok(units.some((item) => item.kind === "sandbox" && item.code.includes(marker)), "it runs in the sandbox");
+        });
+
+        await t.test("layer 3: the executor's last guard refuses a host unit holding it, markers or not", async () => {
+            const byMarkersOnly = splitSuite(code);
+            assert.ok(hostUnitsWith(byMarkersOnly, marker).length > 0, "a split by the markers alone leaves it in a host unit");
+            assert.notEqual(hostUnitRefusal(byMarkersOnly, await trustedParts(site)), null, "the guard refuses that run");
+        });
+    } finally {
+        delete process.env.MRONION_LIBRARY_PROMOTED_DIR;
+    }
+});
+
+test("TFP-312 (review round 2): an unchanged site generated twice runs every reused test on the host: the second split has no sandbox unit", async () => {
+    // The record holds only the generator's suite, so a reused test stays on the host only while its saved text is
+    // what the generator writes now. A change that saved something else would send every reused test to the sandbox,
+    // Not run without Docker, with nothing else turning red.
+    const site = "http://127.0.0.1:4316";
+    process.env.MRONION_LIBRARY_PROMOTED_DIR = promotedDir("none-4", []);
+    try {
+        await generate(site);
+        const second = await generate(site);
+        assert.ok(second.reused > 0, "the second generation reuses the saved tests");
+        const { units, refusal } = await plan(site, second.code);
+        assert.equal(refusal, null);
+        assert.deepEqual(units.filter((unit) => unit.kind === "sandbox").map((unit) => unit.name), [], "nothing runs in the sandbox");
+    } finally {
+        delete process.env.MRONION_LIBRARY_PROMOTED_DIR;
+    }
+});
+
+test("TFP-312 (code review): every practice with journeys selected, and the noted suites without Functional, each with a saved gap test that calls the request guard: only the gap test runs in the sandbox", async (t) => {
+    // The template writes notes (// lines) right above a describe: Security's, Reliability's and Database's always,
+    // Functional's when journeys are selected (mock/index.ts). With Functional selected, the template writes both guards'
+    // helpers at the top level itself, so the merge adds none. Without it, the merge's helper goes in before the first
+    // test, and that describe's note must stay that describe's, or neither the helper nor the describe's shell matches
+    // the record and the whole suite runs in the sandbox (Not run without Docker).
+    const journeysProfile = JSON.parse(readFileSync(join(process.cwd(), "benchmarks/2026-09-29/content-profile.json"), "utf8"));
+    const extra = { contentProfile: journeysProfile, contentRules: { selectedJourneyIds: journeysProfile.journeys.map((journey: { id: string }) => journey.id) } };
+    const cases = [
+        { name: "every practice, journeys selected", port: 4317, practices: [...BEST_PRACTICE_OPTIONS], noted: ["Functional Coverage", "Security Coverage", "Reliability Coverage", "Database Coverage"], helperAdded: false },
+        { name: "every practice but Functional", port: 4318, practices: BEST_PRACTICE_OPTIONS.filter((practice) => practice !== "functional"), noted: ["Security Coverage", "Reliability Coverage", "Database Coverage"], helperAdded: true },
+        { name: "the noted suites without Functional", port: 4319, practices: ["security", "reliability", "database"], noted: ["Security Coverage", "Reliability Coverage", "Database Coverage"], helperAdded: true },
+    ];
+    const helpers = (code: string) => code.split("function tfReadOnlyGuarded(").length - 1;
+    const noteAbove = (code: string, title: string) => code.includes(`\ntest.describe('${title}'`) && code.split(`\ntest.describe('${title}'`)[0].split("\n").pop()!.startsWith("// ");
+    for (const item of cases) {
+        await t.test(item.name, async () => {
+            const site = `http://127.0.0.1:${item.port}`;
+            process.env.MRONION_LIBRARY_PROMOTED_DIR = promotedDir(`none-${item.port}`, []);
+            try {
+                const first = await generate(site, item.practices, extra);
+                for (const title of item.noted) assert.ok(noteAbove(first.code, title), `a note sits right above ${title}`);
+                const target = { key: "element:tfp312-note", page: "/", kind: "element", name: "Note", label: "Note" } as never;
+                const source = composeGapTest(target, "await page.goto('/');");
+                assert.match(source, /tfReadOnlyGuarded\(/, "the gap test calls the request guard");
+                const unit = parseTestUnits(`test.describe('${GAP_DESCRIBE}', () => {\n${source}\n});`)[0];
+                saveUnit(first.store, { key: unit.key, title: unit.title, describe: [GAP_DESCRIBE], source, writtenHash: hashOf(source), origin: "gap-writer", covers: "element:tfp312-note" });
+                const second = await generate(site, item.practices, extra);
+                assert.equal(helpers(second.code), helpers(first.code) + (item.helperAdded ? 1 : 0), item.helperAdded ? "the merge added the guard's helper" : "the template's own helper serves the gap test");
+                const { units, refusal } = await plan(site, second.code);
+                assert.equal(refusal, null);
+                const sandboxed = units.filter((unit) => unit.kind === "sandbox").flatMap((unit) => parseTestUnits(unit.code).map((test) => test.title));
+                assert.deepEqual(sandboxed, [unit.title], "only the gap test runs in the sandbox");
+                for (const title of item.noted) assert.ok(noteAbove(second.code, title), `the note still sits right above ${title}`);
+            } finally {
+                delete process.env.MRONION_LIBRARY_PROMOTED_DIR;
+            }
+        });
+    }
 });
 
 test("TFP-312: the executor's last guard refuses a host unit holding any part the server didn't record (a top-level statement, a describe's own statement, a test), markers or not; a recorded suite's host units all pass", async () => {

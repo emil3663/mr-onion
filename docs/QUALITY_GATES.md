@@ -247,6 +247,20 @@ no automated browser shows. Three rules catch those earlier:
   approve on their own (PR Steward, Claude Approvals, `/ship`'s watch) are
   not used here: a fix still needs its failing test first (§1), and only
   the owner passes a gate.
+- **Two reviews, then the full suites, for a phase's last gate and every
+  security ticket** (owner decision D60, 2026-12-02, after
+  `/ponytail-review` found TFP-312 and then a defect in TFP-312's own fix,
+  each missed by fresh-context reviews). The implementing session runs both
+  reviews on the diff before stopping for verification:
+  `/ponytail:ponytail-review` (Ponytail's mode off) and the fresh-context
+  `/code-review`. The order:
+  1. both reviews;
+  2. each High and Medium finding fixed, red first (§1);
+  3. `/ponytail-review` again if a fix changed code;
+  4. then, once, on the final code: the full unit suite, the full
+     regression run and `check:template-unchanged`.
+
+  If code changes after the reviews, the reviews run again on that change.
 - **Commits** follow Conventional Commits and give the reason for the
   change, the alternatives that were rejected, and what the change does not
   do.

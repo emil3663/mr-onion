@@ -122,13 +122,14 @@ export async function recheckStaleTests(options: {
     const profile: ContentProfile | null = savedProfile
         ? { ...savedProfile, pages: savedProfile.pages.map((page) => freshByPath.get(page.path) ?? page) }
         : fresh;
-    const applied = await applySiteSuite(templateSuite(inputs, profile), profile, manifest.origin, manifest.identity, inputs);
+    const template = templateSuite(inputs, profile);
+    const applied = await applySiteSuite(template, profile, manifest.origin, manifest.identity, inputs);
     const newUnits = parseTestUnits(applied.code);
     // TFP-230 (owner decision 1): what the server wrote again is recorded, as a generation's is, its kept hand edits
     // left out, so the re-check runs on the host only the server's own code (stale-recheck.ts splits by this record).
-    // TFP-312: Mr Onion's own code (ownCode), not the suite with the site suite's saved gap tests merged in.
+    // TFP-312: the template's suite as written here, nothing of the site suite's merged in.
     const editedKeys = new Set(applied.editedKeys);
-    await recordProvenance(inputs.baseUrl, applied.ownCode, newUnits.filter((unit) => editedKeys.has(unit.key)).map((unit) => unit.source));
+    await recordProvenance(inputs.baseUrl, template, newUnits.filter((unit) => editedKeys.has(unit.key)).map((unit) => unit.source));
     const fingerprint = fingerprintOf(profile);
     const staleTypes = new Set(stale.keys());
     // Re-run what this run ran of the stale types (a run of selected tests stays one), and their new tests.

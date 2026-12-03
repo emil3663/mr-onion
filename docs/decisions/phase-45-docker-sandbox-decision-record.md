@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02 and awaiting verification.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2).** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -1010,9 +1010,11 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   `src/lib/pipeline/generate.ts`, `src/lib/site-suites/stale.ts`,
   `src/lib/run/stale-recheck.ts`, `src/lib/run/executor.ts`; RUN-116.
 - **How it was found:** by `/ponytail-review` after TFP-230 was verified
-  (D60's trial), and confirmed by the planning session (2026-12-02). TFP-230's
-  three fresh-context reviews, the three verification rounds it had, all
-  missed it.
+  (D60's trial), and confirmed by the planning session (2026-12-02). Both
+  the planning session's verification of TFP-230 (2026-12-01) and TFP-230's
+  three fresh-context reviews missed it. `/ponytail-review` also found
+  TFP-312's own reuse defect (review round 2, below), which this ticket's
+  first fresh-context review had missed.
 - **The defect (High):** a promoted entry's body can close its own test
   (`});` twice), run statements, then open two blocks again for Mr Onion's
   closing lines to close. Its middle lands in the template's Functional
@@ -1027,18 +1029,24 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   the test Mr Onion wraps it in, so that the markers and the record can tell
   model-written code from Mr Onion's by its test. Acceptance Criterion 1 (no
   model-written test runs on the host) rests on it.
-- **Scope:** three layers, each enough for these reproductions on its own
-  route.
+- **Scope:** three layers. Layers 1 and 2 each stop both attacks on their
+  own (layer 2 only since the reuse fix in review round 2). Layer 3 is
+  narrower: it catches a split that disagrees with the record, not a
+  poisoned record.
   1. The code check refuses a body that doesn't parse as exactly one
-     function body with no parse errors.
+     function body with no parse errors. That stops the attack where a body
+     comes in. A body already saved in the site suite isn't checked again;
+     layer 2 covers it.
   2. Provenance records Mr Onion's own code, before any model text is merged
      in: promoted entries, the site suite's saved gap tests (and kept edits),
-     the gap writer's tests and candidates. `applySiteSuite` returns it
-     (`ownCode`): the template with the saved tests Mr Onion wrote and reuses
-     unedited, nothing appended. The comment in `provenance.ts` says what is
-     really recorded.
+     the gap writer's tests and candidates. Since round 2 it is the
+     generator's suite as written this generation, with nothing of the site
+     suite's, not even a reused unedited test. The comment in
+     `provenance.ts` says what is really recorded.
   3. The executor's last guard checks each host unit against the provenance
      record, not the markers alone. The stale re-check uses the same guard.
+     A record that holds model code passes it, as round 2's red run
+     showed.
 - **Acceptance criteria:**
   - Red first with both reproductions: a promoted entry two levels out, and a
     gap test three levels out.
@@ -1055,11 +1063,13 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     file's last character, with no parse errors. Otherwise the body is
     refused, naming "code outside its own function body" or "code that
     doesn't parse as a function body".
-  - **Layer 2.** `generate.ts` records `ownCode`, taken before promoted
-    entries are bound, so nothing a model wrote is in the record. The fixed
-    helpers a merge can add at the top level (the page visits' and both
-    guards') are recorded as Mr Onion's text. `stale.ts` records `ownCode`
-    too.
+  - **Layer 2.** `generate.ts` records the generator's suite (`code`),
+    taken before promoted entries are bound, so nothing a model wrote is in
+    the record. The fixed helpers a merge can add at the top level (the page
+    visits' and both guards') are recorded as Mr Onion's text. `stale.ts`
+    records the template suite it writes again. (Round 1 had
+    `applySiteSuite` return an `ownCode` with reused saved tests swapped in;
+    round 2 removed it.)
   - **Layer 3.** `hostUnitRefusal` (in `split.ts`) refuses a host unit holding
     any part the record lacks.
   - **A part's hash now reads its comments and tokens.** Each token is
@@ -1078,27 +1088,31 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
     - Records written before this change no longer match, so a suite
       generated before it runs in the sandbox until it is generated again.
       None was ever in a release.
-- **The independent review (2026-12-03).** `/ponytail-review` couldn't run:
-  `/plugin` isn't available in the implementing session, so Ponytail isn't
-  installed. A fresh-context review, given only the diff and these criteria,
-  found nothing High.
+- **The independent review (2026-12-03).** The implementing session
+  reported that `/ponytail-review` couldn't run because `/plugin` wasn't
+  available, and took that to mean Ponytail wasn't installed. That was
+  wrong: in the VS Code panel the command is `/plugins`, and Ponytail was
+  installed and enabled. A fresh-context review, given only the diff and
+  these criteria, found nothing High.
   - **Medium, fixed:** the hash still ignored comments at a line's end,
     inside a line and above a statement. So a saved template test whose
     only edit was a comment ran on the host, which goes against owner
     decision 1. Nothing escaped, since a comment doesn't run. Red first:
     6 of 7 comment positions stayed on the host; only a comment on its own
     line inside a test was caught.
-  - **Low, open:** removing the guard call from the executor or the stale
-    re-check, or `ownCode` from `stale.ts`, turns no test red. The guard
-    can't be reached through a working split, so testing that wiring needs
-    a faked split. The layer-3 tests show the guard works, not that those
-    callers use it.
-  - **Nit, not changed:** `parseDiagnostics` is TypeScript's internal API.
-    The check fails closed without it, and the allowed-bodies test would
-    go red.
+  - **Low, open (D68 (a)):** removing the guard call from the executor or
+    the stale re-check, or the template suite as what `stale.ts` records
+    (round 1's `ownCode`), turns no test red.
+    The guard can't be reached through a working split, so testing that
+    wiring needs a faked split. The layer-3 tests show the guard works, not
+    that those callers use it.
+  - **Nit, not changed (D68 (b)):** `parseDiagnostics` is TypeScript's
+    internal API. The check fails closed without it, and the allowed-bodies
+    test would go red.
   - **Found sound:**
     - layer 1 against ` `, CRLF, conflict markers and `-->`;
-    - `<!--` reads the same in TypeScript and Playwright's Babel;
+    - `<!--` reads the same in TypeScript and Playwright's Babel, as long
+      as Playwright parses a unit as a module (argued, not tested: D68 (c));
     - no token-stream collision;
     - the local model's blocks, Comprehensive and Standard candidates, and
       the gap writer: each is stopped by a layer;
@@ -1133,13 +1147,148 @@ Items 1, 2, 4 and 7 were proposals; the owner confirmed all four on
   | 2 (the record) | red | red | green | red | green |
   | 3 (the guard) | red | red | green | green | red |
 
+- **Review round 2 (2026-12-03).** Emil ran `/ponytail-review` on the branch
+  from a terminal. The planning session confirmed its finding, to be fixed
+  in this branch, red first.
+  - **The finding (High).** `ownCode` swapped in the site suite's saved
+    source for every test it reused unedited, by key. The site suite is
+    saved from the merged suite, promoted entries included. So a body that
+    escaped its test could write a test under a template test's key, and
+    on the next generation that test was recorded as Mr Onion's. On the
+    reuse path, layer 2 depended on layer 1.
+    - The route: on a site's first generation (or after its page type
+      changed), every test is written fresh. A promoted entry's body breaks
+      out three levels and writes, ahead of the template's own, a copy of
+      the first test in "Page / > Functional Coverage" with a line added.
+      The copy takes the template test's key (`#0`), and the save stores it
+      with its own hash, so it isn't a hand edit. The next generation
+      reuses it, and `ownCode` puts it in the record.
+  - **The fix.** What is recorded is the generator's suite before anything
+    is bound into it: `generate.ts` records `code`, and `stale.ts` the
+    template suite it writes again. The swap loop, `reusedByKey`,
+    `ownCode` and `applySiteSuite`'s `own` parameter are gone (the last
+    two at the repeat review's request: once `ownCode` was just `own`
+    passed back, it suggested the site suite decides what is trusted).
+  - **Accepted cost (owner, D69).** A reused saved test whose text differs from
+    what the generator writes now (one saved by an older template version)
+    is no longer in the record, so it runs in the sandbox. A reused test
+    keeps its saved text while its page type is unchanged (`reuse.ts`), so
+    it stays in the sandbox until its page type changes and it is written
+    again, not merely until the next generation. Without Docker it is Not
+    run ("sandbox unavailable"). A reused test whose text matches today's
+    template is unaffected: its parts are in the record. Accepted for
+    TFP-312 (owner, 2026-12-03) as lasting until the page type changes.
+    The rule for reused tests after a template change is register item
+    D69, to be settled before the generator-bug fix (open item 2).
+  - **Red first** ("with layer 1 off, a body that plants a test under a
+    template test's key isn't recorded as Mr Onion's on the next
+    generation", `body-escape.test.ts`). Layer 1 is turned off by calling
+    generation 1's `applySiteSuite` with the escaped entry already bound,
+    as `generate.ts` does when the code check lets a body through. On the
+    code before the fix, 2 of 2 subtests failed:
+    - layer 2: `no host unit holds the planted copy`, `actual:
+      [ '002-page.spec.ts' ]`;
+    - layer 3: `the guard refuses that run`, `actual: null`. With the
+      poisoned record the guard passed the planted copy, which is why
+      layer 3 is described above as narrower.
+  - **`/ponytail-review` on the fixed branch (implementing session,
+    2026-12-03).** It found nothing Must fix. The owner had all four of its
+    other findings fixed in this branch before the full suites:
+    1. `provenance.ts`'s header still said reused saved tests were in the
+       record. Corrected.
+    2. No test kept reused template tests on the host. After the fix, a
+       reused test stays there only while its saved text matches the
+       template's, token for token. New test: "an unchanged site generated
+       twice runs every reused test on the host". It was shown red by
+       making one saved test's text differ from the template's, with its
+       hash updated so it isn't a hand edit: `nothing runs in the sandbox`,
+       `actual: [ 'sandbox.spec.ts' ]`.
+    3. `ownCode` and `own` were removed (see the fix above).
+    4. The stale re-check's refusal was silent. It now writes "Site suite:
+       the re-check of stale tests was refused: ..." to the run's output.
+       No test covers that line: the guard can't be reached through a
+       working split (D68 (a)).
+    The repeat `/ponytail-review` found nothing High or Medium.
+  - **The fresh-context `/code-review` (2026-12-03),** on the branch after
+    the repeat review:
+    - **Important, fixed: a suite's note sent the whole suite to the
+      sandbox.** `withGuardHelper` put the request guard's helper just
+      before the first `test.describe(` line, below the `// ...` notes the
+      template writes over a suite (Security's, Reliability's and
+      Database's always, Functional's with journeys). Since round 1, each part is hashed with
+      the comments above it, and the record holds the bare template. So
+      the note moved onto the helper, neither part matched, and every test
+      went to the sandbox (Not run without Docker) whenever a saved gap
+      test or kept test brought the helper in. The branch introduced it:
+      `main` recorded the merged suite. The helper now goes in at the first
+      test or describe's full start, above its comments. Red first (a
+      real security-only generation): `only the gap test runs in the
+      sandbox` failed with all 44 security tests in the sandbox unit beside
+      the gap test.
+    - **The test widened (owner, 2026-12-03)** to three real generations,
+      each with a saved gap test that calls the request guard, each
+      asserting that only the gap test runs in the sandbox: every practice
+      with journeys selected; every practice but Functional; and Security,
+      Reliability and Database, the noted suites without Functional. The
+      bug can't fire when Functional is selected: the template then writes
+      both guards' helpers at the top level itself, so the merge adds none.
+      It fires only when the first describe carries a note and the merge
+      adds the helper; without Functional, the first describe is
+      Usability's (no note) when every other practice is chosen, and
+      Security's otherwise. Red first, on the old placement: the first two
+      cases passed and the third failed with 17 template tests in the
+      sandbox beside the gap test (`actual: [ 'a page that cannot exist
+      shows no stack trace or server file path', ..., '/notes puts no
+      password or session token in a URL', 'gap test: Note on /' ]`).
+    - **Both reviews again on that change (D60, 2026-12-03).** The
+      repeat `/ponytail-review` found nothing High or Medium. Its one
+      nice-to-have: the "every practice but Functional" case can't fail on
+      this bug. It's kept as a check that the helper is still added when
+      the first describe has no note. The fresh-context `/code-review`
+      found nothing important. It ran the old and new placements over a
+      same-line comment, CRLF, no imports and both guards at once. Two
+      nits, neither changed. First, the case above. Second, `withGuardHelper`
+      finds the first test by plain `test(` or `test.describe(`, so with
+      only `.serial` (or `.only`, `.skip`) describes at the top level it
+      appends the helper at the end. A comment at the file's end would
+      then become the helper's, and the whole suite would go to the
+      sandbox. Nothing writes such a suite, and the old code did the same.
+  - **Final checks (2026-12-03, on the final code, once, after both reviews;
+    Docker 29.4.0 up):**
+    - The full unit suite: 1053 tests, 1051 passed, 0 failed, 2 skipped,
+      in 25.3 min (projected 23.3). The skips: TFP-228 (this machine can't
+      make a symbolic link, EPERM, without Developer Mode) and TFP-229
+      (needs the local with-bugs Toolshop on :4200 and :8091).
+    - The full regression run: 141 passed (12.3m), no retries.
+    - `check:template-unchanged origin/main`: "bbf474f -> worktree: 172
+      inputs, 172 identical, 0 different".
+    - `check:old-name`: "16854 hits in 1176 files; 16854 allowed by 53 of
+      53 entries".
+    - **Nit, not changed: old records no longer match** (the hash reads
+      tokens now). Already noted above; provenance was never in a release,
+      so no user has an old record.
+    - **Nit, not changed: `editedTests` means different things in the two
+      callers** (the template's version of an edited test in `generate.ts`,
+      the person's edit in `stale.ts`). Neither removes anything that
+      matters: `trustedParts` is the union of the last 20 generations, and
+      an edit's own parts are never in the template.
+    - **Nit, measured, not changed: hashing cost.** On the largest Standard
+      suite (all nine practices on the fixture, 594,460 characters, 14
+      units): recording 472 ms, the split 451 ms, the guard 938 ms, about
+      1.9 s at a run's start.
 - **Not done here:**
   - A gap test's composition is not checked again when the site suite reuses
-    it. Layers 2 and 3 cover that route.
+    it. Layer 2 covers that route; layer 3 only while the record is clean.
   - The gap spec's type check, which happens to reject a three-level body, is
     not counted as a defence.
   - `recordProvenance` still drops a person's edited tests, now
     redundantly.
+  - A run's output doesn't say how many tests went to the sandbox, or
+    why. Its one line, "The model-written tests run after them, in the
+    Docker sandbox only", is wrong when template tests are there by
+    provenance. The owner asked for it on 2026-12-03 if it was a few
+    lines. It is about ten lines plus a test, so it's a register item
+    instead: D70.
 
 ### TFP-231 — Measure the sandbox (Gate B)
 

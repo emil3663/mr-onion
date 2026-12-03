@@ -27,6 +27,12 @@ the report and the CI command are declared stable, after Phase 47.
   recorded. That covers kept edits in a site suite. Against a LAN address
   such a suite is refused until private-network targets are decided
   (D55); without Docker, its tests are Not run.
+- **What counts as Mr Onion's own code is taken before anything a model
+  wrote is merged in** (TFP-312), so a model-written test that breaks out
+  of its own test can't end up on the host. One cost: a saved test written
+  by an older Mr Onion, whose text differs from what Mr Onion writes now,
+  runs in the sandbox (or is Not run without Docker) until its page
+  changes and the test is written again.
 - A saved gap test for a page a run leaves out sits that run out. It
   stays in the site suite and is back on the next run that inspects the
   page.

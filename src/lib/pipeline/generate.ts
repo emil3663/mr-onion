@@ -149,12 +149,13 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         // bound into the code again, and run only in the sandbox (split.ts sends them there); TFP-292 held them back.
         const promoted = identity.runType === "standard" && getBestPracticeAreas(description, normalizedPractices).includes("functional") ? await loadPromotedEntries() : [];
         const library = promoted.length > 0 ? bindPromotedEntries(code, normalizedContentProfile, promoted).code : code;
-        const fromSuite = await applySiteSuite(library, normalizedContentProfile, origin, identity, inputs, code);
+        const fromSuite = await applySiteSuite(library, normalizedContentProfile, origin, identity, inputs);
         editedKeys = fromSuite.editedKeys;
-        // TFP-312: what's recorded is Mr Onion's own code, taken here, before the promoted entries bound above, the site
-        // suite's saved gap tests and kept edits, candidates and the gap writer's tests: never the merged suite, where a
-        // body that closed its own test early would leave its code in a describe or the header as if the server wrote it.
-        mrOnionCode = fromSuite.ownCode;
+        // TFP-312: what's recorded is the generator's suite as it wrote it this generation, before the promoted entries
+        // bound above and with nothing of the site suite's (its saved tests, reused or kept, its gap tests), candidates
+        // or the gap writer's tests: never the merged suite, where a body that closed its own test early would leave its
+        // code in a describe or the header, or save a test under a template test's key, as if the server wrote it.
+        mrOnionCode = code;
         // Phase 42 (TFP-203, batch 2 ruling 2): on Standard, a pool candidate matching a gap becomes its test once it
         // passes the gates here. Nothing leaves the machine, so it doesn't wait for the opt-in.
         const bound = identity.runType === "standard" ? await bindCandidatesToGaps({ baseUrl: normalizedBaseUrl.value, store: fromSuite.record.store, code: fromSuite.code, profile: normalizedContentProfile }) : null;

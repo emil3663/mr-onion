@@ -95,12 +95,6 @@ export interface SiteSuiteResult {
     record: SiteSuiteRecord;
     /** TFP-230: the keys of the tests a person edited, kept as they left them: never the server's own (provenance.ts). */
     editedKeys: string[];
-    /**
-     * TFP-312: Mr Onion's own code, what provenance records: `own` (the generator's suite, before anything a model wrote
-     * is bound into it) with the saved tests Mr Onion wrote and reuses unedited, and nothing else of the site suite's:
-     * no hand edit, and no saved gap test or other test appended to a describe.
-     */
-    ownCode: string;
 }
 
 /**
@@ -109,10 +103,10 @@ export interface SiteSuiteResult {
  * keeps its scaffolding (imports, helpers, describes) and replaces, keeps or
  * drops its tests as Decision 1 says. `inputs` and the page data are saved
  * with it, so a page type can be written again after a run (TFP-191).
- * `own` (TFP-312): the generator's suite before any model-written test was bound into `fresh` (a promoted entry), for
- * the result's ownCode; `fresh` itself when nothing was.
+ * Nothing it returns is what provenance records (TFP-312): the site suite is saved from the merged suite, so even a
+ * reused unedited test may hold a model's text. The callers record the generator's suite as they wrote it.
  */
-export async function applySiteSuite(fresh: string, profile: ContentProfile | null, origin: string, identity: SiteSuiteIdentity, inputs?: SiteSuiteInputs, own: string = fresh): Promise<SiteSuiteResult> {
+export async function applySiteSuite(fresh: string, profile: ContentProfile | null, origin: string, identity: SiteSuiteIdentity, inputs?: SiteSuiteInputs): Promise<SiteSuiteResult> {
     const savedAt = new Date().toISOString();
     const fingerprint = fingerprintOf(profile);
     const units = parseTestUnits(fresh);
@@ -132,8 +126,6 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     const kept: StoredUnit[] = [];
     const files = new Map<string, string>();
     const matched = new Set<string>();
-    // TFP-312: each reused test's saved source, Mr Onion's own unedited, by key, for ownCode.
-    const reusedByKey = new Map<string, string>();
 
     for (const unit of units) {
         const type = typeOfUnit(unit, fingerprint);
@@ -152,7 +144,6 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         const written = withId(unit.source, unit.id);
         if (stored && stored.type === type && unchanged(type) && saved!.sources.has(stored.unit) && !unguardedActiveTest(saved!.sources.get(stored.unit)!)) {
             replacements.push({ start: unit.start, end: unit.end, text: withId(saved!.sources.get(stored.unit)!, unit.id) });
-            reusedByKey.set(unit.key, saved!.sources.get(stored.unit)!);
             kept.push(stored);
             counts.reused++;
             continue;
@@ -215,10 +206,6 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         code = code.slice(0, start) + text + code.slice(end);
     }
     code = appendToDescribes(code, appended);
-    let ownCode = own;
-    for (const unit of parseTestUnits(own).filter((item) => reusedByKey.has(item.key)).sort((a, b) => b.start - a.start)) {
-        ownCode = ownCode.slice(0, unit.start) + withId(reusedByKey.get(unit.key)!, unit.id) + ownCode.slice(unit.end);
-    }
 
     const manifest: SiteSuiteManifest = {
         version: 1,
@@ -240,7 +227,6 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         code,
         record: { store, firstRun: !saved, ...counts, changedTypes, newTypes, goneTypes, editedOnChangedPages },
         editedKeys,
-        ownCode,
     };
 }
 
@@ -286,13 +272,18 @@ function guardOutOfReach(code: string, guard: string): boolean {
 /**
  * Each guard's helper, before the first test, when a test calls it out of reach of any copy (shared with TFP-204): the
  * request guard's, and TFP-220's covered-host guard's, for a kept active test whose suite no longer writes one.
+ * TFP-312 (code review): it goes in above the comments over that test or describe (a suite's notes, "Kept from the site
+ * suite"), which stay that statement's. Provenance hashes each part with the comments above it, so a note moved onto
+ * the helper changed both parts, and the whole suite ran in the sandbox.
  */
 export function withGuardHelper(code: string): string {
     let result = code;
     for (const [guard, helper] of [["tfReadOnlyGuarded", READ_ONLY_GUARD_HELPER], ["tfActiveGuarded", ACTIVE_GUARD_HELPER]] as const) {
         if (!result.includes(`${guard}(`) || !guardOutOfReach(result, guard)) continue;
-        const firstTest = result.search(/^(test\.describe\(|test\(|\/\/ Kept from the site suite|\/\/ Phase 42 \(TFP-204\))/m);
-        result = firstTest > 0 ? `${result.slice(0, firstTest)}${helper}\n\n${result.slice(firstTest)}` : `${result}\n${helper}\n`;
+        const file = ts.createSourceFile("suite.spec.ts", result, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+        const firstTest = file.statements.find((statement) => /^test(\.describe)?\(/.test(statement.getText(file)));
+        const at = firstTest?.getFullStart() ?? 0;
+        result = at > 0 ? `${result.slice(0, at)}\n\n${helper}${result.slice(at)}` : `${result}\n${helper}\n`;
     }
     return result;
 }

@@ -5,9 +5,11 @@
  * keeps on the host), and a run runs on the host only the parts in that record; everything else runs in the sandbox,
  * the whole suite when a top-level statement isn't in it.
  *
- * What "Mr Onion's own code" is (TFP-312): the generator's suite with the site suite's unedited saved tests that Mr
- * Onion wrote (reuse.ts's ownCode), taken before any model's text is merged in: promoted entries, the site suite's saved
- * gap tests, pool candidates and the gap writer's new tests are never in it, and nor are a person's kept edits. Before
+ * What "Mr Onion's own code" is (TFP-312): the generator's suite as it wrote it this generation, and nothing from the
+ * site suite: not its saved tests, even reused unedited (it is saved from the merged suite, so a body that closed its
+ * own test could save a test under a template test's key), its gap tests or a person's kept edits; nor promoted
+ * entries, pool candidates or the gap writer's new tests. A reused saved test whose text matches the template's is on
+ * the host by its parts; one that differs (an older template version's) runs in the sandbox. Before
  * TFP-312 the record was taken from the merged suite, so a body that closed its own test early left its middle in a
  * describe's shell or the header, and that was recorded as the server's. Also recorded: the fixed helpers a merge
  * may add at the top level (the page-visit helper, the request and covered-host guards), which are Mr Onion's own text.
@@ -49,8 +51,8 @@ async function load(file: string): Promise<Record> {
 }
 
 /**
- * Records the parts of `mrOnionCode` as the server's, for `baseUrl`'s site. `mrOnionCode` must be Mr Onion's own code
- * (applySiteSuite's ownCode), never a suite with a model's text merged in (TFP-312). Less the tests in `editedTests`
+ * Records the parts of `mrOnionCode` as the server's, for `baseUrl`'s site. `mrOnionCode` must be the generator's suite as
+ * it wrote it this generation, never a suite with the site suite's or a model's text merged in (TFP-312). Less the tests in `editedTests`
  * (a person's edits, kept by the site suite), plus the fixed helpers a merge may add at the top level: a model's
  * block's PAGE_VISIT_HELPER (routeAddedVisits) and the guards' helpers withGuardHelper adds for a merged test.
  */

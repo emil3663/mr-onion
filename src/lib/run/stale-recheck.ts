@@ -44,8 +44,11 @@ export async function recheckSiteSuiteAfterRun(job: RunJob, settings: { env: Nod
         const trusted = await trustedParts(job.baseUrl);
         const units = splitSuite(code, { trusted });
         const hostUnits = units.filter((unit) => unit.kind !== "sandbox");
-        // TFP-312: the executor's last guard, here too: a host unit holding code the server didn't record re-checks nothing.
-        if (hostUnits.length === 0 || hostUnitRefusal(units, trusted)) {
+        // TFP-312: the executor's last guard, here too: a host unit holding code the server didn't record re-checks
+        // nothing, and the run's output says why (it never should happen: the split routes by the same record).
+        const refusal = hostUnitRefusal(units, trusted);
+        if (refusal) job.outputChunks.push(`Site suite: the re-check of stale tests was ${refusal}.\n`);
+        if (hostUnits.length === 0 || refusal) {
             await removeRunFolder(dir);
             return null;
         }
