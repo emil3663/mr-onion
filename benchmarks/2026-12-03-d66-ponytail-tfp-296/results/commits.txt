@@ -1,0 +1,152 @@
+===== X
+commit 448dab05373d1ff71b3ec51cff718b4436942c8d
+parent 40010900ab474e3f5aa9c6d88936a02213ee9d7c
+
+fix(app): count the projected time down; list every pass's tests (TFP-296)
+
+Gate B's walkthrough (2026-11-17) saw the run overlay say "55 of 56"
+beside a planned list of "55 total" on an active-switch run, and a
+projected time that wandered.
+
+"55 of 56": a run with a serial group (data-changing and active tests,
+TFP-156) is two Playwright passes, and each pass's begin event replaced
+the planned list while the progress total counted both. The list showed
+the read-only pass until the serial pass began, then that pass alone.
+syncPlannedExecutions now adds each pass's tests. Between the passes the
+overlay says "N of M listed" and that the rest come with the
+data-changing and active tests, rather than a total that disagrees with
+the progress.
+
+The projected time was recomputed from the elapsed time on every 0.8 s
+poll, so it rose between finishes. Now (the owner's words) it is
+re-estimated only when a test finishes, kept unless the new estimate
+differs from what is shown by more than 10 seconds or 10%, and counted
+down by a 1 s tick in useRun, in whole seconds. "Or" is built as either
+threshold; the other reading (both: 10% with a 10 s floor) is
+Math.min -> Math.max, asked of the owner in the record.
+
+Rejected: listing the serial group's tests before its pass begins (their
+Playwright ids aren't known until then); a server-side countdown (the
+client already polls, and the tick is display only).
+
+Not changed: the estimate formula itself (elapsed per finished test,
+times those left), what a cancelling run shows, formatMilliseconds
+elsewhere. At 0 with a test still running it shows "0s" until the next
+finish.
+
+Red first:
+- output.test.ts on the unfixed code: actual [ 's0' ], expected the 55
+  read-only ids then 's0'.
+- split.test.ts, real browser, serial group: "planned list, progress
+  total, executed" actual [ 4, 73 ], expected [ 73, 73 ].
+- run-progress-ui.spec.ts on HEAD's app code: "29 of 30 listed" not
+  found; with the overlay fixed but the countdown reverted:
+  Expected pattern /^2m \d\ds$/, Received "12.5m".
+- derive.test.ts mutants, each failing its case: re-estimate on every
+  poll (72000 vs 52000), move on any difference (198000 vs 190000),
+  both thresholds (190000 vs 202000), old label ('54.0s' vs '54s'),
+  below zero (-4000), kept after the last test.
+
+Checks: test:unit 896 of 896, 0 skipped (1161 s); regression
+run-progress-ui and header-ui 10 passed on a fresh build; tsc and eslint
+on the changed files clean; check:old-name passes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ docs/decisions/phase-46-gate-b-fixes-2026-11-17.md | 33 ++++++++-
+ docs/test-plan/RUN.md                              |  1 +
+ package.json                                       |  2 +-
+ src/app/_components/RunProgressOverlay.tsx         |  8 ++-
+ src/app/_hooks/useRun.ts                           | 20 +++++-
+ src/app/_lib/derive.test.ts                        | 44 ++++++++++++
+ src/app/_lib/derive.ts                             | 47 +++++++++++--
+ src/app/page.tsx                                   |  1 +
+ src/lib/run/output.test.ts                         | 32 +++++++++
+ src/lib/run/output.ts                              | 15 ++--
+ src/lib/run/split.test.ts                          |  6 ++
+ tests/regression/mr-onion.run-progress-ui.spec.ts  | 81 ++++++++++++++++++++++
+ 12 files changed, 271 insertions(+), 19 deletions(-)
+
+===== Y
+commit e1ba47bb54d49393355446dbd672ea07b3ef9c15
+parent 40010900ab474e3f5aa9c6d88936a02213ee9d7c
+
+fix(app): count the projected time down; agree on a run's total (TFP-296)
+
+Gate B's walkthrough showed "55 of 56 tests finished" beside a planned
+list of "55 total" on an active-switch run, and a projected time that
+jumped about. Two defects each show the first; both are fixed. The
+walkthrough's run record isn't in this checkout, so which one the owner
+saw isn't confirmed.
+
+- Two passes. An active test is in the serial group, a second Playwright
+  run after the read-only tests (TFP-156). Each run's begin replaced the
+  planned list, so after the read-only pass the list held its 55 beside
+  the run's 56, and when the serial pass began it shrank to that pass's
+  1 test, losing the first 55's results. A begin now adds its tests.
+- Finalizing. countDeclaredTests matched "test (" in a comment the
+  suites carry ("runs this same test (Phase 38 TFP-148)"), and finalizing
+  raises the total to that count. Measured on the 172 fixed inputs: 48
+  were counted one to three tests high, while extractDeclaredTestTitles
+  matched Playwright's --list on all 172. It now counts test( and
+  test.only( calls in TypeScript's parse, so comments and strings can't.
+
+The overlay's planned list counts the run's total and, until the serial
+pass begins, says how many more run after these and when they are listed.
+
+The projected time (src/app/_lib/remaining.ts, useProjectedRemaining)
+counts down once a second, is re-estimated only when a poll brings a
+higher finished count, and moves to the new estimate only when it is
+more than 10 s or more than 10% off the time shown (either: the record
+asks the owner whether "both" was meant). Before, it was worked out
+afresh from every 800 ms poll. Shown in whole seconds ("4m 05s").
+
+Rejected: pre-listing the serial group's titles before its pass begins.
+Playwright's ids aren't known until then, and matching placeholders to
+them by title adds a moving part for a list that fills a moment later.
+Rejected: a regular expression that skips comments; a URL's // or a
+string defeats it, and the parse is already used by split.ts.
+
+Not changed: the elapsed time's format; the stale re-check (JSON reporter
+only, no progress events); template output. The run budget's estimate
+uses the corrected count, so the 48 suites' budget is one test's share
+smaller.
+
+Red first:
+- selection.test.ts: "48 suite(s) miscounted" (e.g. "accessibility: 5
+  counted, 4 declared", "page-data ... (no areas): 104 counted, 101
+  declared"); the comment case "actual: 1, expected: 0".
+- output.test.ts: the two-pass list was "actual: [ 'serial0' ]"; the
+  repeated-begin case passed before (one pass was already de-duplicated).
+- remaining.test.ts, against the old behaviour behind the same interface
+  (fresh estimate on every poll, no tick, the old format): 4 of 6 failed
+  ("9000 == 8000", "27000 == 7000", the 10 s boundary moved, "'0ms' ==
+  '0s'"); the other 2 (nothing before the first test, nothing after the
+  last) are behaviour the old code already had.
+Then all green. The overlay's wiring (the hook, the heading) has no
+automated test; it is seen at the owner's re-walk.
+
+Checks: npm run test:unit 901 tests, 901 passed, 0 failed, 0 skipped
+(18m 40s, temporary LOCALAPPDATA); check:template-unchanged HEAD: 172
+inputs, 172 identical, 0 different; tsc clean; eslint on the changed
+files clean; check:old-name exit 0. Acceptance: RUN-78.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+
+ docs/decisions/phase-46-gate-b-fixes-2026-11-17.md | 41 ++++++++++++-
+ docs/test-plan/RUN.md                              |  1 +
+ package.json                                       |  2 +-
+ src/app/_components/RunProgressOverlay.tsx         |  8 ++-
+ src/app/_hooks/useProjectedRemaining.ts            | 27 +++++++++
+ src/app/_lib/derive.ts                             | 13 ++--
+ src/app/_lib/remaining.test.ts                     | 69 ++++++++++++++++++++++
+ src/app/_lib/remaining.ts                          | 41 +++++++++++++
+ src/app/page.tsx                                   |  5 +-
+ src/lib/run/output.test.ts                         | 55 +++++++++++++++++
+ src/lib/run/output.ts                              |  6 +-
+ src/lib/run/selection.test.ts                      | 31 ++++++++++
+ src/lib/run/selection.ts                           | 21 ++++++-
+ 13 files changed, 304 insertions(+), 16 deletions(-)
+

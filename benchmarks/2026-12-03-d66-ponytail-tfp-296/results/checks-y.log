@@ -1,0 +1,11 @@
+### start 2026-12-03T09:03:53+02:00
+### unit (related): src/app/_lib/derive.test.ts src/app/_hooks/useRun.test.ts src/lib/run/output.test.ts src/lib/run/split.test.ts src/lib/run/selection.test.ts src/app/_lib/remaining.test.ts src/lib/run/output.test.ts 
+### unit exit 0
+### tsc
+### tsc exit 0
+### eslint: src/app/_components/RunProgressOverlay.tsx src/app/_hooks/useProjectedRemaining.ts src/app/_lib/derive.ts src/app/_lib/remaining.test.ts src/app/_lib/remaining.ts src/app/page.tsx src/lib/run/output.test.ts src/lib/run/output.ts src/lib/run/selection.test.ts src/lib/run/selection.ts  tests/regression
+### eslint exit 0
+### old-name
+old-name: 16852 hits in 1176 files; 16852 allowed by 53 of 53 entries
+### old-name exit 0
+### end 2026-12-03T09:08:00+02:00

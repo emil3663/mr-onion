@@ -1,0 +1,2 @@
+X: wall 33.5 min, API 8.9 min, cost $4.10, turns 81, tokens out 55049, cache read 9162303, cache write 145314, uncached in 152, results 1, final success
+Y: wall 27.0 min, API 64.6 min, cost $4.39, turns 99, tokens out 49387, cache read 10664368, cache write 158342, uncached in 174, results 9, final success

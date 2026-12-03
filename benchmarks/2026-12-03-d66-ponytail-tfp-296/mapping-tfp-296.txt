@@ -1,0 +1,3 @@
+D66 stage 1, TFP-296 blind mapping (re-flipped 2026-12-03T07:56:58+02:00 after the first mapping leaked)
+off=y
+full=x

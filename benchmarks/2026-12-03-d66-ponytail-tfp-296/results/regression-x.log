@@ -1,0 +1,50 @@
+### start 2026-12-03T11:05:10+02:00
+### unit (related, raw summary): src/app/_lib/derive.test.ts src/app/_hooks/useRun.test.ts src/lib/run/output.test.ts src/lib/run/split.test.ts src/lib/run/selection.test.ts 
+### unit exit 0
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+### build:self-test 2026-12-03T11:08:24+02:00
+### build exit 0 2026-12-03T11:08:51+02:00
+### regression specs: tests/regression/mr-onion.sections.spec.ts tests/regression/mr-onion.run-progress-ui.spec.ts 
+Running 33 tests using 1 worker
+  ok  1 tests\regression\mr-onion.run-progress-ui.spec.ts:38:5 › TFP-296: the projected time counts down once a second, moves only past 10 s or 10%; the list's count agrees with the progress (11.9s)
+  ok  2 tests\regression\mr-onion.sections.spec.ts:49:9 › Mr Onion regression coverage › reports health and observability metadata (61ms)
+  ok  3 tests\regression\mr-onion.sections.spec.ts:83:9 › Mr Onion regression coverage › executes generate, run, crawl, introspect, and save-suite without an external backend configured (11.4s)
+  ok  4 tests\regression\mr-onion.sections.spec.ts:160:9 › Mr Onion regression coverage › introspect reports isVisible on every discovered actionable element (2.3s)
+  ok  5 tests\regression\mr-onion.sections.spec.ts:187:9 › Mr Onion regression coverage › introspect reports ARIA state and toggle-group membership on actionable elements (2.5s)
+  ok  6 tests\regression\mr-onion.sections.spec.ts:231:9 › Mr Onion regression coverage › introspect reports dragDropTargets as a well-shaped array (2.4s)
+  ok  7 tests\regression\mr-onion.sections.spec.ts:265:9 › Mr Onion regression coverage › formats defect backlog and usability findings in plain language (3.1s)
+  ok  8 tests\regression\mr-onion.sections.spec.ts:328:9 › Mr Onion regression coverage › captures session evidence artifacts for failed generated runs (5.3s)
+  ok  9 tests\regression\mr-onion.sections.spec.ts:380:9 › Mr Onion regression coverage › links defects, usability findings, and captured artifacts to the same failed test (4.5s)
+  ok 10 tests\regression\mr-onion.sections.spec.ts:462:9 › Mr Onion regression coverage › groups SEO checks by page when multiple pages are under test (17.0s)
+  ok 11 tests\regression\mr-onion.sections.spec.ts:516:9 › Mr Onion regression coverage › summarizes SEO findings in plain language instead of raw matcher errors (1.9s)
+  ok 12 tests\regression\mr-onion.sections.spec.ts:565:9 › Mr Onion regression coverage › lists the specific broken links in observed outcomes for broken-link failures (1.6s)
+  ok 13 tests\regression\mr-onion.sections.spec.ts:611:9 › Mr Onion regression coverage › a suite that declares no test ends as empty, keeping its report, and says there was nothing to run (1.1s)
+  ok 14 tests\regression\mr-onion.sections.spec.ts:652:9 › Mr Onion regression coverage › preserves planned, interrupted, and not-run test states when a run is stopped (2.0s)
+  ok 15 tests\regression\mr-onion.sections.spec.ts:734:9 › Mr Onion regression coverage › runs only the selected failed test titles when includeTestTitles is provided (1.9s)
+  ok 16 tests\regression\mr-onion.sections.spec.ts:793:9 › Mr Onion regression coverage › covers SEO metadata and crawler-facing files (429ms)
+  ok 17 tests\regression\mr-onion.sections.spec.ts:818:9 › Mr Onion regression coverage › covers the creation inputs, generation mode, and inferred best-practice state (682ms)
+  ok 18 tests\regression\mr-onion.sections.spec.ts:840:9 › Mr Onion regression coverage › covers the discovered site pages section, crawl lifecycle, and page selection controls (3.5s)
+  ok 19 tests\regression\mr-onion.sections.spec.ts:868:9 › Mr Onion regression coverage › covers the content rules section and content-aware generation state (16.3s)
+  ok 20 tests\regression\mr-onion.sections.spec.ts:891:9 › Mr Onion regression coverage › covers the generated suite section actions for editing and saving (7.5s)
+  ok 21 tests\regression\mr-onion.sections.spec.ts:911:9 › Mr Onion regression coverage › does not generate SEO coverage when Functional is explicitly selected (2.5s)
+  ok 22 tests\regression\mr-onion.sections.spec.ts:937:9 › Mr Onion regression coverage › does not assert unconditional visibility for an element hidden at introspection time (174ms)
+  ok 23 tests\regression\mr-onion.sections.spec.ts:999:9 › Mr Onion regression coverage › generates a toggle-group ARIA assertion for a detected selection group (56ms)
+  ok 24 tests\regression\mr-onion.sections.spec.ts:1063:9 › Mr Onion regression coverage › generates per-element accessible-name and role checks, skipping hidden elements (76ms)
+  ok 25 tests\regression\mr-onion.sections.spec.ts:1148:9 › Mr Onion regression coverage › checks real discovered elements across viewports and adds a touch smoke test (34ms)
+  ok 26 tests\regression\mr-onion.sections.spec.ts:1200:9 › Mr Onion regression coverage › replaces the usability interactive-count check with content-specific assertions (54ms)
+  ok 27 tests\regression\mr-onion.sections.spec.ts:1271:9 › Mr Onion regression coverage › generates a negative-assertion test for a detected action pair, and only for it (58ms)
+  ok 28 tests\regression\mr-onion.sections.spec.ts:1329:9 › Mr Onion regression coverage › generates valid- and invalid-content drag-and-drop tests for a detected drop target (70ms)
+  ok 29 tests\regression\mr-onion.sections.spec.ts:1390:9 › Mr Onion regression coverage › does not generate content-profile SEO checks when Functional is explicitly selected (64ms)
+  ok 30 tests\regression\mr-onion.sections.spec.ts:1434:9 › Mr Onion regression coverage › requires regeneration before running when selected best-practice areas change (2.9s)
+  ok 31 tests\regression\mr-onion.sections.spec.ts:1448:9 › Mr Onion regression coverage › covers the report tabs, HTML export, and page-scoped SEO drilldown after running a generated suite (56.5s)
+  ok 32 tests\regression\mr-onion.sections.spec.ts:1501:9 › Mr Onion regression coverage › opens a fallback report page for runs without structured report data (4.9s)
+  ok 33 tests\regression\mr-onion.sections.spec.ts:1535:9 › Mr Onion regression coverage › reruns the selected failed test from the execution report (10.4s)
+  33 passed (3.0m)
+### regression exit 0
+### end 2026-12-03T11:12:02+02:00
