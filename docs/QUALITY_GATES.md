@@ -204,6 +204,29 @@ no automated browser shows. Three rules catch those earlier:
      for its effect on the run's own timing in a visible browser
      (TFP-301).
 
+- **A design check before building, scaled to risk** (owner decision,
+  2026-12-03, D61; from TFP-230: its High, a model's body escaping its test,
+  came from a question Phase 45's "Review before building" never asked, and
+  most of its follow-ups from owner decision 1, made mid-build and found one
+  at a time by running things). For a security ticket, a phase's first
+  ticket, or a ticket built on a new owner decision, the planning session
+  writes, and the owner accepts, before Claude Code starts:
+  1. **The invariants and how each is enforced,** against every route that
+     can break them. For example, "model text never runs on the host",
+     listed against every place model text is joined into a suite.
+  2. **An attack list, written as the red-first tests:** how untrusted input
+     could leave its slot (close its block, break its quote, plant a part
+     the record trusts) or reach where it mustn't. Each attack is a test
+     before the code exists.
+  3. **Each decision's consequences:** what changes for the tester, what
+     moves (to the sandbox, Not run), what's lost, what fails without
+     Docker or a network.
+  4. **A review of the plan itself,** by a fresh-context reviewer or
+     `/ponytail-review`, before any code.
+
+  A new owner decision made mid-build stops the build for a short
+  consequences check (3 above) before it's built on. A small ordinary ticket
+  keeps its backlog entry only. First used on TFP-231.
 - **Milestone gates.** Each decision record ends with "Suggested Milestone
   Gates". Code is not pushed past a gate until the gate has been
   independently verified. The current handover in `docs/` says which gate
@@ -304,6 +327,19 @@ report is a claim; this checklist turns it into evidence.
 11. **Record the verdict** in the record's status line, the roadmap and the
     status audit, so the next session does not have to verify the work
     again.
+
+12. **Attack a trust boundary; don't only confirm it** (D61, from TFP-230's
+    verification, which tested a model's titles escaping their quotes but
+    not its bodies escaping their tests). For each place untrusted text is
+    joined into code, a command or a path, try to make it leave its slot,
+    with the project's real functions, before passing the ticket.
+13. **Check each layer of a defence on its own.** Remove one layer and show
+    the others still stop the attack. A layer that checks against data the
+    attack can write (a record built from the merged suite) isn't
+    independent of it.
+14. **The evidence postdates the last code change.** Compare the newest
+    changed file's time with each full run's end; a run before the last
+    change doesn't count.
 
 The generic method behind this list is the `agent-report-verification`
 skill. For refactors that claim unchanged behaviour, it is
