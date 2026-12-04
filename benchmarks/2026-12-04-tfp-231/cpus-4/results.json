@@ -1,0 +1,328 @@
+{
+  "setUp": {
+    "image": "mr-onion-sandbox:1.62.1-83f434a85c5d",
+    "sandboxCpus": 4,
+    "ungated": true,
+    "playwrightDiffers": null,
+    "crawlRecord": "<home>\\AppData\\Local\\Temp\\tfp231-lad-f11b2f2e\\MrOnion\\site-suites\\http_localhost_4200\\tfp-231-harness",
+    "refusedHostPort": 4471
+  },
+  "kept": [
+    {
+      "index": 0,
+      "first": "host",
+      "busyPercent": 25.117829923786605,
+      "specs": {
+        "run-pass.spec.ts": {
+          "host": {
+            "wallMs": 7087.434699999983,
+            "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+            "statuses": {
+              "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+              "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+            },
+            "ran": true,
+            "refused": [],
+            "proxyConfig": null,
+            "sandboxConfig": null,
+            "args": [
+              "test",
+              "--config",
+              "<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385401518\\playwright.config.ts",
+              "--reporter=<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385401518\\progress-reporter.cjs,<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385401518\\timing-reporter.cjs,json",
+              "--timeout=30000",
+              "--output=<home>/source/repos/testforge/.playwright-runs/tfp-231-1796385401518/artifacts",
+              "--workers=1",
+              "--retries=0",
+              "--project=chromium"
+            ],
+            "notes": [
+              "exit 0"
+            ],
+            "resetMs": 11395.0441
+          },
+          "sandbox": {
+            "wallMs": 13727.727599999984,
+            "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+            "statuses": {
+              "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+              "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+              "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+            },
+            "ran": true,
+            "refused": [],
+            "proxyConfig": {
+              "listen": 3128,
+              "allow": [],
+              "local": [
+                {
+                  "host": "localhost",
+                  "port": 4200,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 49290
+                  }
+                },
+                {
+                  "host": "localhost",
+                  "port": 8091,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 49291
+                  }
+                }
+              ],
+              "unrouted": [],
+              "own": [
+                {
+                  "port": 11434,
+                  "what": "the local model's server (Ollama)"
+                }
+              ],
+              "connectionLimits": [],
+              "log": "/proxy/out/refused.jsonl"
+            },
+            "sandboxConfig": "// Written by Mr Onion for one sandbox run (TFP-228).\nexport default {\n    testDir: '/sandbox/specs',\n    outputDir: '/sandbox/out/artifacts',\n    reporter: [['json', { outputFile: '/sandbox/out/report.json' }], ['/sandbox/specs/timing-reporter.cjs'], ['/sandbox/specs/progress-reporter.cjs']],\n    workers: 1,\n    timeout: 30000,\n    use: {\n        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.\n        ...{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\",\"viewport\":{\"width\":1280,\"height\":720},\"screen\":{\"width\":1920,\"height\":1080},\"deviceScaleFactor\":1,\"isMobile\":false,\"hasTouch\":false,\"defaultBrowserType\":\"chromium\",\"locale\":\"en-US\"},\n        headless: true,\n        proxy: { server: 'http://proxy:3128', bypass: '<-loopback>' },\n        trace: 'retain-on-failure',\n        screenshot: 'only-on-failure',\n        video: 'retain-on-failure',\n    },\n    projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],\n};\n",
+            "args": [],
+            "notes": [
+              "Sandbox: the model-written tests ran in the Docker sandbox.",
+              "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+            ],
+            "resetMs": 16767.9871,
+            "split": {
+              "setUpMs": 972.687616,
+              "containerStartMs": 221.320704,
+              "testsMs": 10893.118208,
+              "removalMs": 938.274304,
+              "otherMs": 702.3267679999849,
+              "proxied": true
+            }
+          },
+          "diffMs": 6640.2929
+        },
+        "gap-check.spec.ts": {
+          "host": {
+            "wallMs": 3421.5659999999916,
+            "hash": "b43579e5b1b3462185f82a3d5cf70d7c8f797f1e1ee7a06ff2cb434ebe6d2751",
+            "statuses": {
+              "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+            },
+            "ran": true,
+            "refused": [],
+            "proxyConfig": null,
+            "sandboxConfig": null,
+            "args": [
+              "test",
+              "--config",
+              "<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385452043\\playwright.config.ts",
+              "--reporter=json",
+              "--timeout=30000",
+              "--output=<home>/source/repos/testforge/.playwright-runs/tfp-231-1796385452043/artifacts",
+              "--workers=1",
+              "--retries=0",
+              "--project=chromium"
+            ],
+            "notes": [
+              "exit 0"
+            ],
+            "resetMs": 11414.097899999993
+          },
+          "sandbox": {
+            "wallMs": 7609.527199999982,
+            "hash": "b43579e5b1b3462185f82a3d5cf70d7c8f797f1e1ee7a06ff2cb434ebe6d2751",
+            "statuses": {
+              "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+            },
+            "ran": true,
+            "refused": [],
+            "proxyConfig": {
+              "listen": 3128,
+              "allow": [],
+              "local": [
+                {
+                  "host": "localhost",
+                  "port": 4200,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 65376
+                  }
+                },
+                {
+                  "host": "localhost",
+                  "port": 8091,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 65377
+                  }
+                }
+              ],
+              "unrouted": [],
+              "own": [
+                {
+                  "port": 11434,
+                  "what": "the local model's server (Ollama)"
+                }
+              ],
+              "connectionLimits": [],
+              "log": "/proxy/out/refused.jsonl"
+            },
+            "sandboxConfig": "// Written by Mr Onion for one sandbox run (TFP-228).\nexport default {\n    testDir: '/sandbox/specs',\n    outputDir: '/sandbox/out/artifacts',\n    reporter: [['json', { outputFile: '/sandbox/out/report.json' }]],\n    workers: 1,\n    timeout: 30000,\n    use: {\n        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.\n        ...{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\",\"viewport\":{\"width\":1280,\"height\":720},\"screen\":{\"width\":1920,\"height\":1080},\"deviceScaleFactor\":1,\"isMobile\":false,\"hasTouch\":false,\"defaultBrowserType\":\"chromium\",\"locale\":\"en-US\"},\n        headless: true,\n        proxy: { server: 'http://proxy:3128', bypass: '<-loopback>' },\n        trace: 'retain-on-failure',\n        screenshot: 'only-on-failure',\n        video: 'retain-on-failure',\n    },\n    projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],\n};\n",
+            "args": [],
+            "notes": [],
+            "resetMs": 11464.342999999993,
+            "split": {
+              "setUpMs": 881.249792,
+              "containerStartMs": 228.450304,
+              "testsMs": 4986.417152,
+              "removalMs": 873.04192,
+              "otherMs": 640.3680319999827,
+              "proxied": true
+            }
+          },
+          "diffMs": 4187.961199999991
+        },
+        "refused-host.spec.ts": {
+          "host": {
+            "wallMs": 1881.6440000000002,
+            "hash": "aef4f2fc4d59c831dc71002d3576ff12986edb36b1d5a8e66bdd09c9ff13a2c5",
+            "statuses": {
+              "refused-host.spec.ts › stand-in: a host outside the allowed set answers": "passed"
+            },
+            "ran": true,
+            "refused": [],
+            "proxyConfig": null,
+            "sandboxConfig": null,
+            "args": [
+              "test",
+              "--config",
+              "<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385487278\\playwright.config.ts",
+              "--reporter=<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385487278\\progress-reporter.cjs,<home>\\source\\repos\\testforge\\.playwright-runs\\tfp-231-1796385487278\\timing-reporter.cjs,json",
+              "--timeout=30000",
+              "--output=<home>/source/repos/testforge/.playwright-runs/tfp-231-1796385487278/artifacts",
+              "--workers=1",
+              "--retries=0",
+              "--project=chromium"
+            ],
+            "notes": [
+              "exit 0"
+            ],
+            "resetMs": 11222.080399999977
+          },
+          "sandbox": {
+            "wallMs": 10037.833600000013,
+            "hash": "aef4f2fc4d59c831dc71002d3576ff12986edb36b1d5a8e66bdd09c9ff13a2c5",
+            "statuses": {
+              "refused-host.spec.ts › stand-in: a host outside the allowed set answers": "failed"
+            },
+            "ran": true,
+            "refused": [
+              {
+                "host": "localhost",
+                "port": 4471,
+                "why": "not-allowed"
+              }
+            ],
+            "proxyConfig": {
+              "listen": 3128,
+              "allow": [],
+              "local": [
+                {
+                  "host": "localhost",
+                  "port": 4200,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 60897
+                  }
+                },
+                {
+                  "host": "localhost",
+                  "port": 8091,
+                  "via": {
+                    "host": "host.docker.internal",
+                    "port": 60898
+                  }
+                }
+              ],
+              "unrouted": [],
+              "own": [
+                {
+                  "port": 11434,
+                  "what": "the local model's server (Ollama)"
+                }
+              ],
+              "connectionLimits": [],
+              "log": "/proxy/out/refused.jsonl"
+            },
+            "sandboxConfig": "// Written by Mr Onion for one sandbox run (TFP-228).\nexport default {\n    testDir: '/sandbox/specs',\n    outputDir: '/sandbox/out/artifacts',\n    reporter: [['json', { outputFile: '/sandbox/out/report.json' }], ['/sandbox/specs/timing-reporter.cjs'], ['/sandbox/specs/progress-reporter.cjs']],\n    workers: 1,\n    timeout: 30000,\n    use: {\n        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.\n        ...{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\",\"viewport\":{\"width\":1280,\"height\":720},\"screen\":{\"width\":1920,\"height\":1080},\"deviceScaleFactor\":1,\"isMobile\":false,\"hasTouch\":false,\"defaultBrowserType\":\"chromium\",\"locale\":\"en-US\"},\n        headless: true,\n        proxy: { server: 'http://proxy:3128', bypass: '<-loopback>' },\n        trace: 'retain-on-failure',\n        screenshot: 'only-on-failure',\n        video: 'retain-on-failure',\n    },\n    projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],\n};\n",
+            "args": [],
+            "notes": [
+              "Sandbox: the model-written tests ran in the Docker sandbox.",
+              "Sandbox: refused 1 host(s): localhost:4471: not in this run's allowed set."
+            ],
+            "resetMs": 11557.172499999986,
+            "split": {
+              "setUpMs": 818.26688,
+              "containerStartMs": 226.152704,
+              "testsMs": 7503.187968,
+              "removalMs": 841.206528,
+              "otherMs": 649.0195200000131,
+              "proxied": true
+            }
+          },
+          "diffMs": 8156.189600000012
+        }
+      },
+      "windowBefore": 12.459064953017263,
+      "windowAfter": 14.13430738053213
+    }
+  ],
+  "repeated": [
+    {
+      "index": 0,
+      "busyPercent": 24.891733769808212,
+      "windowAfter": 15.657663337425753
+    },
+    {
+      "index": 1,
+      "busyPercent": 24.927172943955757,
+      "windowAfter": 15.868433823652461
+    },
+    {
+      "index": 1,
+      "busyPercent": 25.327010356863067,
+      "windowAfter": 16.280794746141282
+    },
+    {
+      "index": 1,
+      "busyPercent": 29.16489408013908,
+      "windowAfter": 15.831258553314974
+    }
+  ],
+  "waits": [
+    {
+      "waitedMs": 20029.8692,
+      "lastBusyPercent": 11.65055990182543
+    },
+    {
+      "waitedMs": 10007.008999999991,
+      "lastBusyPercent": 12.459064953017263
+    },
+    {
+      "waitedMs": 10020.007700000016,
+      "lastBusyPercent": 12.322961241705466
+    },
+    {
+      "waitedMs": 10019.783600000024,
+      "lastBusyPercent": 13.32184615384615
+    },
+    {
+      "waitedMs": 10007.89870000002,
+      "lastBusyPercent": 13.261687264911338
+    }
+  ]
+}

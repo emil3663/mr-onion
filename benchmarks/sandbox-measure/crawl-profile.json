@@ -1,0 +1,4 @@
+{
+  "pages": [{ "url": "http://localhost:4200/" }],
+  "dependencyMap": [{ "host": "localhost:8091", "sampleUrl": "http://localhost:8091/products" }]
+}

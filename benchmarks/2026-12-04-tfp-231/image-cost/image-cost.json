@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-04T12:09:46.682Z",
+  "image": "mr-onion-sandbox:1.62.1-83f434a85c5d",
+  "base": "mcr.microsoft.com/playwright:v1.62.1-resolute@sha256:aebd85bce8056dcdc2269853fd94ea432b6a201da4f0ef125b509489ecd52ddb",
+  "removedFirst": [
+    "docker image rm mr-onion-sandbox:1.62.1-83f434a85c5d: exit 0: Untagged: mr-onion-sandbox:1.62.1-83f434a85c5d Deleted: sha256:7db016bffe92a706d4c1d88c87a94b73404c45ae19315d90c46b4229e4529950",
+    "docker image rm mr-onion-sandbox:1.62.1-a6aba66b4408: exit 0: Untagged: mr-onion-sandbox:1.62.1-a6aba66b4408 Deleted: sha256:d99c23353371c731eccdbf011f6ea9788a89529ceb2ef77dd465d556eafe2dae",
+    "docker image rm mr-onion-sandbox:1.62.1-0758661db6a0: exit 0: Untagged: mr-onion-sandbox:1.62.1-0758661db6a0 Deleted: sha256:457dc0ecf2c78ba9c72b582e23446ecb923e47f0f03480ae8b8d0e16665c3081",
+    "docker image rm mr-onion-sandbox:1.62.1-ca02de2a1883: exit 0: Untagged: mr-onion-sandbox:1.62.1-ca02de2a1883 Deleted: sha256:002e420b6a5c658b2364b8c4bf64971bea3fb97a3eae48088852bde9f4049eb7",
+    "docker image rm mr-onion-sandbox:1.62.1-147c9f993cf8: exit 0: Untagged: mr-onion-sandbox:1.62.1-147c9f993cf8 Deleted: sha256:3abe0e78056890f8bdce603ab2c06eb40632db6818b7c6d4851872e5c4922d6a",
+    "docker image rm mr-onion-sandbox:1.62.1-fb90e5081b50: exit 0: Untagged: mr-onion-sandbox:1.62.1-fb90e5081b50 Deleted: sha256:51de28491b4c5f4b047458fbd770cf7326eb50e51b68cd4bdd1bec5953020fb9",
+    "docker image rm mr-onion-sandbox:1.62.1-8ee0bcc2d114: exit 0: Untagged: mr-onion-sandbox:1.62.1-8ee0bcc2d114 Deleted: sha256:3b3ae256c369146248a4cf26d034f37a15eca12df685a1abf30a7e68e0dc57dc",
+    "docker image rm mr-onion-sandbox:1.62.1-f0c3fc59415d: exit 0: Untagged: mr-onion-sandbox:1.62.1-f0c3fc59415d Deleted: sha256:3322b0213af41daa803bd72a59295ee128f8f8832e5fa53fea931578055daac3",
+    "docker image rm mr-onion-sandbox:1.62.1-dad10fc6cf2e: exit 0: Untagged: mr-onion-sandbox:1.62.1-dad10fc6cf2e Deleted: sha256:f1d9ddb97e32c409e233dc14aaea3b7d2192aaa9ea5bfe67eae4d07a0177b237",
+    "docker image rm --force sha256:aebd85bce8056dcdc2269853fd94ea432b6a201da4f0ef125b509489ecd52ddb: exit 0: Untagged: mcr.microsoft.com/playwright:v1.62.1-resolute Deleted: sha256:aebd85bce8056dcdc2269853fd94ea432b6a201da4f0ef125b509489ecd52ddb",
+    "docker builder prune --all --force: exit 0: taebrbyyyhxf6c5sb40pm2zpn               \ttrue \t12.93MB   \tLess than a second ago Total:\t7.343GB"
+  ],
+  "firstRunMs": 241832.5795,
+  "problem": null
+}

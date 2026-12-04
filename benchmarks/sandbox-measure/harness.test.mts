@@ -1,0 +1,398 @@
+// TFP-231: the measurement harness's rules and guards (the design check's attacks), each seen failing first.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { test } from "node:test";
+import { MR_ONION_USUAL_PORTS } from "@/lib/sandbox/network";
+import { createRunFolder } from "@/lib/run/run-folders";
+import { gapOutcomeOf } from "@/lib/gap-writer/gap-run";
+import { pathToFileURL } from "node:url";
+import { REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP } from "./constants.mts";
+import { buildSpecs } from "./make-specs.mts";
+import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
+import {
+    admitSpec, allowedSetMissing, busyPercent, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
+    hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
+    versionsDiffer, windowTooBusy, type Decision7Run, type DockerEvent,
+} from "./rules.mts";
+import { capturing, hostArgs } from "./sides.mts";
+
+const ROOT = join(SPECS_DIR, "..", "..", "..");
+const HASHES: Record<string, string> = JSON.parse(readFileSync(join(SPECS_DIR, "hashes.json"), "utf8"));
+
+// Attack 1: the harness runs only what it should.
+
+test("a model-marked spec is refused even when its hash is on the list", () => {
+    const marked = buildSpecs()["gap-check.spec.ts"].replace("stand-in check: ", "gap test: ");
+    const reason = admitSpec("marked.spec.ts", marked, { "marked.spec.ts": sha256(marked) });
+    assert.match(reason ?? "", /model-written/);
+});
+
+test("a spec off the list, or with other bytes, is refused", () => {
+    const text = buildSpecs()["run-pass.spec.ts"];
+    assert.match(admitSpec("other.spec.ts", text, HASHES) ?? "", /isn't one of/);
+    assert.match(admitSpec("run-pass.spec.ts", `${text}\n`, HASHES) ?? "", /don't match/);
+});
+
+test("the committed stand-ins are what make-specs builds, match their hashes and carry no model marker", () => {
+    const built = buildSpecs();
+    assert.deepEqual(Object.keys(HASHES).sort(), Object.keys(built).sort());
+    for (const [name, text] of Object.entries(built)) {
+        const committed = readFileSync(join(SPECS_DIR, name));
+        assert.equal(committed.toString("utf8"), text, `${name} differs from what make-specs builds: run make-specs.mts again and commit the new specs and hashes (README)`);
+        assert.equal(admitSpec(name, committed, HASHES), null);
+    }
+    assert.match(built["gap-check.spec.ts"], /test\.use\(\{ baseURL: 'http:\/\/localhost:4200' \}\)/, "built with gapSpec: the base-URL line runGapSpec reads");
+    assert.match(built["gap-check.spec.ts"], /tfReadOnlyGuarded\(page/, "inside the product's read-only guard");
+});
+
+test("the refused host's port is none of the Toolshop's or Mr Onion's own", () => {
+    assert.ok(![4200, 8091, ...MR_ONION_USUAL_PORTS].includes(REFUSED_HOST_PORT));
+});
+
+function filesUnder(dir: string): string[] {
+    return readdirSync(dir).flatMap((entry) => {
+        const path = join(dir, entry);
+        return statSync(path).isDirectory() ? filesUnder(path) : [path];
+    });
+}
+
+test("nothing in src/ imports the harness", () => {
+    const importers = filesUnder(join(ROOT, "src")).filter((file) => /\.(ts|tsx|mts|mjs|js)$/.test(file) && /sandbox-measure/.test(readFileSync(file, "utf8")));
+    assert.deepEqual(importers.map((file) => relative(ROOT, file)), []);
+});
+
+/** .dockerignore's rule: the last pattern that matches a path decides it. */
+function inImage(path: string, dockerignore: string): boolean {
+    let included = true;
+    for (const raw of dockerignore.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) continue;
+        const negated = line.startsWith("!");
+        const pattern = (negated ? line.slice(1) : line).replace(/\/$/, "");
+        const regex = new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\u0000").replace(/\*/g, "[^/]*").replace(/\u0000/g, ".*")}(/.*)?$`);
+        if (regex.test(path)) included = negated;
+    }
+    return included;
+}
+
+test("the release image leaves the harness out (.dockerignore)", () => {
+    const dockerignore = readFileSync(join(ROOT, ".dockerignore"), "utf8");
+    assert.equal(inImage("src/lib/run/split.ts", dockerignore), true, "the reading of .dockerignore lets the app in");
+    // Ruling 3 (2026-12-04): the image is what ships, so the whole of benchmarks/ stays out, not only this harness.
+    assert.equal(inImage("benchmarks/2026-12-05-tfp-231/results.json", dockerignore), false, "benchmarks/ would be in the image");
+    for (const file of filesUnder(join(ROOT, "benchmarks", "sandbox-measure"))) {
+        assert.equal(inImage(relative(ROOT, file).replace(/\\/g, "/"), dockerignore), false, `${file} would be in the image`);
+    }
+});
+
+// Attack 2: the same bytes and set-up on both sides.
+
+test("different bytes on the two sides stop the pair", () => {
+    assert.equal(sidesDiffer("a".repeat(64), "a".repeat(64)), null);
+    assert.match(sidesDiffer("a".repeat(64), "b".repeat(64)) ?? "", /different bytes/);
+});
+
+test("different Playwright versions stop Decision 7", () => {
+    assert.equal(versionsDiffer("1.62.1", "1.62.1"), null);
+    assert.match(versionsDiffer("1.62.1", "1.61.0") ?? "", /differs/);
+});
+
+test("the request cap comes from the product's own check, and a base URL that isn't local stops the harness", () => {
+    assert.equal(requestCapCheck(TOOLSHOP).stop, null);
+    assert.match(requestCapCheck(TOOLSHOP).recorded, /= true/);
+    const lan = requestCapCheck("http://172.20.1.5:4200");
+    assert.equal(lan.local, false);
+    assert.match(lan.stop ?? "", /isn't a local development host/);
+});
+
+const at = (s: number) => s * 1e9;
+const event = (name: string, Action: string, s: number, Type = "container"): DockerEvent => ({ Type, Action, Actor: { ID: name, Attributes: { name } }, timeNano: at(s) });
+
+const callEvents = (extra: DockerEvent[] = []) => [...extra, event("mr-onion-sandbox-a-net", "create", 1, "network"), event("mr-onion-sandbox-a-proxy", "start", 2), event("mr-onion-sandbox-a", "create", 4), event("mr-onion-sandbox-a", "start", 5), event("mr-onion-sandbox-a", "die", 25), event("mr-onion-sandbox-a-net", "destroy", 28, "network")];
+
+test("the split comes from Docker's own timestamps, container start apart, the rest of the wall time as other", () => {
+    assert.deepEqual(splitFromEvents(callEvents(), 30_000), { setUpMs: 3000, containerStartMs: 1000, testsMs: 20000, removalMs: 3000, otherMs: 3000, proxied: true });
+});
+
+test("a missing network or container event gives no split, never a 0", () => {
+    assert.match(String(splitFromEvents(callEvents().filter((e) => !(e.Type === "network" && e.Action === "destroy")), 30_000)), /no network removal/);
+    assert.match(String(splitFromEvents(callEvents().filter((e) => e.Action !== "create" || e.Type === "network"), 30_000)), /no test container creation/);
+});
+
+test("the split uses the call's own network, not an older one the call's prune removed", () => {
+    const split = splitFromEvents(callEvents([event("mr-onion-sandbox-old-net", "destroy", 0.5, "network")]), 30_000);
+    assert.ok(typeof split !== "string");
+    assert.equal(split.removalMs, 3000);
+});
+
+test("a time is recorded only when the proxy's allowed set holds the target and its API", () => {
+    const targets = [{ host: "localhost", port: 4200 }, { host: "localhost", port: 8091 }];
+    assert.match(allowedSetMissing(null, targets) ?? "", /wasn't seen/);
+    assert.match(allowedSetMissing({ allow: [], local: [] }, targets) ?? "", /empty allowed set/);
+    assert.match(allowedSetMissing({ allow: [], local: [{ host: "localhost", port: 8091 }] }, targets) ?? "", /doesn't hold localhost:4200/);
+    assert.match(allowedSetMissing({ allow: [], local: [{ host: "localhost", port: 4200 }] }, targets) ?? "", /doesn't hold localhost:8091/);
+    assert.equal(allowedSetMissing({ allow: [], local: [{ host: "localhost", port: 4200 }, { host: "localhost", port: 8091 }] }, targets), null);
+});
+
+test("ruling 7: 1 worker, no retries and a 30 s timeout on both sides, or the harness stops", () => {
+    const args = hostArgs({ cli: "cli.js", config: "c.ts", dir: "d" }, "run");
+    const configs = { run: sandboxConfig(false, true, true, true), check: sandboxConfig(false, true, false, false) };
+    assert.equal(ruleSevenBroken(args, configs), null, "the product's own sandbox configs and the harness's host command");
+    assert.match(ruleSevenBroken(args.filter((a) => a !== "--retries=0"), configs) ?? "", /lacks --retries=0/);
+    assert.match(ruleSevenBroken(args, { run: configs.run.replace("workers: 1,", "workers: 2,") }) ?? "", /1 worker/);
+    assert.match(ruleSevenBroken(args, { run: configs.run.replace("timeout: 30000,", "timeout: 60000,") }) ?? "", /30 s timeout/);
+    assert.match(ruleSevenBroken(args, { run: `${configs.run}\nretries: 2,` }) ?? "", /sets retries/);
+    const nested = configs.run.replace("    timeout: 30000,", "    timeout: 60000,\n    expect: { timeout: 30000, },");
+    assert.match(ruleSevenBroken(args, { run: nested }) ?? "", /30 s timeout/, "a nested timeout isn't the test timeout");
+});
+
+test("the gap check's host side has runGapSpec's reporters (JSON only); a run's pass has the executor's", () => {
+    assert.ok(hostArgs({ cli: "cli.js", config: "c.ts", dir: "d" }, "check").includes("--reporter=json"));
+    assert.match(hostArgs({ cli: "cli.js", config: "c.ts", dir: "d" }, "run").find((a) => a.startsWith("--reporter=")) ?? "", /progress-reporter\.cjs,.*timing-reporter\.cjs,json$/);
+});
+
+// The build review: results keyed by describe path, and a side counts only when its report is the spec's tests.
+
+const reportOf = (suites: unknown[]) => ({ suites: [{ title: "x.spec.ts", specs: [], suites }] });
+const specOf = (title: string, status: string) => ({ title, tests: [{ results: [{ status }] }] });
+
+test("results are keyed by spec, describe path and title, and match the product's parse of the spec", () => {
+    const spec = buildSpecs()["run-pass.spec.ts"];
+    const keys = expectedKeys("run-pass.spec.ts", spec);
+    assert.ok(keys.includes("run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form"));
+    assert.ok(keys.some((key) => /› TFFU-001: /.test(key)), "a template test keeps its id in its title");
+    const report = reportOf([{ title: "A", specs: [specOf("same", "passed")] }, { title: "B", specs: [specOf("same", "failed")] }]);
+    assert.deepEqual(statusesOf(report, "x.spec.ts"), { "x.spec.ts › A › same": "passed", "x.spec.ts › B › same": "failed" });
+    assert.throws(() => statusesOf(reportOf([{ title: "A", specs: [specOf("same", "passed"), specOf("same", "failed")] }]), "x.spec.ts"), /twice/);
+});
+
+test("a side that didn't run, or whose report isn't exactly the spec's tests, stops the pair", () => {
+    const expected = ["s › a", "s › b"];
+    assert.equal(sideIncomplete("host", expected, { "s › a": "passed", "s › b": "failed" }), null);
+    assert.match(sideIncomplete("sandbox", expected, { "s › a": "passed", "s › b": "passed" }, false) ?? "", /didn't run/);
+    assert.match(sideIncomplete("host", expected, {}) ?? "", /missing: s › a; s › b/);
+    assert.match(sideIncomplete("host", expected, { "s › a": "passed", "s › b": "passed", "s › c": "passed" }) ?? "", /extra: s › c/);
+});
+
+test("a gap check's verdict counts only when it's a test result; the host's side is compared as pass or fail", () => {
+    assert.equal(gapCheckStatus("passed"), "passed");
+    assert.equal(gapCheckStatus("failed", "expect(locator).toBeVisible() failed"), "failed");
+    // The product's own wording for no result: gapOutcomeOf's, from no report and from a report cut short.
+    const noReport = gapOutcomeOf(null, "report.json isn't read");
+    const cutShort = gapOutcomeOf("{ cut");
+    for (const message of [`${SANDBOX_UNAVAILABLE} (Docker isn't answering)`, `the gap check couldn't run: ${SANDBOX_UNAVAILABLE}`, noReport.verdict === "passed" ? "" : noReport.message, cutShort.verdict === "passed" ? "" : cutShort.message]) {
+        assert.equal(gapCheckStatus("failed", message), null, message);
+    }
+    assert.equal(gapCheckStatus("breach", "read-only guard breach"), null);
+    assert.equal(gapCheckStatus("invalid", "the body uses require"), null);
+    assert.deepEqual((["passed", "failed", "timedOut", "interrupted"] as const).map(passOrFail), ["passed", "failed", "failed", "failed"]);
+});
+
+test("the sandbox's spec and config are read only once its proxy folder holds its config, so never part written", async () => {
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // A folder of the test's own, so another test file's real sandbox folders are never picked up (the review).
+    const temp = await mkdtemp(join(tmpdir(), "tfp-231-capture-"));
+    const captured = await capturing(async () => {
+        // runInSandbox's order: the specs folder, its spec written in two steps, the config; then the proxy's folder.
+        const specs = await mkdtemp(join(temp, "mr-onion-sandbox-specs-"));
+        await writeFile(join(specs, "sandbox.spec.ts"), "");
+        await pause(120);
+        await writeFile(join(specs, "sandbox.spec.ts"), "the whole spec");
+        await writeFile(join(specs, "playwright.config.mjs"), "export default { workers: 1, timeout: 30000, };");
+        await pause(120);
+        const proxy = await mkdtemp(join(temp, "mr-onion-sandbox-proxy-"));
+        await mkdir(join(proxy, "config"));
+        await writeFile(join(proxy, "config", "config.json"), JSON.stringify({ allow: [], local: [{ host: "localhost", port: 4200 }] }));
+        await pause(1000);
+        await rm(specs, { recursive: true, force: true });
+        await rm(proxy, { recursive: true, force: true });
+        return "done";
+    }, temp);
+    await rm(temp, { recursive: true, force: true });
+    assert.equal(captured.value, "done");
+    assert.equal(captured.spec?.toString("utf8"), "the whole spec");
+    assert.match(captured.config ?? "", /workers: 1/);
+    assert.deepEqual(captured.proxy?.local, [{ host: "localhost", port: 4200 }]);
+});
+
+test("the app is never packed: package.json is private, so the release image is its only package", () => {
+    assert.equal(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).private, true);
+});
+
+// Attack 5: the statistic and the band.
+
+test("5 pairs give the median with min and max; per generation is the per-check median × 15", () => {
+    const result = figures([10_000, 30_000, 20_000, 50_000, 40_000], [1_000, 3_000, 2_000, 5_000, 4_000]);
+    assert.deepEqual(result.perRun, { medianMs: 30_000, minMs: 10_000, maxMs: 50_000 });
+    assert.equal(result.perGenerationMs, 45_000);
+});
+
+test("the 54-66 s band asks for 5 more pairs on the figure being judged, per run or per generation", () => {
+    assert.equal(needsMorePairs(figures([20_000, 20_000, 20_000, 20_000, 20_000], [2_000, 2_000, 2_000, 2_000, 2_000])), false);
+    assert.equal(needsMorePairs(figures([60_000, 60_000, 60_000, 60_000, 60_000], [2_000, 2_000, 2_000, 2_000, 2_000])), true, "per run in the band");
+    assert.equal(needsMorePairs(figures([20_000, 20_000, 20_000, 20_000, 20_000], [4_100, 4_100, 4_100, 4_100, 4_100])), true, "4.1 s × 15 = 61.5 s");
+    assert.equal(needsMorePairs(figures(Array(10).fill(60_000), Array(10).fill(4_100))), false, "never past 10");
+});
+
+test("the two limits are judged separately and their sum recorded", () => {
+    const verdict = judgeDecision6(figures(Array(5).fill(45_000), Array(5).fill(3_000)));
+    assert.deepEqual(verdict, { perRunPasses: true, perGenerationPasses: true, sumMsUngated: 90_000 });
+    assert.equal(judgeDecision6(figures(Array(5).fill(61_000), Array(5).fill(1_000))).perRunPasses, false);
+});
+
+// Attacks 6 and 7: Decision 7's scoring and its one expected difference.
+
+const REFUSED = "stand-in: a host outside the allowed set answers";
+const refusal = { host: "localhost", port: REFUSED_HOST_PORT, why: "not-allowed" };
+const run = (host: Record<string, string>, sandbox: Record<string, string>, refused = [refusal]): Decision7Run => ({
+    host: { [REFUSED]: "passed", ...host } as Decision7Run["host"],
+    sandbox: { [REFUSED]: "failed", ...sandbox } as Decision7Run["sandbox"],
+    refused,
+});
+const score = (runs: Decision7Run[]) => scoreDecision7(runs, REFUSED, { host: "localhost", port: REFUSED_HOST_PORT });
+
+test("Decision 7 passes with every test the same and the refused host refused and named", () => {
+    const result = score(Array.from({ length: 5 }, () => run({ a: "passed", b: "failed" }, { a: "passed", b: "failed" })));
+    assert.equal(result.passes, true);
+    assert.deepEqual(result.same, ["a", "b"]);
+});
+
+test("a test inconsistent in the sandbox is a difference, even when its majority matches the host", () => {
+    const runs = Array.from({ length: 5 }, (_, i) => run({ a: "passed" }, { a: i === 3 ? "failed" : "passed" }));
+    const result = score(runs);
+    assert.equal(result.passes, false);
+    assert.equal(result.differences[0]?.why, "inconsistent in the sandbox");
+});
+
+test("a tie in the sandbox is a difference", () => {
+    const runs = Array.from({ length: 4 }, (_, i) => run({ a: "passed" }, { a: i < 2 ? "failed" : "passed" }));
+    const result = scoreDecision7([...runs, run({ a: "passed" }, { a: "timedOut" })], REFUSED, { host: "localhost", port: REFUSED_HOST_PORT });
+    assert.equal(result.differences[0]?.why, "tied in the sandbox");
+});
+
+test("a test inconsistent on the host is flaky, not a difference", () => {
+    const result = score(Array.from({ length: 5 }, (_, i) => run({ a: i === 1 ? "failed" : "passed" }, { a: "passed" })));
+    assert.deepEqual(result.flaky, ["a"]);
+    assert.equal(result.passes, true);
+});
+
+test("a test inconsistent in the sandbox is a difference even when the host was flaky too", () => {
+    const runs = Array.from({ length: 5 }, (_, i) => run({ a: i === 4 ? "failed" : "passed" }, { a: i % 2 ? "failed" : "passed" }));
+    const result = score(runs);
+    assert.equal(result.passes, false);
+    assert.equal(result.differences[0]?.title, "a");
+    assert.deepEqual(result.flaky, ["a"]);
+});
+
+test("a test consistent in the sandbox and against the host's majority is a difference, even when the host was flaky", () => {
+    // Ruling 2 (2026-12-04): flaky, not a difference, only when the sandbox matches the host's majority.
+    const runs = Array.from({ length: 5 }, (_, i) => run({ a: i === 2 ? "failed" : "passed" }, { a: "failed" }));
+    const result = score(runs);
+    assert.equal(result.passes, false);
+    assert.equal(result.differences[0]?.title, "a");
+    assert.deepEqual(result.flaky, ["a"]);
+});
+
+test("a test consistent in the sandbox is a difference when the host has no majority", () => {
+    const statuses = ["passed", "passed", "failed", "failed", "timedOut"] as const;
+    const result = score(statuses.map((status) => run({ a: status }, { a: "passed" })));
+    assert.equal(result.passes, false);
+    assert.equal(result.differences[0]?.title, "a");
+});
+
+test("a host-side flake is recorded against its pair", () => {
+    // Ruling 1 (2026-12-04): the pair is kept for Decision 6, and its flake recorded.
+    const same = run({ a: "passed", b: "passed" }, { a: "passed", b: "passed" });
+    const flake = run({ a: "failed", b: "passed" }, { a: "passed", b: "passed" });
+    assert.deepEqual(hostFlakesByPair([same, same, flake, same, same, same], REFUSED), [{ pair: 3, tests: ["a"] }]);
+    assert.deepEqual(hostFlakesByPair([same, same, same], REFUSED), []);
+});
+
+test("the refused host counts as seen when the sandbox's test timed out on the named refusal", () => {
+    const runs = Array.from({ length: 5 }, () => ({ ...run({ a: "passed" }, { a: "passed" }), sandbox: { [REFUSED]: "timedOut" as const, a: "passed" as const } }));
+    assert.equal(score(runs).expected.seen, true);
+});
+
+test("Decision 6 is judged only on pairs whose results matched, extra pairs included", () => {
+    const same = run({ a: "passed" }, { a: "passed" });
+    assert.deepEqual(pairsWithDifferentResults([same, same, same, same, same], REFUSED), [], "the expected difference doesn't count");
+    const fastFail = run({ a: "passed" }, { a: "failed" });
+    assert.deepEqual(pairsWithDifferentResults([same, same, same, same, same, same, fastFail], REFUSED), [7]);
+    const hostFlake = run({ a: "failed" }, { a: "passed" });
+    assert.deepEqual(pairsWithDifferentResults([same, same, same, same, same, hostFlake, same], REFUSED), [], "a host-side flake isn't the sandbox's difference");
+});
+
+test("the split is refused when the container's end or the network's removal came after the call returned", () => {
+    const events = callEvents();
+    assert.match(String(splitFromEvents(events, 30_000, events.length - 1)), /network removal came after the call returned/);
+    assert.match(String(splitFromEvents(events, 30_000, events.length - 2)), /container end came after the call returned/);
+    assert.equal(typeof splitFromEvents(events, 30_000, events.length), "object");
+});
+
+test("the split is refused when Docker's events run past the call's return", () => {
+    assert.match(String(splitFromEvents(callEvents(), 26_000)), /past the call's return/);
+    assert.equal(typeof splitFromEvents(callEvents(), 27_600), "object", "within the 500 ms slack");
+});
+
+test("the settings each side's tests run with match, from the loaded configs, apart from the runner's own", async () => {
+    const host = (await import(pathToFileURL(join(ROOT, "playwright.config.ts")).href)).default;
+    const load = async (text: string) => (await import(`data:text/javascript,${encodeURIComponent(text)}`)).default;
+    for (const sandbox of [sandboxConfig(false, true, true, true), sandboxConfig(false, true, false, false)]) assert.equal(settingsDiffer(host, await load(sandbox)), null);
+    const sandbox = await load(sandboxConfig(false, true, false, false));
+    const withUse = (use: Record<string, unknown>) => ({ ...sandbox, use: { ...sandbox.use, ...use } });
+    assert.match(settingsDiffer(host, withUse({ locale: "de-DE" })) ?? "", /locale differs/);
+    assert.match(settingsDiffer(host, withUse({ headless: false })) ?? "", /headless differs/);
+    assert.match(settingsDiffer(host, withUse({ trace: "on" })) ?? "", /trace differs/);
+    assert.match(settingsDiffer(host, withUse({ viewport: { width: 800, height: 600 } })) ?? "", /viewport differs/);
+    assert.match(settingsDiffer(host, { ...sandbox, expect: { timeout: 10_000 } }) ?? "", /expect/);
+    assert.match(settingsDiffer(host, { ...sandbox, timeout: 60_000 }) ?? "", /test timeout differs/);
+    assert.match(settingsDiffer(host, { ...sandbox, projects: [{ name: "chromium", use: { browserName: "firefox" } }] }) ?? "", /Chromium/);
+    assert.equal(settingsDiffer(host, withUse({ proxy: { server: "http://proxy:3128" } })), null, "the sandbox's proxy is the runner's own");
+});
+
+test("the host's run-folder config adds only its folder", async () => {
+    const folder = await createRunFolder(await mkdtemp(join(tmpdir(), "tfp-231-folder-")), "run-x");
+    const text = readFileSync(folder.config, "utf8");
+    assert.equal(runFolderConfigAddsOnlyItsFolder(text), null, text);
+    assert.match(runFolderConfigAddsOnlyItsFolder(text.replace("testDir: '.'", "testDir: '.', timeout: 60000")) ?? "", /sets more than its folder/);
+});
+
+test("Decision 7 is scored on the first 5 pairs only", () => {
+    const runs = [...Array.from({ length: 5 }, () => run({ a: "passed" }, { a: "passed" })), ...Array.from({ length: 5 }, () => run({ a: "passed" }, { a: "failed" }))];
+    const result = score(runs);
+    assert.equal(result.pairsScored, 5);
+    assert.equal(result.passes, true);
+});
+
+test("the refused host passing in the sandbox, or not named, fails Decision 7", () => {
+    const notRefused = score(Array.from({ length: 5 }, () => ({ ...run({}, {}), sandbox: { [REFUSED]: "passed" as const } })));
+    assert.equal(notRefused.passes, false);
+    const unnamed = score(Array.from({ length: 5 }, () => run({}, {}, [])));
+    assert.equal(unnamed.passes, false);
+    assert.match(unnamed.expected.why, /named in every pair: false/);
+});
+
+// Attack 4: the load rule.
+
+test("the CPU's busy share comes from the idle-time deltas", () => {
+    const before = [{ times: { user: 100, sys: 0, idle: 900 } }, { times: { user: 0, sys: 0, idle: 1000 } }];
+    const after = [{ times: { user: 300, sys: 0, idle: 1700 } }, { times: { user: 0, sys: 0, idle: 2000 } }];
+    assert.ok(Math.abs(busyPercent(before, after) - 10) < 1e-9);
+});
+
+test("a 10 s window over 15% is busy, and the harness stops after 30 minutes or 3 repeats in a row", () => {
+    assert.equal(windowTooBusy(14.9), false);
+    assert.equal(windowTooBusy(15), true, "quiet is under 15%");
+    assert.equal(loadStop(29 * 60_000, 2), null);
+    assert.match(loadStop(30 * 60_000, 0) ?? "", /no quiet window/);
+    assert.match(loadStop(0, 3) ?? "", /3 pairs in a row/);
+});
+
+// Attack 8: order.
+
+test("the side that goes first alternates between pairs", () => {
+    assert.deepEqual([0, 1, 2, 3].map(firstSide), ["host", "sandbox", "host", "sandbox"]);
+});
