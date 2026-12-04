@@ -401,3 +401,13 @@ export function firstSide(pairIndex: number): "host" | "sandbox" {
 export function diagnosticNeedsMorePairs(first: Figures): boolean {
     return first.pairs === PAIRS && inBand(first.perGenerationMs);
 }
+
+/**
+ * TFP-314: a CPU-limit variant counts only when the container gets exactly the limit asked for. The product clamps it
+ * at the machine's count, so a limit the machine can't give would otherwise be measured silently at another.
+ */
+export function cpuLimitProblem(requested: number, args: string[]): string | null {
+    if (!Number.isInteger(requested) || requested < 1) return `--cpus takes a whole number of CPUs, 1 or more, not ${requested}`;
+    const set = args[args.indexOf("--cpus") + 1];
+    return set === String(requested) ? null : `the sandbox's CPU limit didn't take: asked for ${requested}, the container would get ${set}`;
+}

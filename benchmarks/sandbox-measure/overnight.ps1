@@ -18,7 +18,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$Out,
     # TFP-314's Step 1: the diagnostic instead, one ungated series per CPU limit, in this order (for example 2,4,6).
-    [int[]]$Cpus
+    # A comma list as one argument: -File passes "2,4,6" as a single string, never as an array.
+    [string]$Cpus
 )
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -52,8 +53,10 @@ $Steps = @(
     @{ Name = "image-cost"; Args = @("--out", (Join-Path $Out "image-cost"), "--image-cost") }
 )
 if ($Cpus) {
-    $Steps = @($Cpus | ForEach-Object { @{ Name = "cpus-$_"; Args = @("--out", (Join-Path $Out "cpus-$_"), "--cpus", "$_") } })
-    Write-Log "TFP-314 diagnostic: CPU limits $($Cpus -join ', ')"
+    $Limits = @($Cpus -split "," | ForEach-Object { $_.Trim() })
+    foreach ($Limit in $Limits) { if ($Limit -notmatch '^[1-9][0-9]*$') { Write-Log "not a CPU limit: '$Limit' (from -Cpus '$Cpus'); nothing run"; exit 2 } }
+    $Steps = @($Limits | ForEach-Object { @{ Name = "cpus-$_"; Args = @("--out", (Join-Path $Out "cpus-$_"), "--cpus", "$_") } })
+    Write-Log "TFP-314 diagnostic: CPU limits $($Limits -join ', ')"
 }
 foreach ($Step in $Steps) {
     Write-Log "step $($Step.Name): started"

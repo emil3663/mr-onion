@@ -13,7 +13,7 @@ import { REFUSED_HOST_PORT, SETTLE_MS, SPECS_DIR, TOOLSHOP } from "./constants.m
 import { buildSpecs } from "./make-specs.mts";
 import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
 import {
-    admitSpec, allowedSetMissing, busyPercent, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
+    admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
     versionsDiffer, windowTooBusy, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
@@ -244,6 +244,14 @@ test("TFP-314: a diagnostic variant gets 5 more pairs only when its per-check me
     assert.equal(diagnosticNeedsMorePairs(figures(Array(5).fill(12_000), Array(5).fill(3_700))), true, "3.7 s × 15 = 55.5 s");
     assert.equal(diagnosticNeedsMorePairs(figures(Array(5).fill(60_000), Array(5).fill(3_000))), false, "per run in the band doesn't count");
     assert.equal(diagnosticNeedsMorePairs(figures(Array(10).fill(12_000), Array(10).fill(3_700))), false, "never past 10");
+});
+
+test("TFP-314: a CPU limit counts only when the container gets exactly that limit", () => {
+    const args = (cpus: string) => ["run", "--cpus", cpus, "--memory", "2g"];
+    assert.equal(cpuLimitProblem(6, args("6")), null);
+    assert.match(cpuLimitProblem(246, args("12")) ?? "", /246.*12/, "a limit the machine can't give is clamped: refused, not measured at 12");
+    assert.match(cpuLimitProblem(2.5, args("2.5")) ?? "", /whole number/);
+    assert.match(cpuLimitProblem(0, args("0")) ?? "", /whole number/);
 });
 
 test("TFP-314: the window after a pair starts only after the 20 s settle", async () => {

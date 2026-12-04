@@ -171,5 +171,5 @@ Each run writes these files to its output folder:
 
 `harness.test.mts` is part of `npm run test:unit`. Each guard was seen failing
 first: the guard was removed, its test ran and failed, and the guard was put
-back (50 guards, TFP-314's three included). The evidence is in TFP-231's
+back (52 guards, TFP-314's five included). The evidence is in TFP-231's
 As-built and TFP-314's.

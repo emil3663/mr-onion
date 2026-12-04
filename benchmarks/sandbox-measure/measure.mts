@@ -25,7 +25,7 @@ import { TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { underBothNames } from "@/lib/settings";
 import { MORE_PAIRS, PAIRS, REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP, TOOLSHOP_API } from "./constants.mts";
 import {
-    admitSpec, allowedSetMissing, busyPercent, diagnosticNeedsMorePairs, figures, firstSide, judgeDecision6, loadStop, median, needsMorePairs, windowTooBusy,
+    admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, figures, firstSide, judgeDecision6, loadStop, median, needsMorePairs, windowTooBusy,
     expectedKeys, hostFlakesByPair, pairsWithDifferentResults, runFolderConfigAddsOnlyItsFolder, passOrFail, requestCapCheck, settingsDiffer, ruleSevenBroken, scoreDecision7, sideIncomplete, sidesDiffer, splitFromEvents, versionsDiffer,
     type Decision7Run, type LoadedConfig, type SandboxSplit,
 } from "./rules.mts";
@@ -46,11 +46,10 @@ if (ignoreLoad && dryPairs === null) throw new Error("--ignore-load is for a dry
  */
 const ungatedCpus = arg("--cpus") ? Number(arg("--cpus")) : null;
 if (ungatedCpus !== null) {
-    if (!(ungatedCpus > 0)) throw new Error("--cpus takes a number");
     (SANDBOX_LIMITS as { cpus: number }).cpus = ungatedCpus;
-    const args = sandboxRunArgs("check", "image", "specs", "out", undefined, {});
-    const set = args[args.indexOf("--cpus") + 1];
-    if (set !== String(Math.min(ungatedCpus, cpus().length))) throw new Error(`the sandbox's CPU limit didn't take: --cpus ${set}`);
+    // TFP-314: exactly the limit asked for, or no measurement (the product would clamp it at the machine's count).
+    const cpuProblem = cpuLimitProblem(ungatedCpus, sandboxRunArgs("check", "image", "specs", "out", undefined, {}));
+    if (cpuProblem) throw new Error(cpuProblem);
 }
 await mkdir(out, { recursive: true });
 
