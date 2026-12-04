@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -253,6 +253,10 @@ a small local server on a spare port that isn't one of Mr Onion's own. It is
 refused and named in the sandbox and passes on the host: the one expected
 difference.
 
+**Amended 2026-12-04 (Emil; TFP-231, mid-build ruling 2):** "on the fixture"
+becomes the local Toolshop, as for Decision 6, its data reset before every
+run.
+
 ## Acceptance Criteria
 
 1. What runs where
@@ -302,7 +306,9 @@ difference.
 **Amended 2026-12-03 (Emil; TFP-231's plan review, rulings 2 and 9):** the
 same-results comparison uses the stand-in writer's tests and the template's,
 as Decision 7 now says, with its one expected difference. The template check
-is a TFP-231 deliverable, its input count recorded.
+is a TFP-231 deliverable, its input count recorded. **Amended 2026-12-04
+(mid-build ruling 2):** the comparison runs on the local Toolshop, not the
+fixture.
 
 ## Regression Policy
 
@@ -1486,6 +1492,17 @@ is a TFP-231 deliverable, its input count recorded.
 
 ### TFP-231 — Measure the sandbox (Gate B)
 
+- **Status:** **Verified** (planning session, 2026-12-04); PR #103, merged
+  2026-12-04 (`fee1095`). Built and measured 2026-12-04. Gate B's
+  per-generation rule **failed**: 5.72 s per check × 15 = 85.9 s, over the
+  60 s limit. Under Decision 6 ("over 60 s:
+  the design is revisited before it is kept"), the design is to be
+  revisited, and it is not changed in TFP-231. The per-run rule passed
+  (12.8 s). The split shows where the overhead comes from: the tests' own
+  time inside the container (6.84 s, against 3.25 s on the host) is most
+  of it, while Docker's own steps come to about 2.6 s per check. The
+  evidence was redacted before committing: home paths are `<home>` and the
+  username `<user>`, as in D66's pack (planning session's condition 1).
 - **Phase:** 45 · **Priority:** P2 · **Labels:** `measurement`
 - **Scope:** Decisions 6 and 7. Acceptance Criteria 6.
 - **Deliverables:**
@@ -1560,6 +1577,10 @@ is a TFP-231 deliverable, its input count recorded.
        - a test fails if any `src/` file imports the harness;
        - the harness is absent from the packed app and the release image
          (ruling 1);
+         **Amended 2026-12-04 (Emil; late-morning ruling 3):** no `files`
+         allowlist: the package is private and never published, and the
+         image is what ships. A test checks that `.dockerignore` keeps all of
+         `benchmarks/` out of the image, not only the harness;
        - pointed at a model-marked spec, the harness refuses it, seen failing
          first (ruling 1).
     2. Different specs or set-ups on the two sides: the harness compares the
@@ -1583,6 +1604,13 @@ is a TFP-231 deliverable, its input count recorded.
        a quiet window, or 3 repeats in a row, the harness stops and records
        the load: no result, and the measurement is rescheduled (second
        review, ruling 3). The load is recorded with each pair.
+       **Amended 2026-12-04 (Emil; mid-build ruling 1):** a pair's own browser,
+       containers and resets put the CPU near 50% on this machine (two dry
+       runs: 50.2% and 48.1%), so the rule above would repeat every pair.
+       Background load is judged instead in the 10 s windows just before and
+       just after each pair, both under 15%; the pair's own CPU is recorded,
+       ungated. The 30-minute and 3-repeats stops stay, now counting a pair
+       whose window after it was busy.
     5. Noise passed off as a result: the statistic is the median of 5 paired
        differences (sandbox minus host, same specs), with the minimum and
        maximum recorded. If the figure being judged (the per-run median, or
@@ -1597,6 +1625,14 @@ is a TFP-231 deliverable, its input count recorded.
        sandbox side, or tied, counts as a difference. Every difference other
        than the expected one (attack 7) is a failure (ruling 5; second
        review, ruling 2).
+       **Amended 2026-12-04 (Emil; late-morning rulings 1 and 2):** a test
+       whose sandbox results are consistent and differ from the host's
+       majority is a difference, and so a failure, even when the host side
+       is inconsistent. It is "flaky, not a difference" only when the
+       sandbox matches the host's majority. A pair whose own host result is
+       a flake, while its sandbox matches the host's majority, is kept for
+       Decision 6 (the median of 5 absorbs one distorted pair), and the
+       flake is recorded against that pair in `verdict.json`.
     7. The refused host never exercised: one stand-in spec calls a host
        outside the allowed set, which is fixed before measuring: a small
        local server on a spare port, not an internet site, and not one of
@@ -1637,6 +1673,12 @@ is a TFP-231 deliverable, its input count recorded.
     | One warm container per generation, fed checks one by one | One start per generation | Untrusted bodies share a container: one could leave files or cookies to fake the next one's pass; it needs wiping between checks, and a long-lived process with a way to submit specs is new attack surface |
     | Checks for different gaps in parallel | About one start's time | Isolation kept; costs memory and CPU, and the checks share the site's request cap |
     | All checks batched at the end | One start | Breaks the write-check-revise loop (each check's result feeds the next model call), so the gap tests' quality changes |
+    | A higher CPU limit per container (TFP-228 sets 2; mid-build ruling 3) | The container's own start and tests run faster | Every container stays fresh, so isolation is unchanged; each check takes more of the machine while it runs |
+
+    **Amended 2026-12-04 (Emil; mid-build ruling 3):** after the gated series
+    at the product's settings, one extra series of 5 pairs, per run and per
+    check, runs with the sandbox's CPU limit at 4, recorded in `outcome.md` as
+    ungated. It decides nothing; it costs the cheapest fix if Gate B fails.
 
     Batching isn't possible without changing the gap writer's loop, and the
     faster designs trade away the isolation this phase exists for, so they
@@ -1687,6 +1729,111 @@ is a TFP-231 deliverable, its input count recorded.
     from `isLocalDevelopmentHost`, stopping if the base URL isn't local (2);
     two lines re-wrapped (3). The 30 s timeout matching on both sides is
     required by ruling 7, and the build shows it. No fifth review (owner).
+  - **Mid-build rulings (Emil, 2026-12-04),** after two one-pair dry runs:
+    1. the load rule judges the windows before and after each pair (attack
+       4's amendment);
+    2. Decision 7 runs on the local Toolshop (Decision 7's amendment);
+    3. a fifth alternative, a higher CPU limit, with an ungated series at 4
+       (the table's amendment);
+    4. the overnight run starts as its own process, logging under
+       `benchmarks/`, so VS Code can be closed.
+  - **Late-morning rulings (Emil, 2026-12-04),** after the build's review
+    rounds and nine one-pair dry runs:
+    1. a pair with a host-side flake, whose sandbox matches the host's
+       majority, is kept for Decision 6, and the flake is recorded against
+       the pair (attack 6's amendment);
+    2. sandbox-consistent but not the host's majority is a difference, even
+       when the host is inconsistent (attack 6's amendment);
+    3. no `files` allowlist; a test that `.dockerignore` excludes
+       `benchmarks/` (attack 1's amendment);
+    4. TFFU-001's `/S+/` is a known template defect, not fixed in TFP-231.
+       The template literal in `generic-suites.ts` drops the backslash, so
+       the check looks for a capital S, not for visible text. It affects
+       both sides equally, since both run the same bytes. The fix belongs
+       to the generator-bug ticket (open item 2), after D69;
+    5. **Recorded limitation:** the sandbox side's environment variable
+       names in `set-up.json` are rebuilt by the harness from the
+       product's own functions, not captured from each sandbox call;
+    6. **No more review rounds.** Ponytail's last two passes found nothing
+       High or Medium. The fresh-context reviewer found new "important"
+       points in each of five passes, reversed its own earlier asks, and
+       contradicted owner rulings, so further rounds had stopped converging.
+  - **Owner rulings on the results (Emil, 2026-12-04, afternoon):** the 4-CPU
+    series is recorded as one pair only, ungated and labelled as such, with
+    no rerun. `outcome.md` gives the gated series' per-check split as
+    medians. It also says that the four failed after-pair windows look like
+    the measurement's own teardown, so the next measurement starts its
+    after-window after a settle period fixed before measuring. Gate B's
+    per-generation rule is recorded as failed, with the design to be
+    revisited, not changed in TFP-231.
+- **As built (2026-12-04, Claude Code):**
+  - **The harness** (`benchmarks/sandbox-measure/`, imported by nothing in
+    `src/`, and kept out of the image with all of `benchmarks/`):
+    - `make-specs.mts` builds the three committed stand-in specs from the
+      product's own generators (`mockGenerate`'s Toolshop template with three
+      stand-ins; `gapSpec` with one unmarked test; the refused-host spec).
+      `hashes.json` pins each one's bytes.
+    - `sides.mts` runs the host side as the executor does (`createRunFolder`,
+      Playwright's CLI with the run config, the product's reporters, one
+      worker, no retries, 30 s). It runs the sandbox side through
+      `runSandboxPass` (per run) and `runGapSpec` (per check), and reads the
+      spec, config and proxy config each sandbox call wrote, during the call.
+    - `rules.mts` holds every judgement as a pure function: admission, the
+      same bytes, Playwright versions, the request cap, the split from
+      Docker's events, the allowed set, statuses keyed by describe path,
+      ruling 7, the loaded settings key by key, both decisions' statistics,
+      the load rule and the alternating order.
+    - `measure.mts` stops, and writes `stopped.json`, on any broken
+      invariant.
+    - `overnight.ps1` runs the gated series, the 4-CPU series and the image's
+      cold cost as their own process, keeping Windows awake for that process
+      only.
+  - **Also delivered:** `check:template-unchanged` now fails on 0 inputs
+    (`compare.mjs`; ruling 9). RUN-117 describes the harness's tests.
+  - **The measurement** (`benchmarks/2026-12-04-tfp-231/outcome.md`):
+    - **Decision 6, per run:** median 12.8 s more (12.1–13.5 s), which
+      **passes**.
+    - **Decision 6, per generation:** 5.72 s per check × 15 = 85.9 s, which
+      **fails**. The sum is recorded ungated: 98.7 s.
+    - **Where a check's time goes** (medians): set-up 0.90 s, container
+      start 0.21 s, the tests' own time 6.84 s (3.25 s on the host), removal
+      0.83 s, other 0.66 s. Docker's own steps cost about 2.6 s; the rest is
+      the tests running slower inside the 2-CPU container.
+    - **Decision 7:** passes. 6 of 6 tests were the same in all 5 pairs,
+      with none flaky, and the refused host was refused and named every
+      time.
+    - **The image's first-run cost:** 241.8 s from nothing, ungated.
+    - **The 4-CPU series:** one pair only, ungated (6.6 s per run, 4.2 s per
+      check). It was stopped by four after-pair windows of 15.7–16.3%.
+    - **Template check:** 172 inputs, 172 identical, 0 different.
+  - **Red first:** each of the harness's 46 guards was removed in turn; its
+    test ran and failed, and the guard was put back. The scratchpad script
+    `tfp231-red-first.mjs` logged every failure. The template check's
+    0-inputs test failed before its fix ("Missing expected exception"). The
+    late-morning rulings' three tests failed before their code: 39 pass, 3
+    fail.
+  - **Reviews:**
+    - five rounds on the build, each with `/ponytail-review` and a
+      fresh-context `/code-review`;
+    - the code review's findings that held were fixed red first;
+    - stopped by the owner (late-morning ruling 6).
+  - **Full suites, once, on the final code** (2026-12-04; Docker up; a
+    temporary `LOCALAPPDATA`, with the real browsers):
+    - `test:unit`: 1113 tests, 1111 passed, 0 failed, 2 skipped, in 19.8 min.
+      Both skips are Windows-only: "POSIX only: on Windows the hang case
+      above covers the shell", and a symbolic-link test ("this machine can't
+      make a symbolic link (EPERM)").
+    - `test:regression`: 141 passed, in 11.2 min.
+    - `check:template-unchanged origin/main`: 172 identical. The first call
+      left out the base ref, printed its usage and exited 2.
+    - `check:old-name`: passed.
+  - **Left for the design revisit, not changed here:** the per-generation
+    overhead. Keeping one container warm would save at most Docker's ~2.6 s
+    per check. On its own, that wouldn't bring 15 checks under 60 s.
+  - **Known, not fixed here:** TFFU-001's `/S+/`, a template defect that
+    affects both sides equally (late-morning ruling 4). Also the sandbox-only
+    timeout of "a product page shows its name and price", seen in 1 of 9
+    one-pair dry runs and in none of the 5 measured pairs.
 
 ## Recommended Execution Order
 
@@ -1722,3 +1869,14 @@ green** (merged 2026-11-29). The evidence:
 ### Gate B — In use and measured
 - TFP-230, TFP-312, TFP-313 and TFP-231 landed and independently verified.
 - The 60 s rule is applied and recorded.
+
+**Result (2026-12-04, TFP-231):**
+- **The 60 s rule** was applied and recorded. Per run it **passed** (median
+  12.8 s more).
+- **Per generation it failed** (85.9 s at 15 checks), so the design is to
+  be revisited (Decision 6). The tests' own time inside the container is
+  most of the overhead (6.84 s against 3.25 s per check), so keeping a
+  container warm wouldn't be enough on its own.
+- **Decision 7 passed**, and so did the template check (172 inputs, all
+  identical).
+- **Evidence:** `benchmarks/2026-12-04-tfp-231/outcome.md`.
