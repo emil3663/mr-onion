@@ -396,3 +396,8 @@ export function loadStop(waitedMs: number, repeatsInARow: number): string | null
 export function firstSide(pairIndex: number): "host" | "sandbox" {
     return pairIndex % 2 === 0 ? "host" : "sandbox";
 }
+
+/** TFP-314's Step 1: a CPU-limit variant gets 5 more pairs when its per-check median × 15 is within 54-66 s. */
+export function diagnosticNeedsMorePairs(first: Figures): boolean {
+    return first.pairs === PAIRS && inBand(first.perGenerationMs);
+}

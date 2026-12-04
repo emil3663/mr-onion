@@ -26,6 +26,8 @@ export const QUIET_BUSY_PERCENT = 15;
 export const QUIET_WINDOW_MS = 10_000;
 export const QUIET_WAIT_LIMIT_MS = 30 * 60_000;
 export const MAX_REPEATS_IN_A_ROW = 3;
+/** TFP-314: the window after a pair starts 20 s after it, so its own teardown isn't judged as background load (TFP-231). */
+export const SETTLE_MS = 20_000;
 
 /** The same timeouts on both sides (ruling 7): the product's 30 s per test; one worker, no retries. */
 export const TEST_TIMEOUT_MS = 30_000;

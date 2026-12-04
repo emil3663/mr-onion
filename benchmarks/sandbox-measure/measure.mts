@@ -8,7 +8,7 @@
 // ungated series of 5 pairs at that sandbox CPU limit (mid-build ruling 3). --image-cost measures the first-run cost alone.
 // Writes <out>/set-up.json, <out>/results.json after every pair, and <out>/verdict.json at the end (outcome.md is
 // written from them). A stop writes <out>/stopped.json with its reason.
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { cpus, tmpdir } from "node:os";
@@ -18,19 +18,19 @@ import { createRunFolder, removeRunFolder } from "@/lib/run/run-folders";
 import { siteFolderName } from "@/lib/site-suites/store";
 import { dataDir } from "@/lib/storage/data-dir";
 import { SANDBOX_BASE_IMAGE, SANDBOX_PLAYWRIGHT_VERSION, sandboxImageTag } from "@/lib/sandbox/image";
-import { SANDBOX_LIMITS, SANDBOX_TIMING_FILE, sandboxConfig, sandboxReady, sandboxRunArgs } from "@/lib/sandbox/sandbox";
+import { SANDBOX_LIMITS, SANDBOX_TIMING_FILE, sandboxConfig, sandboxPruneArgs, sandboxReady, sandboxRunArgs } from "@/lib/sandbox/sandbox";
 import { sandboxEnv } from "@/lib/sandbox/run-pass";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { underBothNames } from "@/lib/settings";
 import { MORE_PAIRS, PAIRS, REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP, TOOLSHOP_API } from "./constants.mts";
 import {
-    admitSpec, allowedSetMissing, busyPercent, figures, firstSide, judgeDecision6, loadStop, needsMorePairs, windowTooBusy,
+    admitSpec, allowedSetMissing, busyPercent, diagnosticNeedsMorePairs, figures, firstSide, judgeDecision6, loadStop, median, needsMorePairs, windowTooBusy,
     expectedKeys, hostFlakesByPair, pairsWithDifferentResults, runFolderConfigAddsOnlyItsFolder, passOrFail, requestCapCheck, settingsDiffer, ruleSevenBroken, scoreDecision7, sideIncomplete, sidesDiffer, splitFromEvents, versionsDiffer,
     type Decision7Run, type LoadedConfig, type SandboxSplit,
 } from "./rules.mts";
 import { buildSpecs } from "./make-specs.mts";
-import { hostArgs, hostEnv, hostEnvNames, resetToolshop, runHost, runSandboxCheck, runSandboxRun, sampleBusy, seedCrawlRecord, startRefusedHost, watchDockerEvents, type SideResult } from "./sides.mts";
+import { hostArgs, hostEnv, hostEnvNames, resetToolshop, runHost, runSandboxCheck, runSandboxRun, sampleBusy, seedCrawlRecord, settledAfterWindow, startRefusedHost, timeReadinessAndSweep, watchDockerEvents, type SideResult } from "./sides.mts";
 
 const arg = (name: string) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const out = arg("--out");
@@ -186,7 +186,7 @@ const REFUSED_KEY = EXPECTED["refused-host.spec.ts"][0];
 const TARGETS = [TOOLSHOP, TOOLSHOP_API].map((url) => ({ host: "localhost", port: Number(new URL(url).port) }));
 
 interface SideRecord extends SideResult { resetMs: number; split?: SandboxSplit | string }
-interface PairRecord { index: number; first: "host" | "sandbox"; busyPercent: number; windowBefore?: number; windowAfter?: number; specs: Record<string, { host: SideRecord; sandbox: SideRecord; diffMs: number }> }
+interface PairRecord { index: number; first: "host" | "sandbox"; busyPercent: number; windowBefore?: number; windowAfter?: number; readinessMs?: number | null; sweepMs?: number | null; overheadProblem?: string | null; specs: Record<string, { host: SideRecord; sandbox: SideRecord; diffMs: number }> }
 
 async function runSide(spec: string, side: "host" | "sandbox"): Promise<SideRecord> {
     const resetMs = await resetToolshop();
@@ -238,6 +238,20 @@ async function runPair(index: number): Promise<PairRecord> {
     return record;
 }
 
+/** The stale-network sweep, as each sandbox call runs it (sandboxPruneArgs), with the same 30 s limit. */
+const dockerSweep = () => new Promise<boolean>((resolve) => {
+    execFile("docker", sandboxPruneArgs(), { timeout: 30_000 }, (error) => resolve(!error));
+});
+/** TFP-314's Step 1: the medians of the readiness and sweep times over the kept pairs, and any that failed. */
+const overheadFigures = (pairs: PairRecord[]) => {
+    const times = (key: "readinessMs" | "sweepMs") => pairs.map((p) => p[key]).filter((ms): ms is number => typeof ms === "number");
+    return {
+        timedOncePerPairByTheHarness: true,
+        readiness: times("readinessMs").length ? { medianMs: median(times("readinessMs")), minMs: Math.min(...times("readinessMs")), maxMs: Math.max(...times("readinessMs")), timed: times("readinessMs").length } : null,
+        sweep: times("sweepMs").length ? { medianMs: median(times("sweepMs")), minMs: Math.min(...times("sweepMs")), maxMs: Math.max(...times("sweepMs")), timed: times("sweepMs").length } : null,
+        problems: pairs.filter((p) => p.overheadProblem).map((p) => ({ pair: p.index, problem: p.overheadProblem })),
+    };
+};
 const kept: PairRecord[] = [];
 const repeated: Array<{ index: number; busyPercent: number; windowAfter: number }> = [];
 const waits: Array<{ waitedMs: number; lastBusyPercent: number }> = [];
@@ -263,7 +277,13 @@ while (kept.length < target) {
     const pair = await runPair(kept.length);
     pair.busyPercent = busyPercent(before, cpus());
     pair.windowBefore = busy;
-    pair.windowAfter = await sampleBusy();
+    // TFP-314's Step 1: the readiness check and the stale-network sweep, timed once per pair, before the settle.
+    const overhead = await timeReadinessAndSweep({ ready: () => sandboxReady(), sweep: () => dockerSweep() });
+    pair.readinessMs = overhead.readinessMs;
+    pair.sweepMs = overhead.sweepMs;
+    pair.overheadProblem = overhead.problem;
+    // TFP-314: the window after a pair starts after a 20 s settle, so its own teardown isn't judged as background load.
+    pair.windowAfter = await settledAfterWindow((ms) => new Promise((resolve) => setTimeout(resolve, ms)), () => sampleBusy());
     if (!ignoreLoad && windowTooBusy(pair.windowAfter)) {
         repeated.push({ index: pair.index, busyPercent: pair.busyPercent, windowAfter: pair.windowAfter });
         repeatsInARow += 1;
@@ -278,6 +298,11 @@ while (kept.length < target) {
     if (dryPairs === null && ungatedCpus === null && kept.length === PAIRS) {
         const first = figures(kept.map((p) => p.specs["run-pass.spec.ts"].diffMs), kept.map((p) => p.specs["gap-check.spec.ts"].diffMs));
         if (needsMorePairs(first)) target = PAIRS + MORE_PAIRS;
+    }
+    // TFP-314's Step 1: a CPU-limit variant gets 5 more pairs when its per-check median × 15 is within 54-66 s.
+    if (dryPairs === null && ungatedCpus !== null && kept.length === PAIRS) {
+        const first = figures(kept.map((p) => p.specs["run-pass.spec.ts"].diffMs), kept.map((p) => p.specs["gap-check.spec.ts"].diffMs));
+        if (diagnosticNeedsMorePairs(first)) target = PAIRS + MORE_PAIRS;
     }
 }
 } catch (error) {
@@ -297,8 +322,8 @@ const runs: Decision7Run[] = kept.map((pair) => ({
 const hostFlakes = hostFlakesByPair(runs, REFUSED_KEY);
 if (ungatedCpus !== null) {
     // Mid-build ruling 3: the extra series at another CPU limit decides nothing; its figures are recorded, ungated.
-    await writeFile(join(out, "verdict.json"), JSON.stringify({ ungated: true, sandboxCpus: ungatedCpus, figures: final, hostFlakes }, null, 2));
-    console.log(JSON.stringify({ ungated: true, sandboxCpus: ungatedCpus, figures: final }, null, 2));
+    await writeFile(join(out, "verdict.json"), JSON.stringify({ ungated: true, sandboxCpus: ungatedCpus, figures: final, hostFlakes, pairsWithDifferentResults: pairsWithDifferentResults(runs, REFUSED_KEY), readinessAndSweep: overheadFigures(kept) }, null, 2));
+    console.log(JSON.stringify({ ungated: true, sandboxCpus: ungatedCpus, figures: final, readinessAndSweep: overheadFigures(kept) }, null, 2));
     process.exit(0);
 }
 const decision7 = playwrightDiffers ? null : scoreDecision7(runs, REFUSED_KEY, { host: "localhost", port: REFUSED_HOST_PORT });
@@ -309,7 +334,7 @@ const differing = pairsWithDifferentResults(runs, REFUSED_KEY);
 const decision6 = differing.length === 0 ? decision6Raw : { ...decision6Raw, perRunPasses: null, perGenerationPasses: null, notJudged: `pair(s) ${differing.join(", ")} gave different results on the two sides, so their times may come from a sandbox that didn't do the same work` };
 if (dryPairs !== null) {
     // A dry run gives no verdict (the build review): the figures only.
-    await writeFile(join(out, "verdict.json"), JSON.stringify({ dryRun: true, noVerdict: "a dry run (--pairs) skips the band's extra pairs and may skip the load rule", figures: final, pairsWithDifferentResults: differing, hostFlakes }, null, 2));
+    await writeFile(join(out, "verdict.json"), JSON.stringify({ dryRun: true, noVerdict: "a dry run (--pairs) skips the band's extra pairs and may skip the load rule", figures: final, pairsWithDifferentResults: differing, hostFlakes, readinessAndSweep: overheadFigures(kept) }, null, 2));
     console.log(JSON.stringify({ dryRun: true, figures: final, pairsWithDifferentResults: differing }, null, 2));
     process.exit(0);
 }

@@ -9,15 +9,15 @@ import { MR_ONION_USUAL_PORTS } from "@/lib/sandbox/network";
 import { createRunFolder } from "@/lib/run/run-folders";
 import { gapOutcomeOf } from "@/lib/gap-writer/gap-run";
 import { pathToFileURL } from "node:url";
-import { REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP } from "./constants.mts";
+import { REFUSED_HOST_PORT, SETTLE_MS, SPECS_DIR, TOOLSHOP } from "./constants.mts";
 import { buildSpecs } from "./make-specs.mts";
 import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
 import {
-    admitSpec, allowedSetMissing, busyPercent, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
+    admitSpec, allowedSetMissing, busyPercent, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
     versionsDiffer, windowTooBusy, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
-import { capturing, hostArgs } from "./sides.mts";
+import { capturing, hostArgs, settledAfterWindow, timeReadinessAndSweep } from "./sides.mts";
 
 const ROOT = join(SPECS_DIR, "..", "..", "..");
 const HASHES: Record<string, string> = JSON.parse(readFileSync(join(SPECS_DIR, "hashes.json"), "utf8"));
@@ -235,6 +235,36 @@ test("the 54-66 s band asks for 5 more pairs on the figure being judged, per run
     assert.equal(needsMorePairs(figures([60_000, 60_000, 60_000, 60_000, 60_000], [2_000, 2_000, 2_000, 2_000, 2_000])), true, "per run in the band");
     assert.equal(needsMorePairs(figures([20_000, 20_000, 20_000, 20_000, 20_000], [4_100, 4_100, 4_100, 4_100, 4_100])), true, "4.1 s × 15 = 61.5 s");
     assert.equal(needsMorePairs(figures(Array(10).fill(60_000), Array(10).fill(4_100))), false, "never past 10");
+});
+
+// TFP-314's Step 1: the diagnostic at CPU limits 2, 4 and 6.
+
+test("TFP-314: a diagnostic variant gets 5 more pairs only when its per-check median × 15 is within 54-66 s", () => {
+    assert.equal(diagnosticNeedsMorePairs(figures(Array(5).fill(12_000), Array(5).fill(3_000))), false, "3.0 s × 15 = 45 s");
+    assert.equal(diagnosticNeedsMorePairs(figures(Array(5).fill(12_000), Array(5).fill(3_700))), true, "3.7 s × 15 = 55.5 s");
+    assert.equal(diagnosticNeedsMorePairs(figures(Array(5).fill(60_000), Array(5).fill(3_000))), false, "per run in the band doesn't count");
+    assert.equal(diagnosticNeedsMorePairs(figures(Array(10).fill(12_000), Array(10).fill(3_700))), false, "never past 10");
+});
+
+test("TFP-314: the window after a pair starts only after the 20 s settle", async () => {
+    const order: string[] = [];
+    const busy = await settledAfterWindow(async (ms) => { order.push(`wait ${ms}`); }, async () => { order.push("sample"); return 7; });
+    assert.equal(busy, 7);
+    assert.deepEqual(order, [`wait ${SETTLE_MS}`, "sample"]);
+    assert.equal(SETTLE_MS, 20_000);
+});
+
+test("TFP-314: the readiness check and the stale-network sweep are timed separately, and a failure is no time", async () => {
+    let now = 0;
+    const clock = () => now;
+    const timed = await timeReadinessAndSweep({ ready: async () => { now += 400; return null; }, sweep: async () => { now += 250; return true; } }, clock);
+    assert.deepEqual(timed, { readinessMs: 400, sweepMs: 250, problem: null });
+    const notReady = await timeReadinessAndSweep({ ready: async () => "Docker isn't running", sweep: async () => true }, clock);
+    assert.equal(notReady.readinessMs, null);
+    assert.match(notReady.problem ?? "", /readiness: Docker isn't running/);
+    const sweepFailed = await timeReadinessAndSweep({ ready: async () => null, sweep: async () => false }, clock);
+    assert.equal(sweepFailed.sweepMs, null);
+    assert.match(sweepFailed.problem ?? "", /sweep/);
 });
 
 test("the two limits are judged separately and their sum recorded", () => {

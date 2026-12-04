@@ -118,11 +118,22 @@ difference, only when the sandbox matches the host's majority (ruling 2,
 Amended 2026-12-04, mid-build ruling 1:
 - Before a pair starts, a 10 s window must show the CPU under 15%, read from
   `os.cpus()` idle-time deltas.
-- After the pair, another 10 s window is measured. If it's busy, the pair is
-  repeated.
+- After the pair, another 10 s window is measured, starting 20 s after the
+  pair ends (TFP-314), so the pair's own teardown isn't judged as background
+  load. If it's busy, the pair is repeated.
 - The pair's own CPU is recorded, but not gated.
 - The harness stops (no result) after 30 minutes without a quiet window, or
   after 3 pairs in a row are repeated.
+
+## TFP-314's diagnostic
+
+`overnight.ps1 -Out <folder> -Cpus 2,4,6` runs one ungated series per
+CPU limit, in that order, and nothing else. A variant whose per-check median
+× 15 falls in 54-66 s gets 5 more pairs. After each kept pair, the harness
+times the readiness check (`sandboxReady`) and the stale-network sweep
+(`sandboxPruneArgs`). It runs them itself, because the product's routes give
+no hook inside a call; `verdict.json` reports their medians under
+`readinessAndSweep`.
 
 ## Running it
 
@@ -160,4 +171,5 @@ Each run writes these files to its output folder:
 
 `harness.test.mts` is part of `npm run test:unit`. Each guard was seen failing
 first: the guard was removed, its test ran and failed, and the guard was put
-back (46 guards). The evidence is in TFP-231's As-built.
+back (50 guards, TFP-314's three included). The evidence is in TFP-231's
+As-built and TFP-314's.

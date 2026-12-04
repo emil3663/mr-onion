@@ -12,7 +12,7 @@ import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing
 import { underBothNames } from "@/lib/settings";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { runSandboxPass } from "@/lib/sandbox/run-pass";
-import { GAP_CHECK_TIMEOUT_MS, HERE, QUIET_WINDOW_MS, REFUSED_HOST_PORT, RUN_PASS_TIMEOUT_MS, TEST_TIMEOUT_MS, TOOLSHOP } from "./constants.mts";
+import { GAP_CHECK_TIMEOUT_MS, HERE, QUIET_WINDOW_MS, REFUSED_HOST_PORT, SETTLE_MS, RUN_PASS_TIMEOUT_MS, TEST_TIMEOUT_MS, TOOLSHOP } from "./constants.mts";
 import { busyPercent, gapCheckStatus, sha256, statusesOf, type DockerEvent, type ProxyConfig, type Status } from "./rules.mts";
 
 export interface SideResult {
@@ -218,4 +218,28 @@ export async function seedCrawlRecord(dataDir: string, folder: string) {
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, "profile.json"), await readFile(join(HERE, "crawl-profile.json"), "utf8"), "utf8");
     return dir;
+}
+
+/** TFP-314: the window after a pair, sampled once the settle period has passed. */
+export async function settledAfterWindow(wait: (ms: number) => Promise<void>, sample: () => Promise<number>): Promise<number> {
+    await wait(SETTLE_MS);
+    return sample();
+}
+
+/**
+ * TFP-314's Step 1: the readiness check and the stale-network sweep each sandbox call runs before its own work, timed
+ * separately. The product's routes give no hook inside a call, so the harness runs the same two (sandboxReady and
+ * sandboxPruneArgs) itself, once per kept pair. A step that fails gives no time, and says why.
+ */
+export async function timeReadinessAndSweep(steps: { ready: () => Promise<string | null>; sweep: () => Promise<boolean> }, clock: () => number = () => performance.now()): Promise<{ readinessMs: number | null; sweepMs: number | null; problem: string | null }> {
+    const problems: string[] = [];
+    let started = clock();
+    const notReady = await steps.ready();
+    const readinessMs = notReady === null ? clock() - started : null;
+    if (notReady !== null) problems.push(`readiness: ${notReady}`);
+    started = clock();
+    const swept = await steps.sweep();
+    const sweepMs = swept ? clock() - started : null;
+    if (!swept) problems.push("sweep: the stale-network sweep failed");
+    return { readinessMs, sweepMs, problem: problems.length ? problems.join("; ") : null };
 }

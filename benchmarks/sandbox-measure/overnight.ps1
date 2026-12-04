@@ -9,12 +9,17 @@
   A temporary LOCALAPPDATA of its own, never the real one, with PLAYWRIGHT_BROWSERS_PATH set to the real browsers
   first (TFP-290). It starts the local Toolshop (sprint5) if it isn't answering. While it runs, it asks Windows not to
   sleep (SetThreadExecutionState, for this process only; no power setting is changed).
+  With -Cpus 2,4,6 it runs TFP-314's diagnostic instead: one ungated series per CPU limit, nothing else.
   Start it detached, so it outlives the terminal and VS Code:
     Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
       CommandLine = 'powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks\sandbox-measure\overnight.ps1 -Out benchmarks\<date>-tfp-231'
       CurrentDirectory = '<repo root>' }
 #>
-param([Parameter(Mandatory = $true)][string]$Out)
+param(
+    [Parameter(Mandatory = $true)][string]$Out,
+    # TFP-314's Step 1: the diagnostic instead, one ungated series per CPU limit, in this order (for example 2,4,6).
+    [int[]]$Cpus
+)
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Repo
@@ -46,6 +51,10 @@ $Steps = @(
     @{ Name = "cpus-4"; Args = @("--out", (Join-Path $Out "cpus-4"), "--cpus", "4") },
     @{ Name = "image-cost"; Args = @("--out", (Join-Path $Out "image-cost"), "--image-cost") }
 )
+if ($Cpus) {
+    $Steps = @($Cpus | ForEach-Object { @{ Name = "cpus-$_"; Args = @("--out", (Join-Path $Out "cpus-$_"), "--cpus", "$_") } })
+    Write-Log "TFP-314 diagnostic: CPU limits $($Cpus -join ', ')"
+}
 foreach ($Step in $Steps) {
     Write-Log "step $($Step.Name): started"
     & node @Node @($Step.Args) *>> (Join-Path $Out "$($Step.Name).log")
