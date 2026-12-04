@@ -1830,10 +1830,110 @@ fixture.
   - **Left for the design revisit, not changed here:** the per-generation
     overhead. Keeping one container warm would save at most Docker's ~2.6 s
     per check. On its own, that wouldn't bring 15 checks under 60 s.
+    **Corrected 2026-12-04 (planning session):** wrong by its own figures:
+    5.72 s less ~2.6 s is ~3.1 s per check, ~47 s at 15 checks, under 60 s.
+    See TFP-314.
   - **Known, not fixed here:** TFFU-001's `/S+/`, a template defect that
     affects both sides equally (late-morning ruling 4). Also the sandbox-only
     timeout of "a product page shows its name and price", seen in 1 of 9
     one-pair dry runs and in none of the 5 measured pairs.
+
+### TFP-314 — Gap checks within the 60 s rule: measure first, then the simplest fix that reaches the target
+
+- **Phase:** 45 · **Priority:** P1 · **Labels:** `security`, `sandbox`,
+  `performance`
+- **Problem it solves:** Gate B's per-generation rule fails: a gap check
+  adds 5.72 s, so 15 checks add 85.9 s against 60 s (TFP-231). Most of it is
+  the tests' own time inside the container (6.84 s against 3.25 s on the
+  host); Docker's own steps are about 2.6 s.
+- **Target (planning session, 2026-12-04):** 3.6 s or less per check, so
+  54 s at 15 checks: a margin under the 60 s rule, not a scrape. Gate B is
+  still judged against 60 s.
+- **Owner decision (Emil, 2026-12-04, evening): measure before choosing a
+  design, and choose the most stable fix that reaches the target.** Stable
+  means no new containment logic and no dependence on how Docker happens to
+  behave today. Two plan reviews showed the designs that remove Docker's
+  steps (B, then C) need new containment logic in the most
+  security-sensitive code, and that paper estimates of their savings were
+  wrong twice. The CPU limit, the largest lever, touches no isolation.
+- **Step 1 — a diagnostic measurement (ungated, no product code):**
+  - TFP-231's harness, under its rules (quiet windows under 15 %, a 20 s
+    settle before each after-pair window), run on a quiet machine.
+  - Per check and per run, 5 pairs each, at the sandbox's CPU limit of 2
+    (today's, re-measured the same session for a fair comparison), 4 and 6.
+    If a variant's per-check median × 15 falls in 54 to 66 s, 5 more pairs
+    for that variant.
+  - Per check, the time spent on its readiness check and its stale-network
+    sweep (the `docker` commands each check runs before its own work),
+    recorded separately.
+  - Results go to `benchmarks/<date>-tfp-314-diagnostic/`, redacted.
+- **Outcomes, decided before measuring:**
+  1. **If 4 CPUs reaches 3.6 s or less per check:** build the CPU fix at 4.
+  2. **Otherwise, if 6 CPUs does:** build the CPU fix at 6.
+  3. **Otherwise, if the best CPU result less the measured readiness and
+     sweep time reaches 3.6 s:** build the CPU fix plus the two cheap
+     savings: the readiness check once per process, and the stale-network
+     sweep once per generation. Neither shares anything between checks.
+  4. **Otherwise:** no build. The design comes back to the owner, with C or
+     D and every finding below.
+- **The CPU fix (outcomes 1 to 3):**
+  - The limit comes from Docker's own count (`docker info`, NCPU), not the
+    host's: `min(chosen, max(2, NCPU − 2), NCPU)`. It is never 0 (which
+    Docker reads as no limit), never below today's 2 where Docker has 2,
+    never more than Docker has (which Docker refuses), and leaves the app
+    and the model two CPUs where it can. If Docker doesn't report a count,
+    today's 2.
+  - A resource cap, not an isolation control: a hostile body can use more
+    CPU for up to its 3-minute timeout per check.
+  - TFP-228's other limits, how output is read, and every check's own
+    container, network and proxy are unchanged.
+- **Design check (pre-build) for the CPU fix:**
+  - **Invariants:** every untrusted body in a fresh container with its own
+    network and proxy; output read exactly as TFP-228 reads it; the CPU
+    limit within the bounds above.
+  - **Attacks, each a red-first test:** `--cpus` on Docker reporting 1, 2,
+    4 and 12 CPUs, and no count (never 0, never above Docker's count, today's
+    2 when unknown); Docker refusing the value doesn't masquerade as "start
+    Docker Desktop". For the cheap savings, if built: Docker stopping
+    between two generations is still caught (the readiness result isn't
+    trusted past a failure), and the sweep never removes a network a live
+    check (the app's or the CLI's) is using.
+  - **Consequences:** a run's pass gets the CPUs too (per run re-measured,
+    the sum recorded); a hostile generation's extra load is bounded by the
+    same 3-minute timeout per check as today.
+- **Future-proofing, recorded with the result:** the machine it was
+  measured on (12 CPUs), and the smallest machine it's expected to pass on;
+  the 15-check bound follows the gap writer's defaults (5 gaps × 3
+  attempts), so a change to those defaults means this rule is re-measured,
+  not assumed.
+- **The fallback, designed and reviewed, not built: options B, C and D.**
+  - **B** (one network and proxy per generation): shared state between
+    untrusted bodies; needs a lifetime and health rule, an owner and sweep,
+    no overlapping checks, per-check refusals, a fixed allowed set and an
+    amendment to Decision 3. Alone it would give about 4.8 s per check.
+  - **C** (read once exited, remove in the background), from its plan
+    review (2026-12-04): the test container's `--rm` must go (Docker waits
+    for it); removal is three removals (container, proxy, network) and the
+    whole teardown order must move; reads after background removal race
+    (remember the confirmed exit, or remove only after every read and the
+    credential scan); a report read before Docker Desktop has synced it can
+    parse as a pass (needs a completeness check); "exited" must be exactly
+    `exited` or `dead` with restart policy `no`; a container that won't exit
+    is force-removed on timeout; the sweep is `docker container prune` by
+    label with `until=10m`; the credential scan waits on the same exit check;
+    the harness must time 15 checks back to back to show the moved cost.
+  - **D** (B and C): both sets.
+  - **E** (a warm container shared by bodies): ruled out.
+- **Corrections:** the wrong "warm container" conclusion in TFP-231's
+  results carries a dated correction in all three places.
+- **Acceptance criteria (for the build Step 1 chooses):**
+  1. Every attack above for the built parts is a test, seen failing first.
+  2. TFP-231's harness, under its rules: the per-check median is 3.6 s or
+     less over 5 pairs, and per run passes Decision 6.
+  3. Decision 7 still passes on the Toolshop.
+  4. TFP-228's other limits are unchanged, shown by its existing tests.
+  5. Both reviews before the full suites; then the full unit suite, the
+     regression run and `check:template-unchanged` on the final code.
 
 ## Recommended Execution Order
 
@@ -1843,6 +1943,7 @@ fixture.
 4. TFP-312 (found after TFP-230 was verified).
 5. TFP-313 (D67, added 2026-12-03).
 6. TFP-231.
+7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; measure, then the simplest fix).
 
 ## Suggested Milestone Gates
 
@@ -1867,7 +1968,7 @@ green** (merged 2026-11-29). The evidence:
 | D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
-- TFP-230, TFP-312, TFP-313 and TFP-231 landed and independently verified.
+- TFP-230, TFP-312, TFP-313, TFP-231 and TFP-314 landed and independently verified.
 - The 60 s rule is applied and recorded.
 
 **Result (2026-12-04, TFP-231):**
@@ -1876,7 +1977,10 @@ green** (merged 2026-11-29). The evidence:
 - **Per generation it failed** (85.9 s at 15 checks), so the design is to
   be revisited (Decision 6). The tests' own time inside the container is
   most of the overhead (6.84 s against 3.25 s per check), so keeping a
-  container warm wouldn't be enough on its own.
+  container warm wouldn't be enough on its own. **Corrected 2026-12-04
+  (planning session):** by its own figures, removing Docker's ~2.6 s per
+  check alone would pass (~47 s); the tests' own time is still most of the
+  overhead. See TFP-314.
 - **Decision 7 passed**, and so did the template check (172 inputs, all
   identical).
 - **Evidence:** `benchmarks/2026-12-04-tfp-231/outcome.md`.

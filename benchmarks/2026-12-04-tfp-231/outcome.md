@@ -58,6 +58,11 @@ the ~2.6 s, but on its own it wouldn't bring 15 checks under 60 s (15 × about
 3.1 s is about 47 s, if the tests' own extra time stayed the same). This is
 an observation for the design revisit, not a measured alternative.
 
+**Corrected 2026-12-04 (planning session):** the sentence above is wrong by its
+own figures: about 47 s is under 60 s, so removing Docker's steps alone would
+pass. The figures stand; the conclusion doesn't. See TFP-314 in the Phase 45
+record.
+
 ### Load
 
 Every kept pair's windows were under 15%. Before: 8.8–14.0%. After:
