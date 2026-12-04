@@ -1935,6 +1935,78 @@ fixture.
   5. Both reviews before the full suites; then the full unit suite, the
      regression run and `check:template-unchanged` on the final code.
 
+- **Step 1's result (diagnostic, 2026-12-04, verified by the planning
+  session 2026-12-05 against the raw files;
+  `benchmarks/2026-12-04-tfp-314-diagnostic/`): outcome 4, no build.**
+
+  | CPU limit | Pairs | Per check (median) | × 15 | Per run (median) |
+  | --- | --- | --- | --- | --- |
+  | 2 (today's) | 5 | 6.08 s | 91.2 s | 10.83 s |
+  | 4 | 5 | 4.59 s | 68.8 s | 6.59 s |
+  | 6 | 2 only (stopped: three busy after-windows in a row) | 3.70 s, 4.88 s | - | 6.67 s, 37.77 s |
+
+  - Readiness and the stale-network sweep took about 0.26 s per check
+    together, so outcome 3 adds little.
+  - **The 6-CPU series is not rerun (planning session, 2026-12-05):** its
+    two pairs don't suggest the 3.86 s outcome 3 would need; each step up in
+    CPU gave less (2 to 4 saved about 1.5 s); and 6 CPUs is what kept the
+    machine busy after each pair, the opposite of a stable choice.
+  - **What CPU doesn't reach:** Docker's own steps stay about 2.1 s at any
+    limit, and at 4 CPUs the tests still take 5.00 s in the container against
+    3.25 s on the host. That remaining ~1.75 s is TFP-315's question.
+  - **A second sandbox-only timeout:** in 6-CPU pair 2, "stand-in: the
+    sign-in page has its form" timed out at 30 s in the sandbox and passed on
+    the host, with nothing refused. The first was TFP-231's dry run ("a
+    product page shows its name and price"). TFP-315.
+  - **Owner (Emil, 2026-12-05):** TFP-315 first; adjusting a threshold is
+    acceptable if evidence supports it, recorded as changed after measuring,
+    with its reasons.
+
+### TFP-315 — Why tests are slower in the sandbox, and why some stall
+
+- **Phase:** 45 · **Priority:** P1 · **Labels:** `sandbox`, `investigation`
+- **Problem it solves:** at 4 CPUs a gap check still adds 4.59 s. Docker's
+  own steps are ~2.1 s; the tests' own time is ~1.75 s longer in the
+  container than on the host, and CPU doesn't explain it. Two stand-in tests
+  have each timed out at 30 s in the sandbox only, with nothing refused: a
+  correctness risk for Decision 7 as well as a cost.
+- **Scope:** an investigation. No product code; benchmark code and its
+  tests only, on a `tfp-315-investigation` branch.
+  1. **The two timeouts:** read the traces the sandbox keeps on failure
+     (`trace: 'retain-on-failure'`) for both, and say where each test waited:
+     the browser, the proxy, the relay to the local Toolshop, or the
+     Toolshop. If those traces weren't kept, reproduce: the same specs in
+     the sandbox at 4 CPUs until each has failed or 20 runs have passed,
+     with traces.
+  2. **The proxy and relay's share of the tests' time:** run the same
+     stand-in specs at 4 CPUs in the sandbox as the product runs them, and in
+     a diagnostic container identical except that it reaches the local
+     Toolshop directly, without the proxy or the relay. 5 pairs, TFP-231's
+     rules (quiet windows, the 20 s settle). Ungated: it explains, it doesn't
+     decide.
+- **Invariants:**
+  1. The diagnostic container exists only in the harness: nothing in `src/`
+     can start it, it runs only the harness's hash-allow-listed stand-in
+     specs, and the product's route is unchanged.
+  2. It reaches only the local Toolshop's own ports; no other host.
+  3. Its results are labelled diagnostic and never counted toward Decision
+     6, Decision 7 or Gate B.
+- **Attacks, each a red-first test in the harness:** a spec outside the
+  allow-list refused by the diagnostic route; nothing in `src/` importing it
+  (as TFP-231's harness); the diagnostic container unable to reach a host
+  other than the Toolshop's ports.
+- **Outcomes, decided before measuring:**
+  - If the proxy or relay accounts for most of the ~1.75 s, or for the
+    stalls: a ticket to fix it there (isolation unchanged), then re-measure
+    with TFP-231's harness, with the CPU fix at 4.
+  - If it doesn't: the design comes back to the owner with these numbers:
+    the CPU fix at 4 (measured, ~68.8 s), C or D with every recorded finding,
+    or a threshold changed on this evidence and recorded as such.
+  - Either way, the stalls get their own fix or explanation before Gate B:
+    an unexplained sandbox-only stall is a Decision 7 risk.
+- **Review of the plan:** one `/ponytail-review` of this section (it adds a
+  container route, even a diagnostic one), then build.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -1943,7 +2015,8 @@ fixture.
 4. TFP-312 (found after TFP-230 was verified).
 5. TFP-313 (D67, added 2026-12-03).
 6. TFP-231.
-7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; measure, then the simplest fix).
+7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
+8. TFP-315 (why tests are slower in the sandbox, and why some stall).
 
 ## Suggested Milestone Gates
 
@@ -1968,7 +2041,7 @@ green** (merged 2026-11-29). The evidence:
 | D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
-- TFP-230, TFP-312, TFP-313, TFP-231 and TFP-314 landed and independently verified.
+- TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls fixed or explained.
 - The 60 s rule is applied and recorded.
 
 **Result (2026-12-04, TFP-231):**
