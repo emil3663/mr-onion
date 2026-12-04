@@ -38,6 +38,8 @@ export function compareOutputs(base, head) {
     if (baseKeys.length !== headKeys.length || baseKeys.some((key) => !(key in head))) {
         throw new CheckError("the two sides did not run the same inputs");
     }
+    // TFP-231 (ruling 9): a check that compared nothing hasn't shown the template unchanged.
+    if (baseKeys.length === 0) throw new CheckError("there were no inputs to compare, so nothing was checked");
     const different = [];
     for (const key of baseKeys) {
         if (base[key] !== head[key]) different.push({ key, ...firstDifference(base[key], head[key]) });

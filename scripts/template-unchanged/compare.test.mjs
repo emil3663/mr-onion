@@ -96,3 +96,7 @@ test("applyRenameMap: every occurrence, each replacement after the one before it
     assert.equal(compareOutputs(outputs, { one: "MrOnion-Sample-1 and Mr Onion, MRONION_X", two: "nothing to rename" }).different.length, 0);
     assert.equal(compareOutputs(outputs, { one: "MrOnion-Sample-1 and Mr Onion, MRONION_Y", two: "nothing to rename" }).different.length, 1);
 });
+
+test("no inputs on either side is a failure, never 'every input identical' (TFP-231, ruling 9)", () => {
+    assert.throws(() => compareOutputs({}, {}), (error) => error instanceof CheckError && /no inputs/.test(error.message));
+});
