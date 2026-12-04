@@ -1,0 +1,91 @@
+{
+  "host": {
+    "playwright": "1.62.1",
+    "chromium": "151.0.7922.34",
+    "runFolderConfig": "import base from '../../playwright.config';\nexport default { ...base, testDir: '.' };\n",
+    "config": "import { defineConfig } from \"@playwright/test\";\nimport { RUN_CONTEXT_OPTIONS } from \"./src/lib/run/browser-context\";\nimport { setting } from \"./src/lib/settings\";\n\nexport default defineConfig({\n  testDir: \".playwright-runs\",\n  timeout: 30_000,\n  retries: 0,\n  workers: process.env.CI ? 1 : 2,\n  use: {\n    headless: true,\n    // TFP-092: set by the executor to this run's own login state when the run\n    // asked for a login, otherwise removed from the environment - so every\n    // test in an authenticated run starts signed in, and nothing else does.\n    storageState: setting(\"STORAGE_STATE\") || undefined,\n    // TFP-292 (hardening of the model-written test check): no downloads in any run. The template's own checks read\n    // a download link's address and never download it.\n    acceptDownloads: false,\n    trace: \"retain-on-failure\",\n    video: \"retain-on-failure\",\n    screenshot: \"only-on-failure\",\n  },\n  reporter: \"line\",\n  projects: [\n    {\n      name: \"chromium\",\n      // Shared with the run's login (src/lib/run/auth.ts) on purpose - see\n      // browser-context.ts.\n      use: {\n        ...RUN_CONTEXT_OPTIONS,\n      },\n    },\n  ],\n});\n",
+    "commands": {
+      "run": [
+        "<cli.js>",
+        "test",
+        "--config",
+        "<run folder config>",
+        "--reporter=<run folder>\\progress-reporter.cjs,<run folder>\\timing-reporter.cjs,json",
+        "--timeout=30000",
+        "--output=<run folder>/artifacts",
+        "--workers=1",
+        "--retries=0",
+        "--project=chromium"
+      ],
+      "check": [
+        "<cli.js>",
+        "test",
+        "--config",
+        "<run folder config>",
+        "--reporter=json",
+        "--timeout=30000",
+        "--output=<run folder>/artifacts",
+        "--workers=1",
+        "--retries=0",
+        "--project=chromium"
+      ]
+    },
+    "envNames": [
+      "APPDATA",
+      "ComSpec",
+      "CommonProgramFiles",
+      "CommonProgramFiles(x86)",
+      "CommonProgramW6432",
+      "FORCE_COLOR",
+      "HOME",
+      "HOMEDRIVE",
+      "HOMEPATH",
+      "LOCALAPPDATA",
+      "MRONION_INTERACTIVE",
+      "MRONION_TIMING_FILE",
+      "NUMBER_OF_PROCESSORS",
+      "OS",
+      "PATHEXT",
+      "PLAYWRIGHT_BROWSERS_PATH",
+      "PLAYWRIGHT_JSON_OUTPUT_FILE",
+      "PROCESSOR_ARCHITECTURE",
+      "Path",
+      "ProgramData",
+      "ProgramFiles",
+      "ProgramFiles(x86)",
+      "ProgramW6432",
+      "SystemDrive",
+      "SystemRoot",
+      "TEMP",
+      "TESTFORGE_INTERACTIVE",
+      "TESTFORGE_TIMING_FILE",
+      "TMP",
+      "USERPROFILE",
+      "windir"
+    ],
+    "requestCap": "isLocalDevelopmentHost(http://localhost:4200) = true: no request cap, as in the product"
+  },
+  "sandbox": {
+    "playwright": "1.62.1",
+    "pinned": "1.62.1",
+    "chromium": "151.0.7922.34",
+    "configs": {
+      "run": "// Written by Mr Onion for one sandbox run (TFP-228).\nexport default {\n    testDir: '/sandbox/specs',\n    outputDir: '/sandbox/out/artifacts',\n    reporter: [['json', { outputFile: '/sandbox/out/report.json' }], ['/sandbox/specs/timing-reporter.cjs'], ['/sandbox/specs/progress-reporter.cjs']],\n    workers: 1,\n    timeout: 30000,\n    use: {\n        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.\n        ...{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\",\"viewport\":{\"width\":1280,\"height\":720},\"screen\":{\"width\":1920,\"height\":1080},\"deviceScaleFactor\":1,\"isMobile\":false,\"hasTouch\":false,\"defaultBrowserType\":\"chromium\",\"locale\":\"en-US\"},\n        headless: true,\n        proxy: { server: 'http://proxy:3128', bypass: '<-loopback>' },\n        trace: 'retain-on-failure',\n        screenshot: 'only-on-failure',\n        video: 'retain-on-failure',\n    },\n    projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],\n};\n",
+      "check": "// Written by Mr Onion for one sandbox run (TFP-228).\nexport default {\n    testDir: '/sandbox/specs',\n    outputDir: '/sandbox/out/artifacts',\n    reporter: [['json', { outputFile: '/sandbox/out/report.json' }]],\n    workers: 1,\n    timeout: 30000,\n    use: {\n        // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.\n        ...{\"userAgent\":\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\",\"viewport\":{\"width\":1280,\"height\":720},\"screen\":{\"width\":1920,\"height\":1080},\"deviceScaleFactor\":1,\"isMobile\":false,\"hasTouch\":false,\"defaultBrowserType\":\"chromium\",\"locale\":\"en-US\"},\n        headless: true,\n        proxy: { server: 'http://proxy:3128', bypass: '<-loopback>' },\n        trace: 'retain-on-failure',\n        screenshot: 'only-on-failure',\n        video: 'retain-on-failure',\n    },\n    projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],\n};\n"
+    },
+    "envNames": {
+      "run": [
+        "MRONION_INTERACTIVE",
+        "MRONION_TIMING_FILE",
+        "TESTFORGE_INTERACTIVE"
+      ],
+      "check": [
+        "MRONION_INTERACTIVE",
+        "TESTFORGE_INTERACTIVE"
+      ]
+    },
+    "requestCap": "isLocalDevelopmentHost(http://localhost:4200) = true: no request cap, as in the product; runSandboxPass is given no requestCap"
+  },
+  "image": "mr-onion-sandbox:1.62.1-83f434a85c5d",
+  "cpus": "12 × 12th Gen Intel(R) Core(TM) i5-12450H"
+}

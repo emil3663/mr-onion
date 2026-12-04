@@ -1,0 +1,36 @@
+{
+  "ungated": true,
+  "sandboxCpus": 2,
+  "figures": {
+    "pairs": 5,
+    "perRun": {
+      "medianMs": 10833.55859999999,
+      "minMs": 9215.529600000009,
+      "maxMs": 12629.698699999833
+    },
+    "perCheck": {
+      "medianMs": 6077.647800000035,
+      "minMs": 5257.852799999993,
+      "maxMs": 6502.890500000212
+    },
+    "perGenerationMs": 91164.71700000053
+  },
+  "hostFlakes": [],
+  "pairsWithDifferentResults": [],
+  "readinessAndSweep": {
+    "timedOncePerPairByTheHarness": true,
+    "readiness": {
+      "medianMs": 195.47609999997076,
+      "minMs": 164.21420000004582,
+      "maxMs": 235.68260000017472,
+      "timed": 5
+    },
+    "sweep": {
+      "medianMs": 51.99600000004284,
+      "minMs": 45.491099999984726,
+      "maxMs": 56.9716999999946,
+      "timed": 5
+    },
+    "problems": []
+  }
+}

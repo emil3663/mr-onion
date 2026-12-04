@@ -1,0 +1,11 @@
+﻿2026-12-04 22:56:30 started (pid 19124); repo <home>\source\repos\testforge
+2026-12-04 22:56:30 LOCALAPPDATA <home>\AppData\Local\Temp\tfp231-lad-b43bec5b; PLAYWRIGHT_BROWSERS_PATH <home>\AppData\Local\ms-playwright
+2026-12-04 22:56:32 the Toolshop answers
+2026-12-04 22:56:32 TFP-314 diagnostic: CPU limits 2, 4, 6
+2026-12-04 22:56:32 step cpus-2: started
+2026-12-04 23:19:38 step cpus-2: exit 0
+2026-12-04 23:19:38 step cpus-4: started
+2026-12-04 23:34:06 step cpus-4: exit 0
+2026-12-04 23:34:06 step cpus-6: started
+2026-12-04 23:49:07 step cpus-6: exit 2
+2026-12-04 23:49:07 finished
