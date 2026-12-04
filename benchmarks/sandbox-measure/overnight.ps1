@@ -10,7 +10,8 @@
   first (TFP-290). It starts the local Toolshop (sprint5) if it isn't answering. While it runs, it asks Windows not to
   sleep (SetThreadExecutionState, for this process only; no power setting is changed).
   With -Cpus 2,4,6 it runs TFP-314's diagnostic instead: one ungated series per CPU limit, nothing else.
-  Start it detached, so it outlives the terminal and VS Code:
+  Start it as its own process, with VS Code left open and idle: detaching it from VS Code has not been shown to work
+  (TFP-314, 2026-12-04, see the README):
     Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
       CommandLine = 'powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks\sandbox-measure\overnight.ps1 -Out benchmarks\<date>-tfp-231'
       CurrentDirectory = '<repo root>' }

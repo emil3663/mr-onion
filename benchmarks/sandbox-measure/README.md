@@ -160,6 +160,10 @@ It needs a temporary `LOCALAPPDATA`, and `PLAYWRIGHT_BROWSERS_PATH` set to the
 real browsers (TFP-290); it stops otherwise. The overnight run is
 `overnight.ps1`, started as its own process (see its header).
 
+**Start the run with VS Code left open, and leave it idle.** Detaching the run
+from VS Code hasn't been shown to work: on 2026-12-04, TFP-314's first
+diagnostic stopped without a trace when VS Code was closed during it.
+
 Each run writes these files to its output folder:
 - `set-up.json`: each side's config, environment names, request cap, and
   Playwright and Chromium versions;
