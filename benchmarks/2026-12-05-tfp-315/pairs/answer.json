@@ -1,0 +1,136 @@
+{
+  "diagnostic": "TFP-315: ungated; it explains, it doesn't decide, and counts toward no decision",
+  "pairs": 6,
+  "rule": {
+    "medianRatio": 0.1457841077909937,
+    "cause": false,
+    "pairsCounted": 6,
+    "pairsLeftOut": [],
+    "perPair": [
+      0.03412413650396737,
+      0.13929232737128944,
+      0.217965598998031,
+      0.0740177886981375,
+      0.29178112826050134,
+      0.152275888210698
+    ]
+  },
+  "medians": {
+    "extraInFlightMs": 371.493408203125,
+    "standInDurationDiffMs": 2102.5,
+    "allTestsDurationDiffMs": 2113,
+    "playwrightDurationDiffMs": 4015.8374999999996,
+    "wallDiffMs": 6929.4670000000915,
+    "sandboxContainerLifeMs": 12581.380991999999,
+    "hostPlaywrightDurationMs": 7598.525
+  },
+  "ticketGapMs": 1750,
+  "shareOfTicketGap": {
+    "extraInFlight": 0.21228194754464286,
+    "standInDurationDiff": 1.2014285714285715
+  },
+  "statuses": [
+    {
+      "pair": 2,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    },
+    {
+      "pair": 4,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    },
+    {
+      "pair": 5,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    },
+    {
+      "pair": 7,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    },
+    {
+      "pair": 8,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    },
+    {
+      "pair": 10,
+      "host": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      },
+      "sandbox": {
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+        "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+        "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+      }
+    }
+  ]
+}

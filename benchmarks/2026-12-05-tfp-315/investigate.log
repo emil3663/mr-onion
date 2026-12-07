@@ -1,0 +1,9 @@
+﻿2026-12-05 03:12:20 started (pid 19392); repo <home>\source\repos\testforge
+2026-12-05 03:12:20 LOCALAPPDATA <home>\AppData\Local\Temp\tfp315-lad-6085e243; PLAYWRIGHT_BROWSERS_PATH <home>\AppData\Local\ms-playwright
+2026-12-05 03:12:20 step repro: started
+2026-12-05 04:45:59 step repro: exit 0
+2026-12-05 04:45:59 step pairs: started
+2026-12-05 05:02:57 step pairs: exit 0
+2026-12-05 05:02:57 step proxy-1: started
+2026-12-05 05:14:29 step proxy-1: exit 2
+2026-12-05 05:14:29 finished

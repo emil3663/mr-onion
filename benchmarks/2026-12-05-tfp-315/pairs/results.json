@@ -1,0 +1,1607 @@
+{
+  "setUp": {
+    "mode": "pairs",
+    "spec": "run-pass.traced.spec.ts",
+    "sandboxCpus": 4,
+    "proxyCpus": 0.5,
+    "image": "mr-onion-sandbox:1.62.1-83f434a85c5d",
+    "crawlRecord": "<home>\\AppData\\Local\\Temp\\tfp315-lad-6085e243\\MrOnion\\site-suites\\http_localhost_4200\\tfp-231-harness",
+    "cpus": "12 × 12th Gen Intel(R) Core(TM) i5-12450H",
+    "keptOutsideTheRepo": true,
+    "startedAt": "2026-12-05T02:46:01.214Z"
+  },
+  "kept": [
+    {
+      "index": 2,
+      "first": "host",
+      "busyPercent": 37.04862029559784,
+      "windowBefore": 12.669821780212143,
+      "windowAfter": 13.421643079047286,
+      "host": {
+        "resetMs": 11489.891799999983,
+        "wallMs": 8954.661200000002,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7910.357,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 2024,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 235,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1739,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1577,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 999,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-2-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 10210.915100000013,
+        "wallMs": 15718.689400000003,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 11742.208,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1884,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 198,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 2556,
+            "requests": 70
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2689,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1307,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 1028.50176,
+          "containerStartMs": 209.384192,
+          "testsMs": 12730.657536,
+          "removalMs": 902.76992,
+          "otherMs": 847.3759920000036,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-2-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1739,
+            "sandboxDurationMs": 2556,
+            "hostInFlightMs": 830.48583984375,
+            "sandboxInFlightMs": 653.398681640625,
+            "matched": 59,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438916205 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438916209 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438916208 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438916208 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438916208 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438916340 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438916345 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438916345 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438916345 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438916342 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438916345 #1",
+              "GET http://localhost:4200/assets/img/products/pliers03.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers05.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers01.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers04.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers02.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer01.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer02.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer03.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer04.avif #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438938067 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438938067 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438938068 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438938064 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438938068 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438938241 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438938244 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438938250 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438938249 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438938251 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438938253 #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1577,
+            "sandboxDurationMs": 2689,
+            "hostInFlightMs": 742.324951171875,
+            "sandboxInFlightMs": 759.3857421875,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438917846 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438917849 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438917850 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438917850 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438917850 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438917983 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438917983 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438917977 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438917979 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438917984 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438917984 #1",
+              "GET http://localhost:8091/products/01M921MN0126MYB2G40C7B3CB1 #1",
+              "GET http://localhost:8091/products/01M921MN0126MYB2G40C7B3CB1/related #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438940656 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438940652 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438940655 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438940656 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438940656 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438940817 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438940829 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438940820 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438940825 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438940828 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438940827 #1",
+              "GET http://localhost:8091/products/01M921N7EFX3TMSBP3MBB06NFP #1",
+              "GET http://localhost:8091/products/01M921N7EFX3TMSBP3MBB06NFP/related #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 999,
+            "sandboxDurationMs": 1307,
+            "hostInFlightMs": 279.022705078125,
+            "sandboxInFlightMs": 515.384765625,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438919364 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438919367 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438919368 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438919368 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438919369 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438919472 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438919478 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438919480 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438919474 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438919479 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438919481 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796438919528 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796438919525 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796438919528 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796438919526 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796438943303 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796438943303 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796438943303 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796438943304 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796438943300 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796438943476 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796438943482 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438943478 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796438943483 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796438943484 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796438943485 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796438943532 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796438943533 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796438943535 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796438943535 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 76.335693359375,
+        "durationDiffMs": 2237,
+        "ratio": 0.03412413650396737,
+        "allTests": {
+          "hostSumMs": 6574,
+          "sandboxSumMs": 8634
+        }
+      }
+    },
+    {
+      "index": 4,
+      "first": "sandbox",
+      "busyPercent": 30.184729983906998,
+      "windowBefore": 11.941678462432193,
+      "windowAfter": 11.941785803257876,
+      "host": {
+        "resetMs": 12013.580399999977,
+        "wallMs": 8142.685700000031,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7396.304,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1908,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 206,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1475,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1707,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1002,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-4-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 11204.68650000001,
+        "wallMs": 15797.311899999972,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 12110.518,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 2074,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 224,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 2708,
+            "requests": 71
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2702,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1469,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 982.026496,
+          "containerStartMs": 236.5824,
+          "testsMs": 12915.07712,
+          "removalMs": 865.01248,
+          "otherMs": 798.6134039999719,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-4-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1475,
+            "sandboxDurationMs": 2708,
+            "hostInFlightMs": 655.403564453125,
+            "sandboxInFlightMs": 824.076904296875,
+            "matched": 60,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439142297 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439142300 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439142301 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439142300 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439142301 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439142394 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439142395 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439142399 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439142399 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439142399 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439142399 #1",
+              "GET http://localhost:4200/assets/img/products/pliers01.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers05.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers02.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer02.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers03.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer01.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer03.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer04.avif #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439116235 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439116238 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439116239 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439116240 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439116240 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439116494 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439116492 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439116498 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439116499 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439116499 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439116500 #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1707,
+            "sandboxDurationMs": 2702,
+            "hostInFlightMs": 730.518310546875,
+            "sandboxInFlightMs": 677.584716796875,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439143885 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439143887 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439143888 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439143888 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439143888 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439144010 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439144018 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439144012 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439144019 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439144020 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439144020 #1",
+              "GET http://localhost:8091/products/01M921VHY7SA0XFX8G590WN9WE/related #1",
+              "GET http://localhost:8091/products/01M921VHY7SA0XFX8G590WN9WE #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439118920 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439118924 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439118925 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439118927 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439118926 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439119083 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439119085 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439119089 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439119090 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439119091 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439119094 #1",
+              "GET http://localhost:8091/products/01M921TP9AHGMDVCAJGHTRRW3R/related #1",
+              "GET http://localhost:8091/products/01M921TP9AHGMDVCAJGHTRRW3R #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1002,
+            "sandboxDurationMs": 1469,
+            "hostInFlightMs": 304.291748046875,
+            "sandboxInFlightMs": 563.94482421875,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439145568 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439145570 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439145571 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439145571 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439145571 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439145665 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439145672 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439145673 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439145667 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439145672 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439145673 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439145706 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439145707 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439145709 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439145709 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439121647 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439121650 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439121651 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439121652 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439121653 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439121824 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439121827 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439121835 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439121841 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439121843 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439121844 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439121929 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439121932 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439121934 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439121935 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 375.392822265625,
+        "durationDiffMs": 2695,
+        "ratio": 0.13929232737128944,
+        "allTests": {
+          "hostSumMs": 6298,
+          "sandboxSumMs": 9177
+        }
+      }
+    },
+    {
+      "index": 5,
+      "first": "host",
+      "busyPercent": 40.58945129630545,
+      "windowBefore": 12.922163422427602,
+      "windowAfter": 11.625616578938658,
+      "host": {
+        "resetMs": 11207.699900000007,
+        "wallMs": 8457.198599999945,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7615.636,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 2014,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 214,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1600,
+            "requests": 70
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1612,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1054,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-5-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 11880.834900000016,
+        "wallMs": 15259.783900000039,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 11667.819,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1988,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 219,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 2200,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2631,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1403,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 975.416832,
+          "containerStartMs": 205.805312,
+          "testsMs": 12482.142208,
+          "removalMs": 804.787968,
+          "otherMs": 791.6315800000381,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-5-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1600,
+            "sandboxDurationMs": 2200,
+            "hostInFlightMs": 728.265869140625,
+            "sandboxInFlightMs": 723.166259765625,
+            "matched": 59,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439222140 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439222145 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439222147 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439222148 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439222148 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439222264 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439222265 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439222270 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439222269 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439222269 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439222269 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439245661 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439245659 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439245660 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439245656 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439245660 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439245841 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439245849 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439245844 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439245851 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439245848 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439245852 #1",
+              "GET http://localhost:4200/assets/img/products/pliers01.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers03.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers02.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers04.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer01.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers05.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer03.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer04.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer02.avif #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1612,
+            "sandboxDurationMs": 2631,
+            "hostInFlightMs": 669.74658203125,
+            "sandboxInFlightMs": 797.287353515625,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439223667 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439223670 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439223671 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439223671 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439223672 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439223772 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439223777 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439223773 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439223776 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439223777 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439223776 #1",
+              "GET http://localhost:8091/products/01M921Y011GSHXMW27P0DVXS7F #1",
+              "GET http://localhost:8091/products/01M921Y011GSHXMW27P0DVXS7F/related #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439247839 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439247842 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439247843 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439247843 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439247844 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439248046 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439248103 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439248050 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439248104 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439248106 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439248110 #1",
+              "GET http://localhost:8091/products/01M921YJW3HSTTH6JQJA3Z1VW2 #1",
+              "GET http://localhost:8091/products/01M921YJW3HSTTH6JQJA3Z1VW2/related #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1054,
+            "sandboxDurationMs": 1403,
+            "hostInFlightMs": 280.91845703125,
+            "sandboxInFlightMs": 587.43359375,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439225283 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439225285 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439225286 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439225286 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439225286 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439225398 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439225406 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439225407 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439225400 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439225406 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439225408 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439225460 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439225461 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439225464 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439225465 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439250450 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439250448 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439250451 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439250451 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439250452 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439250634 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439250636 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439250639 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439250639 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439250641 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439250640 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439250759 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439250763 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439250760 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439250763 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 428.956298828125,
+        "durationDiffMs": 1968,
+        "ratio": 0.217965598998031,
+        "allTests": {
+          "hostSumMs": 6494,
+          "sandboxSumMs": 8441
+        }
+      }
+    },
+    {
+      "index": 7,
+      "first": "sandbox",
+      "busyPercent": 30.795738803399775,
+      "windowBefore": 12.685239587413498,
+      "windowAfter": 12.304137542650807,
+      "host": {
+        "resetMs": 11660.877399999998,
+        "wallMs": 8569.18450000009,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7826.527999999999,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1935,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 195,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1568,
+            "requests": 71
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1808,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1150,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-7-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 11146.851000000024,
+        "wallMs": 14489.91969999997,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 10686.204,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1782,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 214,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 2252,
+            "requests": 70
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2709,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1216,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 908.272384,
+          "containerStartMs": 213.748736,
+          "testsMs": 11537.925888,
+          "removalMs": 963.449344,
+          "otherMs": 866.5233479999703,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-7-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1568,
+            "sandboxDurationMs": 2252,
+            "hostInFlightMs": 626.940185546875,
+            "sandboxInFlightMs": 566.82275390625,
+            "matched": 58,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439437931 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439437934 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439437934 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439437934 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439437934 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439438062 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439438056 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439438062 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439438058 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439438064 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439438063 #1",
+              "GET http://localhost:4200/assets/img/products/pliers03.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers02.avif #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439413027 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439413022 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439413026 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439413029 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439413031 #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439413250 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439413253 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439413261 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439413259 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439413262 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439413263 #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1808,
+            "sandboxDurationMs": 2709,
+            "hostInFlightMs": 737.5927734375,
+            "sandboxInFlightMs": 750.228271484375,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439439623 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439439625 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439439626 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439439626 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439439626 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439439722 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439439724 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439439727 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439439728 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439439728 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439439728 #1",
+              "GET http://localhost:8091/products/01M9224KK235X5ZEGQS61MHJJ9 #1",
+              "GET http://localhost:8091/products/01M9224KK235X5ZEGQS61MHJJ9/related #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439415324 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439415327 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439415328 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439415329 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439415328 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439415508 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439415525 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439415530 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439415530 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439415533 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439415532 #1",
+              "GET http://localhost:8091/products/01M9223R7RPJHCY7V78GQ0XZKP #1",
+              "GET http://localhost:8091/products/01M9223R7RPJHCY7V78GQ0XZKP/related #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1150,
+            "sandboxDurationMs": 1216,
+            "hostInFlightMs": 340.437744140625,
+            "sandboxInFlightMs": 510.123046875,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439441397 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439441400 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439441402 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439441401 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439441402 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439441521 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439441527 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439441522 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439441528 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439441528 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439441529 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439441605 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439441608 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439441613 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439441615 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439418003 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439418009 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439418008 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439418010 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439418010 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439418171 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439418173 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439418177 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439418178 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439418178 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439418179 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439418260 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439418264 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439418261 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439418264 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 122.203369140625,
+        "durationDiffMs": 1651,
+        "ratio": 0.0740177886981375,
+        "allTests": {
+          "hostSumMs": 6656,
+          "sandboxSumMs": 8173
+        }
+      }
+    },
+    {
+      "index": 8,
+      "first": "host",
+      "busyPercent": 38.42240109536751,
+      "windowBefore": 13.351600139070541,
+      "windowAfter": 12.192858550686548,
+      "host": {
+        "resetMs": 11460.400000000023,
+        "wallMs": 8347.035999999964,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7581.413999999999,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1979,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 248,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1591,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1614,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 985,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-8-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 10935.513200000045,
+        "wallMs": 15403.384700000053,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 11560.905999999999,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 2296,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 252,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1976,
+            "requests": 70
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2659,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1400,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 935.359744,
+          "containerStartMs": 226.852096,
+          "testsMs": 12520.838144,
+          "removalMs": 955.231232,
+          "otherMs": 765.103484000054,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-8-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1591,
+            "sandboxDurationMs": 1976,
+            "hostInFlightMs": 650.307373046875,
+            "sandboxInFlightMs": 703.128662109375,
+            "matched": 59,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439508227 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439508229 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439508230 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439508230 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439508230 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439508335 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439508336 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439508340 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439508340 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439508341 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439508341 #1",
+              "GET http://localhost:4200/assets/img/products/pliers01.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers03.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers02.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers04.avif #1",
+              "GET http://localhost:4200/assets/img/products/pliers05.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer01.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer02.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer03.avif #1",
+              "GET http://localhost:4200/assets/img/products/hammer04.avif #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439531107 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439531110 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439531112 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439531113 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439531113 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439531331 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439531334 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439531341 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439531340 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439531345 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439531343 #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1614,
+            "sandboxDurationMs": 2659,
+            "hostInFlightMs": 717.625,
+            "sandboxInFlightMs": 855.077880859375,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439509879 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439509881 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439509882 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439509882 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439509882 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439509993 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439509988 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439509994 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439509990 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439509994 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439509994 #1",
+              "GET http://localhost:8091/products/01M9226QGQY6ZMB78GFXCPJ0Y0 #1",
+              "GET http://localhost:8091/products/01M9226QGQY6ZMB78GFXCPJ0Y0/related #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439533088 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439533094 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439533092 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439533095 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439533097 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439533353 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439533356 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439533363 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439533362 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439533369 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439533370 #1",
+              "GET http://localhost:8091/products/01M9227AGNXHVT842MYY4WZFNK #1",
+              "GET http://localhost:8091/products/01M9227AGNXHVT842MYY4WZFNK/related #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 985,
+            "sandboxDurationMs": 1400,
+            "hostInFlightMs": 295.4091796875,
+            "sandboxInFlightMs": 643.47119140625,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439511432 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439511435 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439511436 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439511436 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439511437 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439511537 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439511538 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439511541 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439511542 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439511542 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439511543 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439511583 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439511584 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439511587 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439511587 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439535778 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439535781 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439535783 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439535782 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439535782 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439535974 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439535978 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439535997 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439536000 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439535994 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439535999 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439536105 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439536106 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439536109 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439536110 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 538.336181640625,
+        "durationDiffMs": 1845,
+        "ratio": 0.29178112826050134,
+        "allTests": {
+          "hostSumMs": 6417,
+          "sandboxSumMs": 8583
+        }
+      }
+    },
+    {
+      "index": 10,
+      "first": "sandbox",
+      "busyPercent": 31.34749986811407,
+      "windowBefore": 11.576063165745232,
+      "windowAfter": 13.627636122282883,
+      "host": {
+        "resetMs": 11919.26980000001,
+        "wallMs": 8252.526900000055,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "exit 0"
+        ],
+        "playwrightDurationMs": 7491.677,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 1973,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 211,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 1464,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 1656,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1054,
+            "requests": 72
+          }
+        ],
+        "kept": "..\\tfp-315-kept\\pairs\\pair-10-host",
+        "incomplete": null
+      },
+      "sandbox": {
+        "resetMs": 11309.016299999901,
+        "wallMs": 15458.173900000053,
+        "hash": "b8faac66e0f6fa6bd54ecf2683e7dbe3b02cf5dbf8c84d90d4c71dfefe3d4c7c",
+        "ran": true,
+        "statuses": {
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+          "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+          "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+        },
+        "refused": [],
+        "notes": [
+          "Sandbox: the model-written tests ran in the Docker sandbox.",
+          "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+        ],
+        "playwrightDurationMs": 11673.583,
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+            "status": "passed",
+            "durationMs": 2003,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+            "status": "passed",
+            "durationMs": 215,
+            "requests": 0
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "status": "passed",
+            "durationMs": 2488,
+            "requests": 79
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "status": "passed",
+            "durationMs": 2787,
+            "requests": 81
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "status": "passed",
+            "durationMs": 1313,
+            "requests": 74
+          }
+        ],
+        "split": {
+          "setUpMs": 917.469184,
+          "containerStartMs": 170.00704,
+          "testsMs": 12641.92384,
+          "removalMs": 940.731136,
+          "otherMs": 788.0427000000531,
+          "proxied": true
+        },
+        "kept": "..\\tfp-315-kept\\pairs\\pair-10-sandbox",
+        "incomplete": null
+      },
+      "comparison": {
+        "tests": [
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1464,
+            "sandboxDurationMs": 2488,
+            "hostInFlightMs": 648.412353515625,
+            "sandboxInFlightMs": 739.468994140625,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439743173 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439743175 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439743175 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439743176 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439743176 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439743302 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439743304 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439743309 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439743310 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439743311 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439743311 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439717539 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439717535 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439717539 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439717538 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439717540 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439717701 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439717703 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439717707 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439717711 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439717714 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439717713 #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1656,
+            "sandboxDurationMs": 2787,
+            "hostInFlightMs": 674.93701171875,
+            "sandboxInFlightMs": 782.94873046875,
+            "matched": 68,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439744798 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439744800 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439744801 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439744801 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439744801 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439744898 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439744899 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439744904 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439744903 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439744904 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439744904 #1",
+              "GET http://localhost:8091/products/01M922DWRBEEZSEP5TBDBJ46YV/related #1",
+              "GET http://localhost:8091/products/01M922DWRBEEZSEP5TBDBJ46YV #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439720093 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439720090 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439720093 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439720094 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439720094 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439720274 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439720280 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439720281 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439720276 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439720282 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439720283 #1",
+              "GET http://localhost:8091/products/01M922D0HE1S5CSNZVM8WK0PFT/related #1",
+              "GET http://localhost:8091/products/01M922D0HE1S5CSNZVM8WK0PFT #1"
+            ]
+          },
+          {
+            "key": "run-pass.traced.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+            "hostStatus": "passed",
+            "sandboxStatus": "passed",
+            "hostDurationMs": 1054,
+            "sandboxDurationMs": 1313,
+            "hostInFlightMs": 353.369384765625,
+            "sandboxInFlightMs": 521.89501953125,
+            "matched": 57,
+            "untimed": [],
+            "hostOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439746457 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439746461 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439746461 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439746463 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439746462 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439746561 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439746562 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439746566 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439746565 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439746565 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439746566 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439746603 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439746605 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439746605 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439746604 #1"
+            ],
+            "sandboxOnly": [
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fheader%2Fheader.component.ts%40HeaderComponent&t=1796439722804 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Ffooter%2Ffooter.component.ts%40FooterComponent&t=1796439722807 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fchat-widget%2Fchat-widget.component.ts%40ChatWidgetComponent&t=1796439722808 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Flive-activity-widget%2Flive-activity-widget.component.ts%40LiveActivityWidgetComponent&t=1796439722808 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fapp.component.ts%40AppComponent&t=1796439722808 #1",
+              "GET http://localhost:8091/users/me #1",
+              "GET http://localhost:8091/users/me #2",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fpagination%2Fpagination.component.ts%40PaginationComponent&t=1796439722999 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439723003 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fdetail%2Fdetail.component.ts%40DetailComponent&t=1796439723007 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Frentals%2Foverview%2Foverview.component.ts%40OverviewComponent&t=1796439723008 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcategory%2Fcategory.component.ts%40CategoryComponent&t=1796439723010 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fproducts%2Fcomparison%2Fcomparison.component.ts%40ComparisonComponent&t=1796439723012 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fshared%2Fpassword-input%2Fpassword-input.component.ts%40PasswordInputComponent&t=1796439723079 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Flogin%2Flogin.component.ts%40LoginComponent&t=1796439723080 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fregister%2Fregister.component.ts%40RegisterComponent&t=1796439723082 #1",
+              "GET http://localhost:4200/@ng/component?c=src%2Fapp%2Fauth%2Fforgot-password%2Fforgot-password.component.ts%40ForgotPasswordComponent&t=1796439723082 #1"
+            ]
+          }
+        ],
+        "extraInFlightMs": 367.593994140625,
+        "durationDiffMs": 2414,
+        "ratio": 0.152275888210698,
+        "allTests": {
+          "hostSumMs": 6358,
+          "sandboxSumMs": 8806
+        }
+      }
+    }
+  ],
+  "repeated": [
+    {
+      "index": 1,
+      "windowAfter": 15.373666658391471
+    },
+    {
+      "index": 3,
+      "windowAfter": 18.672219420539772
+    },
+    {
+      "index": 6,
+      "windowAfter": 21.162700813336023
+    },
+    {
+      "index": 9,
+      "windowAfter": 16.129112744934957
+    }
+  ]
+}

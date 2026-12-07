@@ -1,0 +1,2045 @@
+{
+  "note": "supports comparing variant (b) with (a) only; it can't show whether the proxy was held back at 0.5",
+  "samples": [
+    {
+      "at": "2026-12-05T03:03:51.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.00%",
+      "memory": "18.85MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:51.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.00%",
+      "memory": "18.85MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:52.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.04%",
+      "memory": "18.78MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:52.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "0.00%",
+      "memory": "114.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:52.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.04%",
+      "memory": "18.78MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:52.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "0.00%",
+      "memory": "114.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:53.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.04%",
+      "memory": "18.78MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:53.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "130.61%",
+      "memory": "275.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:53.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.04%",
+      "memory": "18.78MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:53.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "130.61%",
+      "memory": "275.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:54.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "46.36%",
+      "memory": "24.97MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:54.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "296.83%",
+      "memory": "449MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:54.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "46.36%",
+      "memory": "24.97MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:54.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "296.83%",
+      "memory": "449MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:55.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "7.50%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:55.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "231.52%",
+      "memory": "506.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:55.937Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "7.50%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:55.937Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "231.52%",
+      "memory": "506.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:56.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.05%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:56.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "255.77%",
+      "memory": "499.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:56.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.05%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:56.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "255.77%",
+      "memory": "499.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:57.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.05%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:57.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "117.30%",
+      "memory": "500.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:57.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.05%",
+      "memory": "25.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:57.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "117.30%",
+      "memory": "500.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:58.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "32.99%",
+      "memory": "27.7MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:58.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "252.17%",
+      "memory": "498.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:58.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "32.99%",
+      "memory": "27.7MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:58.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "252.17%",
+      "memory": "498.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:59.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "4.95%",
+      "memory": "27.24MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:59.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "158.38%",
+      "memory": "513.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:03:59.928Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "4.95%",
+      "memory": "27.24MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:03:59.928Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "158.38%",
+      "memory": "513.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:00.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "13.27%",
+      "memory": "28.65MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:00.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "151.96%",
+      "memory": "442.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:00.929Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "13.27%",
+      "memory": "28.65MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:00.929Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "151.96%",
+      "memory": "442.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:01.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "13.27%",
+      "memory": "28.65MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:01.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "151.96%",
+      "memory": "442.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:01.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "24.00%",
+      "memory": "29.06MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:01.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "284.45%",
+      "memory": "522.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:02.426Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "24.00%",
+      "memory": "29.06MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:02.426Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "284.45%",
+      "memory": "522.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:02.928Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.03%",
+      "memory": "29.06MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:02.928Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "104.49%",
+      "memory": "520.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:03.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "0.03%",
+      "memory": "29.06MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:03.425Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "104.49%",
+      "memory": "520.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:03.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "32.15%",
+      "memory": "30.59MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:03.925Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "280.33%",
+      "memory": "499.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:04.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "32.15%",
+      "memory": "30.59MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:04.427Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "280.33%",
+      "memory": "499.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:04.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "3.85%",
+      "memory": "29.67MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:04:04.926Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef",
+      "cpu": "131.47%",
+      "memory": "138.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:04:05.426Z",
+      "name": "mr-onion-sandbox-7ea34f0fa4ef-proxy",
+      "cpu": "3.85%",
+      "memory": "29.67MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:10.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.00%",
+      "memory": "18.75MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:11.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.00%",
+      "memory": "18.75MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:11.926Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.05%",
+      "memory": "18.75MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:11.926Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "0.00%",
+      "memory": "144.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:12.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.05%",
+      "memory": "18.75MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:12.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "0.00%",
+      "memory": "144.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:12.932Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "33.92%",
+      "memory": "24.53MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:12.932Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "217.74%",
+      "memory": "395.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:13.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "33.92%",
+      "memory": "24.53MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:13.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "217.74%",
+      "memory": "395.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:13.924Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "16.90%",
+      "memory": "25.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:13.924Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "225.82%",
+      "memory": "486.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:14.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "16.90%",
+      "memory": "25.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:14.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "225.82%",
+      "memory": "486.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:14.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "25.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:14.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "207.42%",
+      "memory": "489.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:15.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "25.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:15.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "207.42%",
+      "memory": "489.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:15.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "25.31MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:15.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "116.69%",
+      "memory": "497.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:16.427Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "25.31MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:16.427Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "116.69%",
+      "memory": "497.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:16.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "37.50%",
+      "memory": "26.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:16.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "314.19%",
+      "memory": "505.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:17.427Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "37.50%",
+      "memory": "26.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:17.427Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "314.19%",
+      "memory": "505.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:17.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "26.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:17.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "106.89%",
+      "memory": "507.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:18.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "0.03%",
+      "memory": "26.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:18.425Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "106.89%",
+      "memory": "507.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:18.931Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "37.35%",
+      "memory": "28.05MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:18.931Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "297.87%",
+      "memory": "504.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:19.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "37.35%",
+      "memory": "28.05MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:19.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "297.87%",
+      "memory": "504.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:19.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "1.56%",
+      "memory": "28.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:19.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "158.01%",
+      "memory": "512.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:20.424Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "1.56%",
+      "memory": "28.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:20.424Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "158.01%",
+      "memory": "512.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:20.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "1.56%",
+      "memory": "28.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:20.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "219.48%",
+      "memory": "456.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:21.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "23.12%",
+      "memory": "30.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:21.426Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "219.48%",
+      "memory": "456.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:21.926Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "23.12%",
+      "memory": "30.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:21.926Z",
+      "name": "mr-onion-sandbox-d4d81245d906",
+      "cpu": "219.48%",
+      "memory": "456.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:05:22.428Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "8.61%",
+      "memory": "30.76MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:05:22.925Z",
+      "name": "mr-onion-sandbox-d4d81245d906-proxy",
+      "cpu": "8.61%",
+      "memory": "30.76MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:48.424Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.00%",
+      "memory": "10.69MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:48.924Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.00%",
+      "memory": "10.69MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:49.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "5.89%",
+      "memory": "18.43MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:49.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "0.00%",
+      "memory": "99.02MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:49.925Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "5.89%",
+      "memory": "18.43MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:49.925Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "0.00%",
+      "memory": "99.02MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:50.427Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.04%",
+      "memory": "18.43MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:50.427Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "138.82%",
+      "memory": "330.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:50.925Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.04%",
+      "memory": "18.43MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:50.925Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "138.82%",
+      "memory": "330.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:51.424Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "44.98%",
+      "memory": "24.98MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:51.424Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "280.29%",
+      "memory": "470.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:51.924Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "44.98%",
+      "memory": "24.98MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:51.924Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "280.29%",
+      "memory": "470.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:52.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.03%",
+      "memory": "24.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:52.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "211.28%",
+      "memory": "489.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:52.925Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.03%",
+      "memory": "24.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:52.925Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "211.28%",
+      "memory": "489.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:53.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.03%",
+      "memory": "24.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:53.426Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "120.95%",
+      "memory": "491.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:53.924Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "0.03%",
+      "memory": "24.73MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:53.924Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "120.95%",
+      "memory": "491.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:54.424Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "33.23%",
+      "memory": "27.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:54.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "254.01%",
+      "memory": "489MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:54.924Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "33.23%",
+      "memory": "27.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:54.924Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "254.01%",
+      "memory": "489MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:55.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "3.46%",
+      "memory": "27.51MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:55.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "193.32%",
+      "memory": "501.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:55.924Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "3.46%",
+      "memory": "27.51MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:55.924Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "193.32%",
+      "memory": "501.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:56.424Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "32.62%",
+      "memory": "28.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:56.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "274.26%",
+      "memory": "486.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:56.926Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "32.62%",
+      "memory": "28.68MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:56.926Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "274.26%",
+      "memory": "486.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:57.424Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "4.81%",
+      "memory": "29.1MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:57.424Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "176.15%",
+      "memory": "507.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:57.926Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "4.81%",
+      "memory": "29.1MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:57.926Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "176.15%",
+      "memory": "507.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:58.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "6.65%",
+      "memory": "29.67MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:58.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "165.72%",
+      "memory": "424.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:58.925Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "6.65%",
+      "memory": "29.67MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:58.925Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "165.72%",
+      "memory": "424.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:59.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "23.27%",
+      "memory": "30.21MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:59.425Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "245.99%",
+      "memory": "483.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:06:59.925Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "23.27%",
+      "memory": "30.21MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:06:59.925Z",
+      "name": "mr-onion-sandbox-12d07960a066",
+      "cpu": "245.99%",
+      "memory": "483.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:07:00.425Z",
+      "name": "mr-onion-sandbox-12d07960a066-proxy",
+      "cpu": "23.27%",
+      "memory": "30.21MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:47.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.00%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:47.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "0.00%",
+      "memory": "72.98MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:47.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.00%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:47.925Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "0.00%",
+      "memory": "72.98MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:48.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:48.425Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "128.11%",
+      "memory": "240.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:48.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:48.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "128.11%",
+      "memory": "240.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:49.425Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:49.425Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "128.11%",
+      "memory": "240.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:49.925Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "44.30%",
+      "memory": "24.66MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:49.925Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "250.53%",
+      "memory": "439.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:50.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "44.30%",
+      "memory": "24.66MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:50.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "250.53%",
+      "memory": "439.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:50.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "12.47%",
+      "memory": "25.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:50.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "248.66%",
+      "memory": "483.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:51.425Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "12.47%",
+      "memory": "25.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:51.425Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "248.66%",
+      "memory": "483.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:51.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "24.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:51.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "228.02%",
+      "memory": "492.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:52.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "24.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:52.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "228.02%",
+      "memory": "492.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:52.929Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "24.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:52.929Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "126.42%",
+      "memory": "500.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:53.426Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.05%",
+      "memory": "24.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:53.426Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "126.42%",
+      "memory": "500.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:53.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "41.63%",
+      "memory": "28.11MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:53.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "293.68%",
+      "memory": "491.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:54.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "41.63%",
+      "memory": "28.11MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:54.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "293.68%",
+      "memory": "491.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:54.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "5.95%",
+      "memory": "27.98MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:54.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "227.95%",
+      "memory": "506.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:55.426Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "5.95%",
+      "memory": "27.98MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:55.426Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "227.95%",
+      "memory": "506.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:55.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "29.31%",
+      "memory": "29.64MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:55.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "222.66%",
+      "memory": "449MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:56.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "29.31%",
+      "memory": "29.64MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:56.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "222.66%",
+      "memory": "449MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:56.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "17.48%",
+      "memory": "30.1MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:56.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "315.00%",
+      "memory": "512.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:57.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "17.48%",
+      "memory": "30.1MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:57.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "315.00%",
+      "memory": "512.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:57.925Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.28%",
+      "memory": "30.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:57.925Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "176.40%",
+      "memory": "380.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:58.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.28%",
+      "memory": "30.03MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:58.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "176.40%",
+      "memory": "380.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:58.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "37.30%",
+      "memory": "31.04MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:58.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "288.64%",
+      "memory": "496.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:59.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "37.30%",
+      "memory": "31.04MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:08:59.424Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad",
+      "cpu": "288.64%",
+      "memory": "496.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:08:59.924Z",
+      "name": "mr-onion-sandbox-5f51fb5577ad-proxy",
+      "cpu": "0.25%",
+      "memory": "30.78MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:26.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.00%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:27.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.00%",
+      "memory": "18.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:27.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.03%",
+      "memory": "18.37MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:27.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "0.00%",
+      "memory": "197.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:28.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.03%",
+      "memory": "18.37MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:28.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "0.00%",
+      "memory": "197.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:28.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "38.69%",
+      "memory": "24.82MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:28.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "262.17%",
+      "memory": "455.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:29.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "38.69%",
+      "memory": "24.82MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:29.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "262.17%",
+      "memory": "455.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:29.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "6.01%",
+      "memory": "25.17MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:29.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "218.56%",
+      "memory": "488.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:30.423Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "6.01%",
+      "memory": "25.17MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:30.423Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "218.56%",
+      "memory": "488.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:30.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.04%",
+      "memory": "25.17MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:30.923Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "170.09%",
+      "memory": "491MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:31.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.04%",
+      "memory": "25.17MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:31.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "170.09%",
+      "memory": "491MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:31.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "7.13%",
+      "memory": "25.86MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:31.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "166.36%",
+      "memory": "400.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:32.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "7.13%",
+      "memory": "25.86MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:32.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "166.36%",
+      "memory": "400.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:32.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "30.12%",
+      "memory": "27.49MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:32.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "300.37%",
+      "memory": "491.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:33.425Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "30.12%",
+      "memory": "27.49MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:33.425Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "300.37%",
+      "memory": "491.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:33.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.03%",
+      "memory": "27.49MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:33.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "112.20%",
+      "memory": "492.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:34.423Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "0.03%",
+      "memory": "27.49MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:34.423Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "112.20%",
+      "memory": "492.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:34.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "36.40%",
+      "memory": "28.27MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:34.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "330.28%",
+      "memory": "480.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:35.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "36.40%",
+      "memory": "28.27MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:35.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "330.28%",
+      "memory": "480.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:35.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "1.60%",
+      "memory": "28.48MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:35.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "178.86%",
+      "memory": "497.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:36.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "1.60%",
+      "memory": "28.48MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:36.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "178.86%",
+      "memory": "497.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:36.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "27.52%",
+      "memory": "29.34MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:36.924Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "250.17%",
+      "memory": "473.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:37.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "27.52%",
+      "memory": "29.34MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:37.424Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "250.17%",
+      "memory": "473.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:37.925Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "2.31%",
+      "memory": "28.94MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:10:37.925Z",
+      "name": "mr-onion-sandbox-1869cf07525c",
+      "cpu": "131.25%",
+      "memory": "137.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:10:38.430Z",
+      "name": "mr-onion-sandbox-1869cf07525c-proxy",
+      "cpu": "2.31%",
+      "memory": "28.94MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:54.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.00%",
+      "memory": "18.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:54.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "0.00%",
+      "memory": "20.62MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:55.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.00%",
+      "memory": "18.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:55.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "0.00%",
+      "memory": "20.62MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:55.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.04%",
+      "memory": "18.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:55.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "117.99%",
+      "memory": "224.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:56.425Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.04%",
+      "memory": "18.8MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:56.425Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "117.99%",
+      "memory": "224.3MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:56.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "40.55%",
+      "memory": "25.38MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:56.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "263.07%",
+      "memory": "453.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:57.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "40.55%",
+      "memory": "25.38MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:57.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "263.07%",
+      "memory": "453.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:57.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "3.99%",
+      "memory": "25.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:57.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "217.52%",
+      "memory": "510.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:58.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "3.99%",
+      "memory": "25.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:58.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "217.52%",
+      "memory": "510.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:58.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.03%",
+      "memory": "25.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:58.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "151.29%",
+      "memory": "501.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:59.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.03%",
+      "memory": "25.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:59.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "151.29%",
+      "memory": "501.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:11:59.925Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "16.52%",
+      "memory": "26.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:11:59.925Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "190.89%",
+      "memory": "431.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:00.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "16.52%",
+      "memory": "26.41MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:00.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "190.89%",
+      "memory": "431.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:00.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "21.55%",
+      "memory": "26.89MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:00.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "275.39%",
+      "memory": "502.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:01.426Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "21.55%",
+      "memory": "26.89MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:01.426Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "275.39%",
+      "memory": "502.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:01.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.03%",
+      "memory": "26.74MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:01.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "113.68%",
+      "memory": "497.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:02.424Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "0.03%",
+      "memory": "26.74MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:02.424Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "113.68%",
+      "memory": "497.1MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:02.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "35.46%",
+      "memory": "28.87MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:02.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "310.73%",
+      "memory": "492.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:03.425Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "35.46%",
+      "memory": "28.87MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:03.425Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "310.73%",
+      "memory": "492.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:03.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "35.46%",
+      "memory": "28.87MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:03.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "310.73%",
+      "memory": "492.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:04.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "2.83%",
+      "memory": "29.12MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:04.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "198.70%",
+      "memory": "506.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:04.924Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "2.83%",
+      "memory": "29.12MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:04.924Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "198.70%",
+      "memory": "506.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:05.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "20.81%",
+      "memory": "30.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:05.423Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "209.67%",
+      "memory": "448.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:05.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "20.81%",
+      "memory": "30.39MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:05.923Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "209.67%",
+      "memory": "448.6MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:06.426Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "9.47%",
+      "memory": "30.54MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:12:06.426Z",
+      "name": "mr-onion-sandbox-b05988d55d6a",
+      "cpu": "200.78%",
+      "memory": "138.2MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:12:06.935Z",
+      "name": "mr-onion-sandbox-b05988d55d6a-proxy",
+      "cpu": "9.47%",
+      "memory": "30.54MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:25.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.00%",
+      "memory": "18.59MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:25.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.00%",
+      "memory": "18.59MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:26.424Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "18.31MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:26.424Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "0.00%",
+      "memory": "129MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:26.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "18.31MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:26.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "0.00%",
+      "memory": "129MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:27.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "25.51%",
+      "memory": "25.02MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:27.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "209.19%",
+      "memory": "399.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:27.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "25.51%",
+      "memory": "25.02MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:27.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "209.19%",
+      "memory": "399.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:28.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "20.04%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:28.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "242.50%",
+      "memory": "470.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:28.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "20.04%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:28.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "242.50%",
+      "memory": "470.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:29.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.03%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:29.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "222.18%",
+      "memory": "484.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:29.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.03%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:29.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "222.18%",
+      "memory": "484.9MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:30.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:30.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "129.15%",
+      "memory": "499.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:30.924Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "26MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:30.924Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "129.15%",
+      "memory": "499.5MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:31.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "29.90%",
+      "memory": "27.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:31.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "238.83%",
+      "memory": "483.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:31.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "29.90%",
+      "memory": "27.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:31.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "238.83%",
+      "memory": "483.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:32.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "29.90%",
+      "memory": "27.56MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:32.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "238.83%",
+      "memory": "483.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:32.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "7.73%",
+      "memory": "27.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:32.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "219.40%",
+      "memory": "513.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:33.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "7.73%",
+      "memory": "27.36MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:33.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "219.40%",
+      "memory": "513.4MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:33.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "27.42%",
+      "memory": "28.62MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:33.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "221.03%",
+      "memory": "453.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:34.427Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "27.42%",
+      "memory": "28.62MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:34.427Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "221.03%",
+      "memory": "453.7MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:34.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "14.07%",
+      "memory": "29.5MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:34.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "285.75%",
+      "memory": "509MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:35.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "14.07%",
+      "memory": "29.5MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:35.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "285.75%",
+      "memory": "509MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:35.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "29.5MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:35.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "133.49%",
+      "memory": "505.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:36.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "0.04%",
+      "memory": "29.5MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:36.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "133.49%",
+      "memory": "505.8MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:36.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "31.82%",
+      "memory": "30.01MiB / 256MiB"
+    },
+    {
+      "at": "2026-12-05T03:13:36.923Z",
+      "name": "mr-onion-sandbox-95dac30a9f96",
+      "cpu": "274.29%",
+      "memory": "488MiB / 2GiB"
+    },
+    {
+      "at": "2026-12-05T03:13:37.423Z",
+      "name": "mr-onion-sandbox-95dac30a9f96-proxy",
+      "cpu": "31.82%",
+      "memory": "30.01MiB / 256MiB"
+    }
+  ]
+}
