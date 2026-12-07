@@ -53,6 +53,31 @@ test('stand-in: a host outside the allowed set answers', { annotation: { type: '
 });
 `;
 
+/**
+ * TFP-315 (owner ruling, 2026-12-05, option B): each request's own timing, from a requestfinished listener and
+ * request.timing(), with no Playwright tracing (which records requests only with snapshots on). The same lines on both
+ * sides; attached to each test's result, which both routes' reports keep. It sees the test's own `page` only: the
+ * template's shared-visit tests open their own context, so they report none.
+ */
+export const REQUEST_LISTENER = `
+// TFP-315: each request's own timing, recorded for the harness (diagnostic only; no Playwright tracing).
+let tfpRequests: Array<Record<string, unknown>> = [];
+test.beforeEach(async ({ page }) => {
+  tfpRequests = [];
+  const record = (request: import('@playwright/test').Request, failed?: string) => { const t = request.timing(); tfpRequests.push({ method: request.method(), url: request.url(), ...(failed === undefined ? {} : { failed }), startTime: t.startTime, requestStart: t.requestStart, responseStart: t.responseStart, responseEnd: t.responseEnd }); };
+  page.on('requestfinished', (request) => record(request));
+  page.on('requestfailed', (request) => record(request, request.failure()?.errorText ?? 'failed'));
+});
+test.afterEach(async ({}, testInfo) => {
+  await testInfo.attach('tfp-315-requests', { body: JSON.stringify(tfpRequests), contentType: 'application/json' });
+});
+`;
+
+/** TFP-315: the traced copies, each a stand-in spec with the listener lines added, on their own hash allow-list. */
+export function buildTracedSpecs(): Record<string, string> {
+    return { "run-pass.traced.spec.ts": `${buildSpecs()["run-pass.spec.ts"]}${REQUEST_LISTENER}` };
+}
+
 export function buildSpecs(): Record<string, string> {
     const template = mockGenerate(TOOLSHOP, "Check the site.", ["functional"], null, normalizeContentRules(undefined), normalizeTestAuditMode("fast"));
     return {
@@ -70,5 +95,11 @@ if (process.argv[1]?.endsWith("make-specs.mts")) {
         hashes[name] = sha256(text);
     }
     writeFileSync(join(SPECS_DIR, "hashes.json"), `${JSON.stringify(hashes, null, 2)}\n`, "utf8");
-    console.log(hashes);
+    const traced: Record<string, string> = {};
+    for (const [name, text] of Object.entries(buildTracedSpecs())) {
+        writeFileSync(join(SPECS_DIR, name), text, "utf8");
+        traced[name] = sha256(text);
+    }
+    writeFileSync(join(SPECS_DIR, "traced-hashes.json"), `${JSON.stringify(traced, null, 2)}\n`, "utf8");
+    console.log(hashes, traced);
 }

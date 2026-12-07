@@ -17,7 +17,10 @@ import {
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
     versionsDiffer, windowTooBusy, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
-import { capturing, hostArgs, settledAfterWindow, timeReadinessAndSweep } from "./sides.mts";
+import { capturing, hostArgs, keepFolder, settledAfterWindow, timeReadinessAndSweep, type SideResult } from "./sides.mts";
+import { REQUEST_LISTENER, buildTracedSpecs } from "./make-specs.mts";
+import { comparePair, dockerStatsLine, inFlightMs, interval, matchRequests, proxyCpuProblem, ruleAnswer, stallReading, stallTally, testRuns, type RequestRecord, type TestRun } from "./requests.mts";
+import { SANDBOX_PROXY_LIMITS, sandboxProxyArgs } from "@/lib/sandbox/sandbox";
 
 const ROOT = join(SPECS_DIR, "..", "..", "..");
 const HASHES: Record<string, string> = JSON.parse(readFileSync(join(SPECS_DIR, "hashes.json"), "utf8"));
@@ -433,4 +436,130 @@ test("a 10 s window over 15% is busy, and the harness stops after 30 minutes or 
 
 test("the side that goes first alternates between pairs", () => {
     assert.deepEqual([0, 1, 2, 3].map(firstSide), ["host", "sandbox", "host", "sandbox"]);
+});
+
+// TFP-315 (owner rulings, 2026-12-05): the traced copies, the proxy and relay's share, and the stall's reading.
+
+const TRACED_HASHES: Record<string, string> = JSON.parse(readFileSync(join(SPECS_DIR, "traced-hashes.json"), "utf8"));
+
+test("TFP-315: each traced copy is its stand-in plus the listener lines only, on its own hash list", () => {
+    const built = buildTracedSpecs();
+    assert.deepEqual(Object.keys(TRACED_HASHES).sort(), Object.keys(built).sort());
+    for (const [name, text] of Object.entries(built)) {
+        const committed = readFileSync(join(SPECS_DIR, name));
+        assert.equal(committed.toString("utf8"), text, `${name} differs from what make-specs builds`);
+        assert.equal(admitSpec(name, committed, TRACED_HASHES), null);
+        assert.equal(text, `${buildSpecs()[name.replace(".traced", "")]}${REQUEST_LISTENER}`);
+        assert.ok(!(name in HASHES), "the traced copies aren't on the stand-ins' own list");
+    }
+    assert.doesNotMatch(REQUEST_LISTENER, /trace:|tracing\./, "no Playwright tracing (option B)");
+});
+
+const request = (url: string, startTime: number, requestStart: number, responseEnd: number, method = "GET"): RequestRecord => ({ method, url, startTime, requestStart, responseStart: requestStart, responseEnd });
+
+test("TFP-315: a request's interval runs from sent to response end, and is unknown without both", () => {
+    assert.deepEqual(interval(request("/a", 1000, 300, 340)), [1300, 1340], "the time before it was sent is left out (ruling 4)");
+    assert.equal(interval(request("/a", 1000, -1, 340)), null);
+    assert.equal(interval(request("/a", 1000, 300, -1)), null);
+});
+
+test("TFP-315: parallel requests count once in flight, not as their sum (ruling 1)", () => {
+    const ten = Array.from({ length: 10 }, () => [0, 100] as [number, number]);
+    assert.equal(inFlightMs(ten), 100);
+    assert.equal(inFlightMs([[0, 100], [50, 150], [300, 400]]), 250);
+    assert.equal(inFlightMs([]), 0);
+});
+
+test("TFP-315: requests match by method, URL and order; one-sided or untimed ones are listed and left out (ruling 7)", () => {
+    const host = [request("/a", 0, 0, 10), request("/a", 0, 20, 30), request("/only-host", 0, 0, 5), request("/b", 0, 0, 5)];
+    const sandbox = [request("/a", 0, 0, 12), request("/a", 0, 20, 35), request("/only-sandbox", 0, 0, 5), request("/b", 0, -1, 5)];
+    const m = matchRequests(host, sandbox);
+    assert.deepEqual(m.matched.map((r) => r.key), ["GET /a #1", "GET /a #2"]);
+    assert.deepEqual(m.hostOnly, ["GET /only-host #1"]);
+    assert.deepEqual(m.sandboxOnly, ["GET /only-sandbox #1"]);
+    assert.deepEqual(m.untimed, ["GET /b #1"]);
+});
+
+const testRun = (key: string, durationMs: number, requests: RequestRecord[] | null, status: TestRun["status"] = "passed"): TestRun => ({ key, status, durationMs, requests });
+
+test("TFP-315: a pair's ratio is the extra in-flight time over the extra duration of the same tests (rulings 1 and 3)", () => {
+    const host = [testRun("t1", 1000, [request("/a", 0, 0, 100), request("/b", 0, 0, 100)]), testRun("shared", 2000, null)];
+    const sandbox = [testRun("t1", 1400, [request("/a", 0, 0, 300), request("/b", 0, 0, 300)]), testRun("shared", 2600, null)];
+    const pair = comparePair(host, sandbox);
+    assert.equal(pair.extraInFlightMs, 200, "in flight, not the sum (400)");
+    assert.equal(pair.durationDiffMs, 400, "the tests with request records only");
+    assert.equal(pair.ratio, 0.5);
+    assert.deepEqual(pair.allTests, { hostSumMs: 3000, sandboxSumMs: 4000 });
+    const shared = comparePair([...host, testRun("empty", 500, [])], [...sandbox, testRun("empty", 900, [])]);
+    assert.equal(shared.durationDiffMs, 400, "a test that attached an empty list (a shared visit) is left out of the ratio");
+    assert.deepEqual(shared.allTests, { hostSumMs: 3500, sandboxSumMs: 4900 });
+    assert.equal(comparePair([testRun("t1", 1000, [request("/a", 0, 0, 1)])], [testRun("t1", 900, [request("/a", 0, 0, 1)])]).ratio, null, "the rule applies only when sandbox minus host is above 0");
+});
+
+test("TFP-315: one answer, the median of the per-pair ratios, at least 50% for the cause (ruling 7)", () => {
+    assert.deepEqual(ruleAnswer([0.2, 0.6, 0.5, 0.9, 0.1, 0.55]), { medianRatio: 0.525, cause: true, pairsCounted: 6, pairsLeftOut: [] });
+    assert.equal(ruleAnswer([0.2, 0.4, 0.49, 0.9, 0.1, 0.3]).cause, false);
+    assert.deepEqual(ruleAnswer([0.5, null, 0.5]), { medianRatio: 0.5, cause: true, pairsCounted: 2, pairsLeftOut: [1] });
+    assert.deepEqual(ruleAnswer([null]), { medianRatio: null, cause: null, pairsCounted: 0, pairsLeftOut: [0] });
+});
+
+test("TFP-315: the proxy gets exactly --cpus 1 in variant (b) and exactly 0.5 everywhere else (ruling 5)", () => {
+    const args = () => sandboxProxyArgs("p", "image", "config", "out");
+    assert.equal(proxyCpuProblem(0.5, args()), null, "the product's own limit");
+    assert.match(proxyCpuProblem(1, args()) ?? "", /is 0\.5, not 1/);
+    const was = SANDBOX_PROXY_LIMITS.cpus;
+    (SANDBOX_PROXY_LIMITS as { cpus: number }).cpus = 1;
+    try {
+        assert.equal(proxyCpuProblem(1, args()), null);
+        assert.match(proxyCpuProblem(0.5, args()) ?? "", /is 1, not 0\.5/);
+    } finally {
+        (SANDBOX_PROXY_LIMITS as { cpus: number }).cpus = was;
+    }
+    assert.match(proxyCpuProblem(0.5, ["--memory", "1g"]) ?? "", /unset/);
+});
+
+test("TFP-315: a stall seen on the host at least half as often is the Toolshop's; less is sandbox-only (ruling 6)", () => {
+    const tally = stallTally([
+        { host: { a: "passed", b: "timedOut", c: "passed" }, sandbox: { a: "timedOut", b: "timedOut", c: "passed" } },
+        { host: { a: "passed", b: "passed", c: "skipped" }, sandbox: { a: "timedOut", b: "failed", c: "skipped" } },
+    ]);
+    assert.deepEqual(tally.a, { runs: 2, sandboxFailures: 2, hostFailures: 0 });
+    assert.equal(stallReading(tally.a), "sandbox-only");
+    assert.equal(stallReading(tally.b), "the Toolshop's", "1 on the host against 2 in the sandbox: half as often");
+    assert.equal(stallReading(tally.c), "not seen");
+    assert.equal(stallReading({ sandboxFailures: 3, hostFailures: 1 }), "sandbox-only");
+});
+
+test("TFP-315: a report's tests carry their duration and the listener's requests, or none", () => {
+    const body = Buffer.from(JSON.stringify([request("/a", 0, 1, 2)])).toString("base64");
+    const report = { suites: [{ title: "x.spec.ts", specs: [], suites: [{ title: "D", specs: [
+        { title: "with", tests: [{ results: [{ status: "passed", duration: 12, attachments: [{ name: "tfp-315-requests", body }] }] }] },
+        { title: "without", tests: [{ results: [{ status: "timedOut", duration: 30001, attachments: [] }] }] },
+    ] }] }] };
+    const runs = testRuns(report, "x.spec.ts");
+    assert.deepEqual(runs.map((r) => [r.key, r.status, r.durationMs, r.requests?.length ?? null]), [["x.spec.ts › D › with", "passed", 12, 1], ["x.spec.ts › D › without", "timedOut", 30001, null]]);
+});
+
+test("TFP-315: a side's folder is copied out before removal when asked, and not otherwise (ruling 1, Part 1)", async () => {
+    const scratch = await mkdtemp(join(tmpdir(), "tfp-315-keep-"));
+    try {
+        const folder = join(scratch, "side");
+        await mkdir(join(folder, "artifacts"), { recursive: true });
+        await writeFile(join(folder, "artifacts", "trace.zip"), "zip");
+        const result = { statuses: { t: "timedOut" } } as unknown as SideResult;
+        await keepFolder(folder, result, (r) => (Object.values(r.statuses).some((s) => s !== "passed") ? join(scratch, "kept") : null));
+        assert.equal(readFileSync(join(scratch, "kept", "artifacts", "trace.zip"), "utf8"), "zip");
+        await keepFolder(folder, { statuses: { t: "passed" } } as unknown as SideResult, () => null);
+        await keepFolder(folder, result);
+        assert.deepEqual(readdirSync(scratch).sort(), ["kept", "side"]);
+    } finally {
+        await rm(scratch, { recursive: true, force: true });
+    }
+});
+
+test("TFP-315: docker stats lines are read through their terminal escapes, and only the sandbox's containers kept", () => {
+    const line = '\u001b[H{"BlockIO":"0B / 0B","CPUPerc":"12.50%","MemUsage":"20MiB / 256MiB","Name":"mr-onion-sandbox-abc-proxy","PIDs":"3"}\u001b[K';
+    assert.deepEqual(dockerStatsLine(line), { name: "mr-onion-sandbox-abc-proxy", cpu: "12.50%", memory: "20MiB / 256MiB" });
+    assert.equal(dockerStatsLine('{"Name":"laravel-api","CPUPerc":"1%"}\u001b[K'), null);
+    assert.equal(dockerStatsLine("\u001b[H"), null);
 });

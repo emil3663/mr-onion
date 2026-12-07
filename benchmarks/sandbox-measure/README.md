@@ -135,6 +135,31 @@ times the readiness check (`sandboxReady`) and the stale-network sweep
 no hook inside a call; `verdict.json` reports their medians under
 `readinessAndSweep`.
 
+## TFP-315's investigation
+
+`investigate.mts` (started by `investigate.ps1 -Out <folder> -Keep <folder>`,
+as its own process) runs three steps, all on the run route, ungated:
+
+1. **repro:** Part 1. 100 runs of the stand-in spec at the product's CPU
+   setting (2), host and sandbox in the same loop, alternating which goes
+   first. A failed side's whole folder (trace, video, report) is copied to
+   `-Keep` before the harness removes it. `results.json` tallies each test's
+   failures per side and reads them by ruling 6.
+2. **pairs:** Part 2(a). 6 pairs of the traced copy
+   (`specs/run-pass.traced.spec.ts`, on its own list, `traced-hashes.json`)
+   at 4 CPUs, under the load rule. The copy is the stand-in plus a
+   `requestfinished` listener that attaches each request's `request.timing()`
+   to its test; there's no Playwright tracing. `answer.json` gives the rule's
+   answer and the medians.
+3. **proxy-1:** variant (b), the same with the proxy's CPU limit at 1, with
+   `docker stats` sampled (`docker-stats.json`).
+
+The rule's figures come from the stand-in tests only. The template's two
+shared-visit tests open their own browser context, which the listener doesn't
+see. All five tests' summed durations are recorded beside them.
+
+`-Keep` must be outside the repo: traces and kept folders never go into it.
+
 ## Running it
 
 From the repository root, with Docker Desktop and the local Toolshop (sprint5)
@@ -175,5 +200,5 @@ Each run writes these files to its output folder:
 
 `harness.test.mts` is part of `npm run test:unit`. Each guard was seen failing
 first: the guard was removed, its test ran and failed, and the guard was put
-back (52 guards, TFP-314's five included). The evidence is in TFP-231's
-As-built and TFP-314's.
+back (52 guards, TFP-314's five included; then 16 more for TFP-315). The
+evidence is in TFP-231's As-built, TFP-314's and TFP-315's.

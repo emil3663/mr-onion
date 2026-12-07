@@ -1,7 +1,7 @@
 // TFP-231: the two sides of a pair, each the product's own route (owner decision 1; third review, ruling 1), and what
 // a pair needs around them: the Toolshop's reset, Docker's events, the refused host's server, the CPU's load.
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { cpus, tmpdir } from "node:os";
 import { join } from "node:path";
 import { runGapSpec } from "@/lib/gap-writer/gap-run";
@@ -31,6 +31,18 @@ export interface SideResult {
     /** The Playwright arguments the host side ran with (empty for the sandbox's side). */
     args: string[];
     notes: string[];
+    /** TFP-315: the side's Playwright JSON report as parsed (empty when none came back). */
+    report: unknown;
+}
+
+/** TFP-315: where to copy a side's whole folder before the harness removes it, or null to keep nothing. */
+export type KeepTo = (result: SideResult) => string | null;
+
+/** TFP-315: the side's folder copied out when keepTo names a place for it, before it is removed. */
+export async function keepFolder(folder: string, result: SideResult, keepTo?: KeepTo): Promise<SideResult> {
+    const to = keepTo?.(result);
+    if (to) await cp(folder, to, { recursive: true });
+    return result;
 }
 
 /** The executor's environment for a run (runEnv), with the interactive switch off as the sandbox side has it. */
@@ -50,7 +62,7 @@ export function hostArgs(paths: { cli: string; config: string; dir: string }, ro
 }
 
 /** The host side: the executor's own Playwright command and environment, with 1 worker (owner decision 1, ruling 11). */
-export async function runHost(name: string, text: string, route: "run" | "check"): Promise<SideResult> {
+export async function runHost(name: string, text: string, route: "run" | "check", keepTo?: KeepTo): Promise<SideResult> {
     const runs = join(process.cwd(), ".playwright-runs");
     const { dir, config } = await createRunFolder(runs, `tfp-231-${Date.now()}`);
     try {
@@ -76,7 +88,7 @@ export async function runHost(name: string, text: string, route: "run" | "check"
         const wallMs = performance.now() - started;
         if (code === null) throw new Error(`the host's Playwright didn't finish within ${limitMs / 60_000} minutes`);
         const parsed = JSON.parse(await readFile(report, "utf8").catch(() => "{}"));
-        return { wallMs, hash, statuses: statusesOf(parsed, name), ran: true, refused: [], proxyConfig: null, sandboxConfig: null, args: args.slice(1), notes: [`exit ${code}`, ...(stderr.trim() ? [`stderr: ${stderr.trim().slice(-500)}`] : [])] };
+        return await keepFolder(dir, { wallMs, hash, statuses: statusesOf(parsed, name), ran: true, refused: [], proxyConfig: null, sandboxConfig: null, args: args.slice(1), notes: [`exit ${code}`, ...(stderr.trim() ? [`stderr: ${stderr.trim().slice(-500)}`] : [])], report: parsed }, keepTo);
     } finally {
         await removeRunFolder(dir);
     }
@@ -127,14 +139,14 @@ export async function capturing<T>(call: () => Promise<T>, temp: string = tmpdir
 }
 
 /** The run side: a run's model-written pass, through runSandboxPass, as the executor calls it (no request cap). */
-export async function runSandboxRun(name: string, text: string): Promise<SideResult> {
+export async function runSandboxRun(name: string, text: string, keepTo?: KeepTo): Promise<SideResult> {
     const work = await mkdtemp(join(tmpdir(), "tfp-231-pass-"));
     try {
         const reportFile = join(work, "report.json");
         // As the executor calls it (startSandboxPass): a timing file, the switch under both names, a progress listener.
         const { value: result, wallMs, spec, config, proxy } = await capturing(() => runSandboxPass({ code: text, baseUrl: TOOLSHOP, reportFile, artifactDir: join(work, "artifacts"), redactions: [], timeoutMs: RUN_PASS_TIMEOUT_MS, timingFile: join(work, "timing.json"), env: underBothNames({ [INTERACTIVE_ENV_VAR]: "0" }), onProgress: () => {} }));
         const report = JSON.parse(await readFile(reportFile, "utf8").catch(() => "{}"));
-        return { wallMs, hash: spec ? sha256(spec) : null, statuses: statusesOf(report, name), ran: result.ran, refused: result.refused.map(({ host, port, why }) => ({ host, port, why })), proxyConfig: proxy, sandboxConfig: config, args: [], notes: result.notes };
+        return await keepFolder(work, { wallMs, hash: spec ? sha256(spec) : null, statuses: statusesOf(report, name), ran: result.ran, refused: result.refused.map(({ host, port, why }) => ({ host, port, why })), proxyConfig: proxy, sandboxConfig: config, args: [], notes: result.notes, report }, keepTo);
     } finally {
         await removeRunFolder(work);
     }
@@ -158,6 +170,7 @@ export async function runSandboxCheck(name: string, text: string, key: string): 
         sandboxConfig: config,
         args: [],
         notes: outcome.verdict === "passed" ? [] : [`${name}: ${outcome.verdict}: ${outcome.message.slice(0, 300)}`],
+        report: {},
     };
 }
 
