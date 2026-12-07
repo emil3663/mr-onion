@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -1965,47 +1965,168 @@ fixture.
 ### TFP-315 — Why tests are slower in the sandbox, and why some stall
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `sandbox`, `investigation`
+- **Status:** **Verified** (planning session, 2026-12-05); PR #108, merged
+  2026-12-07. The proxy and relay aren't the cause of the slowness; the
+  stall stays open and blocks Gate B.
 - **Problem it solves:** at 4 CPUs a gap check still adds 4.59 s. Docker's
   own steps are ~2.1 s; the tests' own time is ~1.75 s longer in the
   container than on the host, and CPU doesn't explain it. Two stand-in tests
   have each timed out at 30 s in the sandbox only, with nothing refused: a
   correctness risk for Decision 7 as well as a cost.
 - **Scope:** an investigation. No product code; benchmark code and its
-  tests only, on a `tfp-315-investigation` branch.
-  1. **The two timeouts:** read the traces the sandbox keeps on failure
-     (`trace: 'retain-on-failure'`) for both, and say where each test waited:
-     the browser, the proxy, the relay to the local Toolshop, or the
-     Toolshop. If those traces weren't kept, reproduce: the same specs in
-     the sandbox at 4 CPUs until each has failed or 20 runs have passed,
-     with traces.
-  2. **The proxy and relay's share of the tests' time:** run the same
-     stand-in specs at 4 CPUs in the sandbox as the product runs them, and in
-     a diagnostic container identical except that it reaches the local
-     Toolshop directly, without the proxy or the relay. 5 pairs, TFP-231's
-     rules (quiet windows, the 20 s settle). Ungated: it explains, it doesn't
-     decide.
+  tests only, on a `tfp-315-investigation` branch. As amended by the owner's
+  rulings of 2026-12-05 (below):
+  1. **The two timeouts:** their traces weren't kept (the harness deleted
+     each sandbox run's folder, artifacts included, `sides.mts`). Reproduce
+     them on the run route (the check route's `runGapSpec` deletes its own
+     folder, product code this ticket doesn't change): 100 sandbox runs of
+     the stand-in specs at the product's current CPU setting (2), with the
+     host side in the same loop. The harness copies a failed run's artifacts
+     out before removing its folder. Traces stay out of the repo; only a
+     short written extract of where each test waited is committed. Main
+     evidence: the traces' per-request timings; the Toolshop API's log on
+     8091 only where one exists.
+  2. **The proxy and relay's share of the tests' time,** on the run route
+     only, with the test container at 4 CPUs:
+     - (a) **Per-request timings, both sides.** Traced copies of the
+       stand-in specs record each request through a `requestfinished`
+       listener using `request.timing()` (sent, response start, response
+       end), with no Playwright tracing (owner ruling, 2026-12-05, after the
+       dry pair: below). The listener lines are identical on both sides and
+       the copies are on their own hash allow-list; no change to `src/`.
+       Every side's request records are copied out before the harness
+       removes its folders. Six pairs, so the rotating orders balance; TFP-231's
+       rules (quiet windows, the 20 s settle).
+     - (b) **One variant** with the proxy's CPU limit at 1 instead of 0.5:
+       six pairs, as its own process, compared with (a) on the same figures.
+       `docker stats` is sampled in this variant only, and only supports that
+       comparison: it can't show whether the proxy was held back at 0.5.
+
+     Ungated: it explains, it doesn't decide.
+- **The figures:** per test, the time during which at least one request is
+  in flight, from each request's interval, sent to response end (the
+  "send, wait and receive" timings; not the time a request waits inside the
+  browser), not the plain sum. Also
+  recorded on both sides: the tests' summed durations, Playwright's own
+  `stats.duration`, and the container's lifetime; the report says what share
+  of the ~1.75 s (container lifetime, check route) the rule covered. The
+  traced pairs are compared with TFP-314's untraced 4-CPU figures, so
+  tracing's own cost shows.
+- **The rule, fixed before measuring:** per pair, the ratio of the extra
+  in-flight request time per run (sandbox minus host, over the same
+  requests) to (sandbox minus host) in the tests' summed durations. The
+  proxy and relay are "the cause" if the median of the six per-pair ratios
+  is at least 50%. It applies only when sandbox minus host is above 0.
+  Requests seen on one side only are listed and left out.
 - **Invariants:**
-  1. The diagnostic container exists only in the harness: nothing in `src/`
-     can start it, it runs only the harness's hash-allow-listed stand-in
-     specs, and the product's route is unchanged.
-  2. It reaches only the local Toolshop's own ports; no other host.
+  1. The listener lines and the 1-CPU proxy limit are added only in the
+     harness, for its own runs; nothing in `src/` changes, and the product's
+     route is otherwise as it runs.
+  2. The harness runs only its hash-allow-listed stand-in specs and their
+     traced copies.
   3. Its results are labelled diagnostic and never counted toward Decision
-     6, Decision 7 or Gate B.
-- **Attacks, each a red-first test in the harness:** a spec outside the
-  allow-list refused by the diagnostic route; nothing in `src/` importing it
-  (as TFP-231's harness); the diagnostic container unable to reach a host
-  other than the Toolshop's ports.
+     6, Decision 7 or Gate B (apart from the stall clearance below).
+- **Tests:** kept, as they are: a spec outside the allow-list refused;
+  nothing in `src/` importing the harness; different bytes on the two sides
+  stop the pair (which covers the traced copies). New, red first: the proxy
+  gets exactly `--cpus 1` in variant (b) and exactly `0.5` everywhere else.
 - **Outcomes, decided before measuring:**
-  - If the proxy or relay accounts for most of the ~1.75 s, or for the
+  - If the rule finds the proxy or relay the cause, or they explain the
     stalls: a ticket to fix it there (isolation unchanged), then re-measure
     with TFP-231's harness, with the CPU fix at 4.
-  - If it doesn't: the design comes back to the owner with these numbers:
-    the CPU fix at 4 (measured, ~68.8 s), C or D with every recorded finding,
-    or a threshold changed on this evidence and recorded as such.
-  - Either way, the stalls get their own fix or explanation before Gate B:
-    an unexplained sandbox-only stall is a Decision 7 risk.
-- **Review of the plan:** one `/ponytail-review` of this section (it adds a
-  container route, even a diagnostic one), then build.
+  - If not: the design comes back to the owner with these numbers: the CPU
+    fix at 4 (measured, ~68.8 s), C or D with every recorded finding, or a
+    threshold changed on this evidence and recorded as such.
+  - **The stall, for Gate B:** cleared if:
+    - its cause is found and fixed, where "fixed" means 100 clean sandbox
+      runs after the fix;
+    - or it is seen on the host side at least half as often as on the
+      sandbox side, which makes it the Toolshop's;
+    - or it doesn't happen in 100 sandbox runs (host side in the same loop)
+      and Gate B's own Decision 7 pairs pass.
+
+    The reproduction runs at the product's current CPU setting (2), and is
+    repeated at the new setting before Gate B if the CPU fix changes it.
+    Otherwise the stall stays open and blocks Gate B.
+- **Plan reviews (2026-12-05):** the first `/ponytail-review` of this
+  section found 4 High, 5 Medium and 2 Low, and the owner's first rulings
+  answered them with a diagnostic container reaching the Toolshop through a
+  forwarder. A second review of those rulings found 1 High, 4 Medium and 3
+  Low: the container's pre-flight probe couldn't pass on a bridge network
+  (the host's ports are reachable there, `relay.ts`), the forwarder had no
+  stated place, the proxy and `ng serve` keep no access logs, the compared
+  figure had no host side, and "not reproduced" had no outcome. The owner's
+  second rulings dropped the diagnostic container, its forwarder, the
+  `--internal` network and the probe, for the trace comparison and the 1-CPU
+  proxy variant. A third review found 2 High, 5 Medium and 4 Low: summed
+  request times overcount parallel requests; tracing had no way on in the
+  sandbox without changing `src/`; the rule covered a different figure from
+  the ticket's; request time included the browser's own waiting; Part 2's
+  settings were incomplete; the stall's clearance had gaps; and the rule
+  didn't say how six pairs become one answer.
+  **Owner rulings (planning session, 2026-12-05), after the third review,
+  all accepted:** as written above. This was the last plan review for
+  TFP-315, an ungated investigation; its own tests and the owner's
+  verification cover the rest.
+
+  **The traced dry pair (2026-12-05, 4 CPUs, run route):** with
+  `trace: { mode: 'on', screenshots: false, snapshots: false }` all ten
+  traces, five a side, had empty network files: Playwright 1.62.1 records
+  requests in a trace only with snapshots on. **Owner ruling (planning
+  session, 2026-12-05): option B**, a `requestfinished` listener with
+  `request.timing()` instead of tracing, as written in Part 2(a) above.
+
+  The listener's dry pair (4 CPUs, run route) passed: 232 requests on the
+  host and 179 in the sandbox, none with a zero response time.
+
+- **Result (2026-12-05, verified by the planning session the same day
+  against the raw files; `benchmarks/2026-12-05-tfp-315/`, PR #108):**
+  - **Part 1, the stall: open, and it blocks Gate B.** 100 runs on the run
+    route at the product's 2 CPUs, host in the same loop: 14 sandbox
+    failures, each in a different run, and none on the host. Nothing was
+    refused.
+
+    | Test | Sandbox failures | Host failures | Ruling 6 |
+    | --- | --- | --- | --- |
+    | the sign-in page has its form | 7 | 0 | sandbox-only |
+    | a product page shows its name and price | 5 | 0 | sandbox-only |
+    | the home page lists products from the API | 2 | 0 | sandbox-only |
+
+    Every failure had requests that never got a response, mostly during
+    bursts of the dev server's chunk loads (`vite/deps`). Twice it was the
+    page itself (`ERR_ABORTED`), and once two API calls on 8091. Requests
+    that did get a response took at most 76–267 ms. Without a response,
+    the trace has no send, wait or receive timings, so it can't say
+    whether a request stalled in the browser, the proxy, the relay or the
+    Toolshop. `stalls.md` is the written extract. The traces stay outside
+    the repo, in `..\tfp-315-kept`, until the stall is fixed.
+  - **Part 2(a), the slowness: the proxy and relay are not the cause.** Six
+    pairs at 4 CPUs gave per-pair ratios of 0.034, 0.139, 0.218, 0.074,
+    0.292 and 0.152, a median of 0.146 against 0.5. **"Not the cause" covers
+    the slowness only, not the stalls** (planning session, 2026-12-05).
+  - **The split** (medians, sandbox minus host): the sandbox's extra time
+    is mostly CPU-bound browser work.
+    - The stand-in tests take +2.10 s, against +0.37 s of extra request
+      time.
+    - Playwright's own duration is +4.02 s, so Playwright's start-up adds
+      ~1.9 s more.
+    - Wall time is +6.93 s, against TFP-314's untraced 4-CPU +6.59 s, so
+      the listener itself costs ~0.34 s.
+  - **Variant (b), the proxy at 1 CPU:** the load rule stopped it after 3
+    of 6 pairs (three busy after-windows in a row). Its ratios were −0.057,
+    −0.023 and 0.247; extra request time −0.04 s. It isn't rerun.
+  - **Kept as fixed before measuring** (planning session, 2026-12-05):
+    - The dev server's per-timestamp requests (`@ng/component?…&t=`) count
+      as one-sided and are left out: about 85 a pair, against about 184
+      matched.
+    - The rule uses the three stand-in tests' figures. The template's two
+      shared-visit tests open a browser context the listener can't see.
+  - **Checks:**
+    - 16 red-first mutations, each failing its own test.
+    - Harness: 57 tests pass.
+    - Full unit suite: 1128 tests, 1126 passed, 0 failed, 2 skipped (the
+      POSIX-only timeout case; the symbolic-link case).
+    - `check:template-unchanged`: 172 of 172 identical.
 
 ## Recommended Execution Order
 
@@ -2016,7 +2137,7 @@ fixture.
 5. TFP-313 (D67, added 2026-12-03).
 6. TFP-231.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
-8. TFP-315 (why tests are slower in the sandbox, and why some stall).
+8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
 
 ## Suggested Milestone Gates
 
@@ -2041,7 +2162,7 @@ green** (merged 2026-11-29). The evidence:
 | D28's last two zones (fresh-context review) | Nothing breaks Acceptance Criteria 2 or 4 today. Three conditions become TFP-230's acceptance criteria. Two host-path findings become TFP-309 |
 
 ### Gate B — In use and measured
-- TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls fixed or explained.
+- TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
 - The 60 s rule is applied and recorded.
 
 **Result (2026-12-04, TFP-231):**
