@@ -2128,6 +2128,243 @@ fixture.
       POSIX-only timeout case; the symbolic-link case).
     - `check:template-unchanged`: 172 of 172 identical.
 
+### TFP-316 — Find the hop that drops the sandbox's requests, and fix it
+
+- **Phase:** 45 · **Priority:** P0 (blocks Gate B) · **Labels:** `security`,
+  `sandbox`, `bug`
+- **Problem it solves:** in TFP-315, 14 of 100 sandbox runs failed and 0 of
+  100 on the host. Every failure was requests to the local Toolshop that got
+  no response at all, mostly during bursts of dozens of dev-server chunk
+  loads; every answered request took under 267 ms. Something on the
+  sandbox's path drops requests under load: about one sandboxed run in
+  seven would fail for no reason. It is on `main` only (0.5.x runs no
+  sandboxed tests; 0.6.0 isn't tagged).
+- **The path, and the suspects:** a sandboxed request to a local target
+  crosses three hops the host's browser doesn't:
+  1. the proxy, which opens a new upstream connection for every request
+     (`agent: false`), so a page's burst of 40 to 80 requests is a burst of
+     40 to 80 new connections, on a proxy limited to 0.5 CPU;
+  2. Docker Desktop's route out of the proxy's container to this machine
+     (`host.docker.internal`), which has a history of trouble with bursts of
+     short-lived connections;
+  3. the relay, in Mr Onion's own process, which connects to `localhost`
+     (Node tries IPv6 and IPv4), and from there Windows' forwarding of
+     `localhost` into WSL, where the Toolshop runs.
+  The traces can't say which hop dropped a request, because nothing logs
+  connections today (TFP-315).
+- **Step 1, connection logging (product code):** as amended by the owner's
+  rulings of 2026-12-08 (below).
+  - **The proxy** records:
+    - one line per client connection, with an id it assigns, so a full
+      browser connection queue shows directly;
+    - one line per request or tunnel: an id it assigns, its client
+      connection's id, the target `host:port`, the method, and the times the
+      request arrived, the upstream connection was asked for, connected,
+      sent its first byte back and closed, with the bytes each way and how
+      it ended (finished, client gone, upstream error and its code,
+      timeout). Never the path, the query or any header: they can carry a
+      session or a token.
+    - **The method** is one of a fixed set of names; anything else is
+      logged as `OTHER`. **The host** is logged by name only if it is in the
+      run's allowed set, otherwise as `not allowed`. Both fields are the
+      test's own text, so a token could otherwise sit in them.
+  - **The relay** records one line per connection: an id, the endpoint, and
+    the times it was accepted, each onward connect attempt with its address
+    family (not only the one that connected: a hung IPv6 attempt must
+    show), connected onward, first byte back and closed, with the bytes each
+    way and how it ended.
+  - Times are relative to each component's own start, so the proxy's
+    container clock and this machine's clock never need to agree; the two
+    logs are read side by side by counts per stage, per run (the reading
+    rule below).
+  - **Its own file and cap.** The connection log is a separate file from
+    TFP-229's refusal log, with its own cap and its own "full" line, so a
+    burst can never push a later refusal out of the refusal log.
+  - **Capped while writing,** not only when stored: the proxy stops at N
+    lines and B bytes, writes one "full" line and counts what it drops,
+    because it writes into a folder mounted from this machine for the whole
+    run. The relay's log, in Mr Onion's long-lived process, is capped too.
+    Past either cap, normal endings are only counted and only lines that
+    ended any other way are kept, so a stall late in a long suite still
+    shows. Those kept abnormal lines have a hard cap of their own (2,000),
+    after which they too are only counted (owner ruling, 2026-12-08, second
+    review): a test that aborts its own requests can't fill the folder.
+    The read cap is at least both write caps together, so a full log is
+    still read rather than refused whole.
+  - **Writes never block:** a stream with an `error` handler, not
+    `appendFileSync`; a failed write is dropped and counted.
+  - **Open requests at the end.** Before the proxy's container is removed,
+    it is sent a stop signal and given 2 s, and writes every request still
+    open as `open-at-stop` with the last stage it reached; only then is it
+    removed. A stalled request is exactly the one still open, so without
+    this it would leave no line.
+  - **Where it's kept:** the parsed log is stored with the run's evidence as
+    `sandbox/connections.json`, read before the proxy's folder is deleted.
+    The relay's log is stored as `sandbox/relay-connections.json`: the
+    relays are closed before the run's result is built (today they close
+    after it, in `finally`), writing `open-at-stop` for any connection still
+    open.
+  - **Owner decision (Emil, 2026-12-08): permanent**, capped and kept with
+    the run's evidence: the same kind of "say what happened" record D70
+    asks for, and the next network fault is found in one run instead of a
+    week.
+- **First build steps, before any logging code:** check that a stop signal
+  reaches the proxy through the container's `--init` and its `timeout`
+  entrypoint; if it doesn't, stop and report. Also check whether Docker
+  Desktop completes the proxy's connection to `host.docker.internal` before
+  the relay accepts it: that answer only decides how the "connected" stage
+  is read, and stops nothing.
+- **The logging's cost, measured before it stays permanent:** six pairs
+  with logging on and off (TFP-231's rules). More than 0.2 s per check means
+  the design is revisited before it stays permanent.
+- **Step 2, reproduce with logging on:** 50 runs of `run-pass.spec.ts` on
+  the run route at the product's CPU setting (2), with the host side in the
+  same loop, TFP-231's harness and rules, on Docker Desktop. Each failure's
+  traces and both logs are kept outside the repo; a written extract is
+  committed, after Decision 4's credential scan has run on it.
+  **Outcomes, decided before measuring:**
+  - In each failing run, the hop holding the most counted drops is that
+    run's top hop. A hop is named if it is the top hop in 70% or more of the
+    failing runs (drops come in clumps, so one bad run can't decide it).
+  - Otherwise the top two hops are named and the fix is the owner's call.
+  - 0 failures in 50 runs means 50 more. Still 0 is reported as it is:
+    logging changing the timing is itself evidence. The logging stays, and
+    the ticket waits on the owner. (TFP-315's 14 out of 100 has a wide
+    interval: at its lower end, about 8%, 50 clean runs happen about 1.5% of
+    the time.)
+- **Reading rule, fixed before measuring:**
+  - **Counted per run, per stage,** not request by request: a browser
+    request can't be matched to a log line (dozens of GETs go to the same
+    `host:port`, and the logs share no clock). The stages: logged, asked,
+    connected, relay accepted, relay connected onward, relay first byte,
+    proxy first byte, answered. A drop between two neighbouring counts names
+    the hop.
+  - **Counted drops** are only requests the proxy logged, counted by the
+    last stage each reached, however it ended (finished, client gone,
+    `open-at-stop`): one with no first byte within 5 s of being logged is a
+    drop. Every answered request in TFP-315 took under 267 ms. A stalled
+    request is usually logged as "client gone", since the test container is
+    removed before the proxy, so ended-by-the-client is not a reason to
+    leave one out. Requests the browser never sent to the proxy are left
+    out, since they wait in the browser's own queue behind the stalled ones.
+  - **One rule per hop:**
+    1. Logged, never asked upstream: the proxy.
+    2. Asked, never connected: with an error code, the proxy; with no code
+       (still connecting when the client left), Docker's route.
+    3. Connected, but the relay never accepted: Docker's route out, or the
+       relay's accept queue.
+    4. Relay accepted, never connected onward: the relay's own connect,
+       including a hung IPv6 attempt.
+    5. Relay connected onward, no first byte: Windows' forwarding into WSL,
+       or the Toolshop.
+    6. The relay got bytes, the proxy didn't: Docker's route back.
+    7. The proxy got bytes, the browser recorded none: the proxy's handling
+       of the answer.
+  - **Unclassified:** a drop no rule fits is counted as unclassified. Over
+    30% of counted drops unclassified means no hop is named.
+- **Step 3, the fix:** chosen once Step 2 names the hop, with its own short
+  design check for the owner. Any fix keeps TFP-229's guarantees: it
+  connects to the checked address, with no second lookup; the same allowed
+  set; the own-port and private-address refusals. TFP-229's mutation list
+  is rerun against the fix. Candidates, not chosen yet:
+  - the proxy reusing upstream connections (a keep-alive pool per checked
+    address, not per name, so no second lookup), so a burst no longer means
+    a burst of new connections: it may also cut some of the sandbox's
+    overhead. One relay connection would then carry many requests, so the
+    reading rule's relay stages move to counts per connection;
+  - the relay connecting to the address family the target actually listens
+    on (`127.0.0.1` or `::1`) rather than `localhost`;
+  - a limit on how many new connections the proxy opens at once, queuing the
+    rest: reusing TFP-230's `takeConnection` and `connectionLimits`, not a
+    second limiter.
+  **Rejected now:** the proxy silently retrying a request that got no
+  answer. It would hide the fault rather than fix it, and a retried request
+  that isn't a GET could act twice.
+- **Clearance (TFP-315's rule):** after the fix, 100 clean sandbox runs at
+  the product's CPU setting, the host side in the same loop. **It covers
+  Docker Desktop only**, and says so plainly; a Linux engine (which has no
+  hop 2) is recorded as untested (TFP-229's ruling 2).
+- **Design check for Step 1 (pre-build, `QUALITY_GATES.md` section 4):**
+  - **Invariants:**
+    1. No connection-log line (the proxy's or the relay's) holds a path, a
+       query, a header, a body or a secret: only ids, an allowed
+       `host:port` or `not allowed`, a method from the fixed set or
+       `OTHER`, times, byte counts and end reasons. (The refusal log keeps
+       the refused host by design, TFP-229.)
+    2. The proxy's log is the container's output, so it is untrusted data,
+       read as TFP-228 reads output (`readSandboxOutput`, after the
+       container is gone), parsed against a strict schema, capped (lines
+       and bytes) and redacted before it's stored, like the progress lines
+       (TFP-230).
+    3. Logging never changes what the proxy or the relay forwards, refuses
+       or answers.
+    4. A failure to write a log line never stops a request.
+  - **Attacks, each a red-first test.** Attacks 1 and 4 to 8 would pass
+    before Step 1, so each is first seen failing against a planted fault:
+    logging the path (1), a writer that throws (4), one forwarded byte
+    changed (5), logging the raw host (6), logging the raw method (7),
+    writing connection lines into the refusal log's file (8).
+    1. A request whose path or query holds a token: the token appears in no
+       connection-log line.
+    2. A body that floods the proxy with requests, and one that floods it
+       with requests it aborts itself: the log stops at its caps (the
+       abnormal lines' 2,000 included) while being written, with the drops
+       counted, and a test measures the file on disk during the run.
+    3. A forged or malformed log line (the proxy's container is shared with
+       nothing, but its output is still untrusted): dropped, counted, never
+       shown.
+    4. A log write that fails (a full disk): the request is still answered.
+    5. Forwarding unchanged: every existing proxy and relay test passes,
+       and a request's bytes are the same with logging on.
+    6. A token in the target host: it appears in no connection-log line.
+    7. A token in the method: it appears in no connection-log line.
+    8. A burst that fills the connection log, followed by a refused
+       request: the refusal is still named.
+  - **Consequences:** a few bytes per request on the proxy and in Mr Onion's
+    process, measured (above); nothing changes for host runs.
+  - **Review of the plan:** both reviewers before any code (it touches the
+    proxy and the relay), with TFP-231's stopping rule.
+  - **Plan reviews (2026-12-08):** `/ponytail-review` and a fresh-context
+    `/code-review` (given only this section, TFP-228, TFP-229 and Decision
+    3) found 6 High, 7 Medium and 3 Low between them: no rule fitted "the
+    proxy connected, the relay never accepted"; a browser request couldn't
+    be matched to a log line; "most" would point at the browser's own
+    queue; a request still open at the forced removal left no line, and the
+    log had no named place; the connection log wasn't kept apart from the
+    refusal log's cap; the writer had no cap of its own; the test controls
+    the logged host and method; the logging could change the timing it
+    measures; Step 2 had no outcome for a weak result; three attacks
+    couldn't be seen failing first; the relay's log had no cap; keep-alive
+    could bring back a second lookup; the Docker engine wasn't named. The
+    Lows: split the old rule 2 by hop; log each relay connect attempt with
+    its address family; leave browser-cancelled requests out of the count
+    (the last reversed by the second rulings, below).
+    **Owner rulings (planning session, 2026-12-08), all thirteen and the
+    Lows accepted:** as written above.
+
+    A second `/ponytail-review`, of those rulings only, found 3 High, 4
+    Medium and 3 Low: a stalled request is logged as "client gone", so
+    leaving out cancelled requests would leave out the stalls; the kept
+    abnormal lines had no cap, so aborted requests could fill the folder and
+    push the log over its read cap; attacks 6 to 8 couldn't be seen failing
+    first, and attack 6 contradicted the refusal log; the relay's log had no
+    place and closed after the result was built; rule 2's error code usually
+    never arrives before the test's timeout; one clumped run could decide
+    the 70%; rule 4 mixed the relay's connect with WSL and the Toolshop.
+    The Lows: the Docker Desktop check had no "fail"; candidate 3 already
+    exists as `takeConnection`, and keep-alive would break the per-request
+    relay counts; the review note named neither the Lows nor what follows
+    0 failures in 100 runs.
+    **Owner rulings (planning session, 2026-12-08), second review, all
+    accepted:** as written above (the drop's 5 s and last stage; the
+    abnormal lines' 2,000 cap and the read cap; the connection-log-only
+    invariant and the planted faults for 6 to 8; `relay-connections.json`
+    and closing the relays first; rule 2 by error code; the top hop per
+    failing run; the "relay connected onward" stage and the split rule 4;
+    and the Lows). **This was the last plan review for TFP-316:** the
+    design is settled; the code's reviews, the red-first tests and the
+    owner's verification of Step 2 cover the rest.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -2138,6 +2375,7 @@ fixture.
 6. TFP-231.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
+9. TFP-316 (find the hop that drops the sandbox's requests, and fix it).
 
 ## Suggested Milestone Gates
 
