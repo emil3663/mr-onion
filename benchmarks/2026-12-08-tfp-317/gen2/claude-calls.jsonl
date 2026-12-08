@@ -1,0 +1,13 @@
+{"started":1796737354603,"finished":1796737354738,"ms":135,"kind":"help","resumed":false,"code":0,"costUsd":null}
+{"started":1796737354836,"finished":1796737362272,"ms":7436,"kind":"model","resumed":false,"code":0,"costUsd":0.021876700000000002}
+{"started":1796737374684,"finished":1796737379974,"ms":5290,"kind":"model","resumed":true,"code":0,"costUsd":0.034915100000000004}
+{"started":1796737389994,"finished":1796737396928,"ms":6934,"kind":"model","resumed":false,"code":0,"costUsd":0.0217949}
+{"started":1796737397008,"finished":1796737402985,"ms":5977,"kind":"model","resumed":true,"code":0,"costUsd":0.0374207}
+{"started":1796737417299,"finished":1796737423254,"ms":5955,"kind":"model","resumed":true,"code":0,"costUsd":0.0544593}
+{"started":1796737433140,"finished":1796737439810,"ms":6670,"kind":"model","resumed":true,"code":0,"costUsd":0.06993970000000001}
+{"started":1796737449931,"finished":1796737458855,"ms":8924,"kind":"model","resumed":false,"code":0,"costUsd":0.0244066}
+{"started":1796737471476,"finished":1796737478574,"ms":7098,"kind":"model","resumed":true,"code":0,"costUsd":0.042935799999999996}
+{"started":1796737490476,"finished":1796737502291,"ms":11815,"kind":"model","resumed":false,"code":0,"costUsd":0.0326899}
+{"started":1796737514018,"finished":1796737525789,"ms":11771,"kind":"model","resumed":true,"code":0,"costUsd":0.0665437}
+{"started":1796737537035,"finished":1796737545222,"ms":8187,"kind":"model","resumed":false,"code":0,"costUsd":0.0274989}
+{"started":1796737559891,"finished":1796737572721,"ms":12830,"kind":"model","resumed":true,"code":0,"costUsd":0.06383269999999999}

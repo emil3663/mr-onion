@@ -227,6 +227,13 @@ no automated browser shows. Three rules catch those earlier:
   A new owner decision made mid-build stops the build for a short
   consequences check (3 above) before it's built on. A small ordinary ticket
   keeps its backlog entry only. First used on TFP-231.
+- **The sandbox's overhead doesn't creep up** (owner decision, 2026-12-08,
+  Phase 45's Decision 6 as amended; TFP-317). At the last gate of any ticket
+  or phase that changes the sandbox, its proxy or relay, or the gap checks,
+  the per-check overhead is measured again with TFP-231's harness under its
+  rules, on the machine the baseline was taken on. A median more than 10 %
+  above the recorded baseline fails the gate. A different machine gets a
+  baseline of its own.
 - **Milestone gates.** Each decision record ends with "Suggested Milestone
   Gates". Code is not pushed past a gate until the gate has been
   independently verified. The current handover in `docs/` says which gate

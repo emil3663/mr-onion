@@ -1,0 +1,66 @@
+{
+  "totalsS": [
+    208.111,
+    236.012,
+    206.748
+  ],
+  "medianTotalS": 208.111,
+  "limitS": 31.2,
+  "limitRule": "min(120 s, 0.15 x median total)",
+  "todaysChecksAt15S": 91.2,
+  "todaysSource": "TFP-314 2-CPU per-check overhead 6.08 s x 15",
+  "withinLimit": false,
+  "step2": "2: build TFP-314 CPU fix at 4 (stopped before building, as instructed)",
+  "measuredHere": {
+    "checkSecondsPerGeneration": [
+      103.009,
+      127.685,
+      106.717
+    ],
+    "checks": [
+      10,
+      11,
+      9
+    ],
+    "wholeCheckSecondsEach": [
+      10.3,
+      11.61,
+      11.86
+    ],
+    "modelSeconds": [
+      94.819,
+      98.887,
+      90.989
+    ],
+    "modelCalls": [
+      11,
+      12,
+      11
+    ],
+    "restSeconds": [
+      10.283,
+      9.44,
+      9.042
+    ],
+    "retried": [
+      0,
+      0,
+      0
+    ],
+    "noConnect": [
+      0,
+      0,
+      0
+    ],
+    "requests": [
+      700,
+      770,
+      630
+    ],
+    "costUsd": [
+      0.4753107,
+      0.49831400000000003,
+      0.4186901
+    ]
+  }
+}

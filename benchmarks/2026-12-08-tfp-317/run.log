@@ -1,0 +1,10 @@
+gen1 start 15:38:58
+gen1 exit 0 15:42:28
+{"started":"2026-12-08T13:38:59.929Z","finished":"2026-12-08T13:42:28.040Z","status":200,"totalMs":208111,"inspectionMs":4990,"generateMs":203121,"modelCalls":11,"modelMs":94819,"otherCliCalls":1,"otherCliMs":170,"sandboxChecks":10,"sandboxMs":103009,"sandboxStatuses":["ran","ran","ran","ran","ran","ran","ran","ran","ran","ran"],"requests":700,"retried":0,"noConnect":0,"connectionLogsRead":10,"overlapMs":0,"restMs":10283}
+gen2 start 15:42:28
+gen2 exit 0 15:46:26
+{"started":"2026-12-08T13:42:29.927Z","finished":"2026-12-08T13:46:25.939Z","status":200,"totalMs":236012,"inspectionMs":4475,"generateMs":231537,"modelCalls":12,"modelMs":98887,"otherCliCalls":1,"otherCliMs":135,"sandboxChecks":11,"sandboxMs":127685,"sandboxStatuses":["ran","ran","ran","ran","ran","ran","ran","ran","ran","ran","ran"],"requests":770,"retried":0,"noConnect":0,"connectionLogsRead":11,"overlapMs":0,"restMs":9440}
+gen3 start 15:46:26
+gen3 exit 0 15:49:54
+{"started":"2026-12-08T13:46:27.715Z","finished":"2026-12-08T13:49:54.463Z","status":200,"totalMs":206748,"inspectionMs":4541,"generateMs":202207,"modelCalls":11,"modelMs":90989,"otherCliCalls":1,"otherCliMs":145,"sandboxChecks":9,"sandboxMs":106717,"sandboxStatuses":["ran","ran","ran","ran","ran","ran","ran","ran","ran"],"requests":630,"retried":0,"noConnect":0,"connectionLogsRead":9,"overlapMs":0,"restMs":9042}
+all done 15:49:54

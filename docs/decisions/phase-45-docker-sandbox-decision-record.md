@@ -251,6 +251,30 @@ part. Made after TFP-231 and TFP-314 measured the checks (85.9 s at 2 CPUs,
 68.8 s at 4), and before TFP-317 measures a real generation, which the 15 %
 is taken from.
 
+**Amended 2026-12-08, later (Emil; TFP-317's result): the per-generation
+rule becomes a regression gate.** The 15 % rule failed against a measured
+generation: the median generation took 208.1 s, so the limit was 31.2 s,
+against 91.2 s at 2 CPUs and 68.8 s at 4 (TFP-314). Nothing designed fits
+15 % without weakening isolation: removing every Docker step (options C and
+D) would leave about 2.5 s per check, about 37 s, because most of the
+overhead is the browser running more slowly inside a CPU-limited container.
+So:
+- **The baseline:** after TFP-314's CPU fix is built, the per-check overhead
+  is measured with TFP-231's harness under its rules on this machine (12
+  CPUs) and recorded, with the per-run overhead and a real generation's share
+  beside it.
+- **The gate, from then on:** at the last gate of any ticket or phase that
+  changes the sandbox, the proxy, the relay or the gap checks, the per-check
+  overhead is measured again the same way; a median more than 10 % above the
+  baseline fails that gate.
+- **Another machine** is measured and recorded as its own baseline, never
+  compared with this one.
+- The per-run limit stays 60 s.
+Rejected: raising the percentage to fit (a second threshold set after seeing
+the numbers, which would then constrain nothing); keeping 15 % (Gate B
+couldn't pass without weakening isolation); fewer checks per generation (it
+trades the gap tests' quality for a timing rule).
+
 7. Results are the same.
 - On the fixture, every model-written test gets the same result inside the
   sandbox as it got on the host, apart from tests that reach a host outside
@@ -2669,6 +2693,44 @@ fixture.
   suite, the regression run and `check:template-unchanged` on the final
   code.
 
+- **Step 1's result (2026-12-08, verified by the planning session against
+  `benchmarks/2026-12-08-tfp-317/limit-and-step2.json`):**
+
+  | | Gen 1 | Gen 2 | Gen 3 |
+  | --- | --- | --- | --- |
+  | Whole generation | 208.1 s | 236.0 s | 206.7 s |
+  | Model calls (count) | 94.8 s (11) | 98.9 s (12) | 91.0 s (11) |
+  | Sandbox checks, whole (count) | 103.0 s (10) | 127.7 s (11) | 106.7 s (9) |
+  | Rest | 10.3 s | 9.4 s | 9.0 s |
+  | Retried / no-connect | 0 / 0 | 0 / 0 | 0 / 0 |
+  | Claude cost | $0.48 | $0.50 | $0.42 |
+
+  - The median generation is 208.1 s, so the limit was **31.2 s**.
+    Today's checks (91.2 s at 2 CPUs) don't fit: outcome 2.
+  - **Outcome 2 judged on TFP-314's existing measurement (planning session,
+    2026-12-08):** its diagnostic ran the sandbox at exactly 4 CPUs with
+    TFP-231's harness under its rules: 4.59 s per check, 68.8 s. Building the
+    fix only to re-measure that would add nothing, so Step 2 moves to
+    **outcome 3**: back to the owner.
+  - The sandbox's own overhead is about 30 % of a typical generation (about
+    6 s per check over ~10 checks, of 208 s).
+- **Owner decision (Emil, 2026-12-08): option A.** Build TFP-314's CPU fix,
+  and make the per-generation rule a regression gate (Decision 6, amended
+  later the same day).
+  - **Step 3, build the CPU fix,** per TFP-314's design check: the limit from
+    Docker's own count, `min(4, max(2, NCPU − 2), NCPU)`, never 0, never
+    above Docker's count, today's 2 when Docker reports none; a refused value
+    never reads as "start Docker Desktop". Red-first tests for NCPU of 1, 2,
+    4 and 12 and none. Both reviews before the full suites; the full unit
+    suite, the regression run and `check:template-unchanged` on the final
+    code.
+  - **Step 4, the baseline:** with the fix built, the per-check and per-run
+    overhead measured with TFP-231's harness under its rules (6 pairs, the
+    20 s settle), recorded as the baseline, with a real generation's share
+    beside it. Decision 7 still passes on the Toolshop.
+  - **Gate B's speed rule** is then met by the baseline being measured and
+    recorded, and the per-run limit (60 s) holding.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -2706,7 +2768,7 @@ green** (merged 2026-11-29). The evidence:
 
 ### Gate B — In use and measured
 - TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
-- The 60 s rule is applied and recorded (per run 60 s; per generation, as amended 2026-12-08: at most 15 % of a real generation's total time and never more than 120 s; TFP-317).
+- The 60 s rule is applied and recorded (per run 60 s; per generation, as amended later on 2026-12-08: the CPU fix built and its per-check overhead measured and recorded as the regression baseline; TFP-317).
 
 **Result (2026-12-04, TFP-231):**
 - **The 60 s rule** was applied and recorded. Per run it **passed** (median

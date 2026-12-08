@@ -1,0 +1,84 @@
+{
+  "started": "2026-12-08T13:38:59.929Z",
+  "finished": "2026-12-08T13:42:28.040Z",
+  "status": 200,
+  "totalMs": 208111,
+  "inspectionMs": 4990,
+  "generateMs": 203121,
+  "modelCalls": 11,
+  "modelMs": 94819,
+  "otherCliCalls": 1,
+  "otherCliMs": 170,
+  "sandboxChecks": 10,
+  "sandboxMs": 103009,
+  "sandboxStatuses": [
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran",
+    "ran"
+  ],
+  "requests": 700,
+  "retried": 0,
+  "noConnect": 0,
+  "connectionLogsRead": 10,
+  "overlapMs": 0,
+  "restMs": 10283,
+  "gapTests": {
+    "writer": "claude-code",
+    "gaps": 39,
+    "asked": 5,
+    "saved": 5,
+    "rejected": 0,
+    "failed": 0,
+    "costUsd": 0.4753107,
+    "tests": [
+      {
+        "title": "gap test: Testing Guide [button] on /contact",
+        "covers": "/contact element page.getByText('Testing Guide', { exact: true }).first()",
+        "attempts": 1,
+        "costUsd": 0.0991946,
+        "outcome": "saved; candidate 56b26ecbe019 added"
+      },
+      {
+        "title": "gap test: Toggle navigation [button] on /contact",
+        "covers": "/contact element page.getByRole('button', { name: 'Toggle navigation', exact: true, includeHidden: true }).first()",
+        "attempts": 2,
+        "costUsd": 0.1643875,
+        "outcome": "saved; candidate e07bf451ba00 added"
+      },
+      {
+        "title": "gap test: Categories [button] on /contact",
+        "covers": "/contact element page.getByText('Categories', { exact: true }).first()",
+        "attempts": 1,
+        "costUsd": 0.0681852,
+        "outcome": "saved; candidate 32e652993dbf added"
+      },
+      {
+        "title": "gap test: EN [button] on /contact",
+        "covers": "/contact element page.locator('[id=\"language\"]').first()",
+        "attempts": 1,
+        "costUsd": 0.0652036,
+        "outcome": "saved; candidate f216e92065c8 added"
+      },
+      {
+        "title": "gap test: First nameLast nameEmail addressSubjectSelect a subject *Customer serviceWebmasterReturnPaymentsWarrantyStatus of my orderMessage * AttachmentOnly files with the txt extension are allowed, and files must be 0kb. [form] on /contact",
+        "covers": "/contact element page.locator('form').nth(0)",
+        "attempts": 1,
+        "costUsd": 0.07833979999999999,
+        "outcome": "saved; candidate 21b0d8d9339b added"
+      }
+    ],
+    "candidates": {
+      "matched": 0,
+      "added": 5,
+      "notKept": 0
+    }
+  },
+  "report": "Site suite: first run for this site and suite type, so all 16 tests were generated and saved in <home>\\AppData\\Local\\Temp\\claude\\<session-id>\\scratchpad\\tfp317\\gen1\\out\\data\\site-suites\\http_localhost_4200\\standard-fast-ca80797556. Gap tests: Claude Code was asked for 5 gaps, at a cost of $0.48: 5 saved to the site suite (gap test: Testing Guide [button] on /contact; gap test: Toggle navigation [button] on /contact; gap test: Categories [button] on /contact; gap test: EN [button] on /contact; gap test: First nameLast nameEmail addressSubjectSelect a subject *Customer serviceWebmasterReturnPaymentsWarrantyStatus of my orderMessage * AttachmentOnly files with the txt extension are allowed, and files must be 0kb. [form] on /contact), 0 rejected for breaching the read-only gate, 0 not kept. 34 more wait for a later run. Candidates for the pool: 5 added, 0 not kept."
+}
