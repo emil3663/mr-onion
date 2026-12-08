@@ -1,0 +1,11 @@
+repetition 1 (on first): on 161 ms {"200":300}, off 152 ms {"200":300}
+repetition 2 (off first): on 169 ms {"200":300}, off 150 ms {"200":300}
+repetition 3 (on first): on 214 ms {"200":300}, off 148 ms {"200":300}
+repetition 4 (off first): on 153 ms {"200":300}, off 155 ms {"200":300}
+repetition 5 (on first): on 155 ms {"200":300}, off 150 ms {"200":300}
+repetition 6 (off first): on 153 ms {"200":300}, off 183 ms {"200":300}
+repetition 7 (on first): on 161 ms {"200":300}, off 144 ms {"200":300}
+repetition 8 (off first): on 172 ms {"200":300}, off 150 ms {"200":300}
+repetition 9 (on first): on 150 ms {"200":300}, off 143 ms {"200":300}
+repetition 10 (off first): on 156 ms {"200":300}, off 141 ms {"200":300}
+{"repetitions":10,"medianOnMs":159,"medianOffMs":150,"perRepetitionCostMs":[9,19,66,-2,5,-30,17,22,7,15],"costMs":12,"limitMs":200,"stays":true,"requests":300,"burst":50,"allAnswered":true}

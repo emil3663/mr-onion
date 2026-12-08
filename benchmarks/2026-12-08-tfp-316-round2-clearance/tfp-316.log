@@ -1,0 +1,6 @@
+﻿2026-12-08 13:19:44 started (pid 37816); mode clearance; no cost step: True; repo <home>\source\repos\testforge
+2026-12-08 13:19:44 LOCALAPPDATA <home>\AppData\Local\Temp\tfp316-lad-7cd05d7b; PLAYWRIGHT_BROWSERS_PATH <home>\AppData\Local\ms-playwright
+2026-12-08 13:19:44 step cost: skipped (-NoCost)
+2026-12-08 13:19:44 step repro: started
+2026-12-08 14:48:35 step repro: exit 0
+2026-12-08 14:48:35 finished

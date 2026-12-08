@@ -1,0 +1,23 @@
+{
+  "repetitions": 10,
+  "medianOnMs": 159,
+  "medianOffMs": 150,
+  "perRepetitionCostMs": [
+    9,
+    19,
+    66,
+    -2,
+    5,
+    -30,
+    17,
+    22,
+    7,
+    15
+  ],
+  "costMs": 12,
+  "limitMs": 200,
+  "stays": true,
+  "requests": 300,
+  "burst": 50,
+  "allAnswered": true
+}
