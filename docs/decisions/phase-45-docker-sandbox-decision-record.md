@@ -2654,6 +2654,10 @@ fixture.
 ### TFP-317 — Gate B's speed decision: measure a real generation, then judge the checks against it
 
 - **Phase:** 45 · **Priority:** P1 · **Labels:** `measurement`, `sandbox`
+- **Status:** **Verified** (planning session, 2026-12-08). The CPU fix is
+  built, and the per-check baseline is measured and recorded: 4.86 s at 4
+  CPUs on this machine (12 CPUs). Gate B's speed rule is met. PR #116
+  (Step 1) and PR #118 (Steps 3 and 4), both merged 2026-12-08.
 - **Problem it solves:** Decision 6's per-generation rule failed at 60 s
   (TFP-231, TFP-314), but nothing measured how long a generation takes, so
   nothing said how much of the tester's wait the checks are.
@@ -2725,11 +2729,57 @@ fixture.
     suite, the regression run and `check:template-unchanged` on the final
     code.
   - **Step 4, the baseline:** with the fix built, the per-check and per-run
-    overhead measured with TFP-231's harness under its rules (6 pairs, the
-    20 s settle), recorded as the baseline, with a real generation's share
-    beside it. Decision 7 still passes on the Toolshop.
+    overhead measured with TFP-231's harness under its rules, 5 pairs
+    (TFP-231's harness as it stands), recorded as the baseline, with a real
+    generation's share beside it. Decision 7 still passes on the Toolshop.
+    **Corrected 2026-12-08 (planning session):** this line said "6 pairs,
+    the 20 s settle". The harness runs 5 pairs, with 5 more in the 54–66 s
+    band, the load rule and the 20 s settle. Step 4 ran it as it stands,
+    with no change to the harness.
   - **Gate B's speed rule** is then met by the baseline being measured and
     recorded, and the per-run limit (60 s) holding.
+- **Steps 3 and 4's result (2026-12-08, verified by the planning session
+  against `benchmarks/2026-12-08-tfp-317-baseline/gated/`):**
+  - **Step 3, the CPU fix** (`src/lib/sandbox/cpu-limit.ts`):
+    - The limit is `min(4, max(2, NCPU − 2), NCPU)`, from `docker info`'s
+      NCPU, read once per process and read again after a refusal. It is 2
+      when Docker reports no count.
+    - Readiness stays on `docker version`.
+    - A limit Docker refuses reads as `SANDBOX_CPU_REFUSED`, never "start
+      Docker Desktop".
+    - Red-first tests cover NCPU 1, 2, 4 and 12 and none, the refusal and
+      the cache (`cpu-limit.test.ts`). Seven planted faults each fail on an
+      assertion.
+    - Both reviews ran before the full suites: the full unit suite, the
+      regression run and `check:template-unchanged` (172 of 172
+      identical).
+  - **Step 4, the baseline:** 5 pairs kept, 0 repeated, no host flakes, at
+    4 of Docker's 12 CPUs.
+
+    | | Median | Range |
+    | --- | --- | --- |
+    | Per check | **4.86 s** | 4.69–5.30 s |
+    | Per run | 7.63 s | 7.24–8.22 s |
+
+    - The band rule didn't apply: 7.63 s per run, and 72.9 s for the per
+      check × 15, are both outside 54–66 s.
+    - **Decision 7 passes on 5 pairs:** no differences, and none flaky.
+    - **A real generation's share:** Step 1's median generation took
+      208.1 s with 10 checks. 10 × 4.86 s = 48.6 s, 23.4 % of it. At the
+      15 checks the rule counts, it is 72.9 s, 35.0 %.
+    - A first attempt was stopped by the load rule, with 0 pairs kept (the
+      after-windows were 19.3 %, 17.3 % and 15.4 %, from this machine's own
+      session). It was run again with the machine left alone. Both are
+      kept, redacted.
+  - **The baseline is Decision 6's regression gate from now on:**
+    `benchmarks/sandbox-measure/baseline.json` holds the per-check median,
+    the machine's CPUs, the sandbox's CPU limit and the date.
+    - `measure.mts` reads it before any pair runs and judges
+      `decision6.perCheck`: a median no more than 10 % above it passes. This
+      replaces the old 60 s per-generation field. Red first: 11 % above
+      fails, 9 % above passes.
+    - A run on another machine, or at another CPU limit, isn't compared. It
+      is recorded as not judged, to be kept as that machine's own baseline.
 
 ## Recommended Execution Order
 
@@ -2742,7 +2792,7 @@ fixture.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
 9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; Verified 2026-12-08: round 2's backoff cleared the stall on Docker Desktop).
-10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it).
+10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it; Verified 2026-12-08: the CPU fix built and the per-check baseline recorded, 4.86 s at 4 CPUs).
 
 ## Suggested Milestone Gates
 
@@ -2783,3 +2833,16 @@ green** (merged 2026-11-29). The evidence:
 - **Decision 7 passed**, and so did the template check (172 inputs, all
   identical).
 - **Evidence:** `benchmarks/2026-12-04-tfp-231/outcome.md`.
+
+**Result (2026-12-08, TFP-317): the speed rule is met**, as Decision 6 was
+amended later on 2026-12-08:
+- **Per run** it holds: a median of 7.63 s more with the CPU fix, against
+  60 s.
+- **Per generation:** the CPU fix is built, and its per-check overhead is
+  measured and recorded as the regression baseline: 4.86 s at 4 CPUs on this
+  machine (12 CPUs), in `benchmarks/sandbox-measure/baseline.json`. From now
+  on, `measure.mts` fails a gate whose median is more than 10 % above it.
+- **Decision 7 passed** on 5 pairs.
+- **Evidence:** `benchmarks/2026-12-08-tfp-317-baseline/README.md`.
+- **After Gate B, before the 0.6.0 tag:** D73's findings 1 and 2 (the
+  deferred-work register).
