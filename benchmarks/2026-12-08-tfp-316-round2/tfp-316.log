@@ -1,0 +1,6 @@
+﻿2026-12-08 12:53:57 started (pid 33472); mode clearance; repo <home>\source\repos\testforge
+2026-12-08 12:53:57 LOCALAPPDATA <home>\AppData\Local\Temp\tfp316-lad-e2853832; PLAYWRIGHT_BROWSERS_PATH <home>\AppData\Local\ms-playwright
+2026-12-08 12:53:57 step cost: started
+2026-12-08 13:15:55 step cost: exit 0
+2026-12-08 13:15:55 stopped: the cost step's answer says revisit, or has no pairs: the runs aren't started
+2026-12-08 13:15:55 finished

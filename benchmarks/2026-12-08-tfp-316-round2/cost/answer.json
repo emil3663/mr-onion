@@ -1,0 +1,25 @@
+{
+  "pairs": 6,
+  "perPairCheckCostMs": [
+    615,
+    1928,
+    -278,
+    2997,
+    -2981,
+    1927
+  ],
+  "medianCheckCostMs": 1271,
+  "limitMs": 200,
+  "revisit": true,
+  "recordedBeside": {
+    "perPairRunCostMs": [
+      -4036,
+      8214,
+      -7832,
+      2636,
+      -6595,
+      717
+    ],
+    "medianRunCostMs": -1660
+  }
+}

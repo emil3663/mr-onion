@@ -1,0 +1,153 @@
+﻿run 1: sandbox 21.2 s (drops 0, retried 0, no-connect 0); host 7.2 s
+run 2: sandbox 25.0 s (drops 0, retried 11, no-connect 0); host 7.6 s
+run 3: sandbox 21.6 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 4: sandbox 18.2 s (drops 0, retried 0, no-connect 0); host 8.2 s
+run 5: sandbox 21.7 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 6: sandbox 21.9 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 7: sandbox 22.7 s (drops 0, retried 3, no-connect 0); host 8.2 s
+run 8: sandbox 22.3 s (drops 0, retried 0, no-connect 0); host 8.6 s
+run 9: sandbox 19.7 s (drops 0, retried 0, no-connect 0); host 8.3 s
+run 10: sandbox 19.2 s (drops 0, retried 0, no-connect 0); host 9.9 s
+run 11: sandbox 22.9 s (drops 0, retried 3, no-connect 0); host 7.7 s
+run 12: sandbox 21.8 s (drops 0, retried 0, no-connect 0); host 8.2 s
+run 13: sandbox 20.7 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 14: sandbox 24.1 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 15: sandbox 18.6 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 16: sandbox 25.3 s (drops 1, retried 5, no-connect 0); host 7.7 s
+run 17: sandbox 25.3 s (drops 0, retried 5, no-connect 0); host 7.6 s
+run 18: sandbox 16.4 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 19: sandbox 21.8 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 20: sandbox 22.5 s (drops 0, retried 0, no-connect 0); host 8.0 s
+run 21: sandbox 22.3 s (drops 0, retried 0, no-connect 0); host 9.5 s
+run 22: sandbox 21.7 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 23: sandbox 20.4 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 24: sandbox 21.4 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 25: sandbox 22.6 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 26: sandbox 23.5 s (drops 0, retried 0, no-connect 0); host 8.1 s
+run 27: sandbox 21.1 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 28: sandbox 20.7 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 29: sandbox 17.8 s (drops 0, retried 0, no-connect 0); host 7.4 s
+run 30: sandbox 22.2 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 31: sandbox 21.8 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 32: sandbox 20.9 s (drops 0, retried 21, no-connect 0); host 7.7 s
+run 33: sandbox 21.8 s (drops 2, retried 1, no-connect 0); host 7.6 s
+run 34: sandbox 22.7 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 35: sandbox 17.7 s (drops 0, retried 0, no-connect 0); host 8.1 s
+run 36: sandbox 20.8 s (drops 0, retried 0, no-connect 0); host 8.1 s
+run 37: sandbox 22.6 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 38: sandbox 22.1 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 39: sandbox 23.8 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 40: sandbox 23.5 s (drops 2, retried 3, no-connect 0); host 7.8 s
+run 41: sandbox 16.3 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 42: sandbox 20.1 s (drops 0, retried 0, no-connect 0); host 8.5 s
+run 43: sandbox 19.5 s (drops 0, retried 0, no-connect 0); host 10.1 s
+run 44: sandbox 19.1 s (drops 0, retried 0, no-connect 0); host 11.8 s
+run 45: sandbox 24.8 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 46: sandbox 24.5 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 47: sandbox 22.0 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 48: sandbox 21.9 s (drops 0, retried 0, no-connect 0); host 8.3 s
+run 49: sandbox 22.3 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 50: sandbox 17.9 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 51: sandbox 21.2 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 52: sandbox 23.5 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 53: sandbox 22.0 s (drops 1, retried 3, no-connect 0); host 13.8 s
+run 54: sandbox 23.1 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 55: sandbox 18.1 s (drops 3, retried 12, no-connect 0); host 7.7 s
+run 56: sandbox 20.5 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 57: sandbox 25.1 s (drops 1, retried 12, no-connect 0); host 7.7 s
+run 58: sandbox 19.5 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 59: sandbox 22.3 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 60: sandbox 22.8 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 61: sandbox 20.0 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 62: sandbox 25.3 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 63: sandbox 23.9 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 64: sandbox 17.5 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 65: sandbox 22.6 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 66: sandbox 22.2 s (drops 0, retried 0, no-connect 0); host 8.6 s
+run 67: sandbox 21.2 s (drops 0, retried 0, no-connect 0); host 8.1 s
+run 68: sandbox 23.7 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 69: sandbox 17.3 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 70: sandbox 18.3 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 71: sandbox 23.3 s (drops 0, retried 2, no-connect 0); host 7.9 s
+run 72: sandbox 20.5 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 73: sandbox 22.8 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 74: sandbox 22.8 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 75: sandbox 22.1 s (drops 1, retried 12, no-connect 0); host 7.7 s
+run 76: sandbox 17.9 s (drops 0, retried 0, no-connect 0); host 10.1 s
+run 77: sandbox 18.8 s (drops 0, retried 0, no-connect 0); host 9.5 s
+run 78: sandbox 20.5 s (drops 0, retried 0, no-connect 0); host 11.3 s
+run 79: sandbox 23.2 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 80: sandbox 21.1 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 81: sandbox 22.3 s (drops 0, retried 0, no-connect 0); host 7.9 s
+run 82: sandbox 22.6 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 83: sandbox 22.2 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 84: sandbox 22.6 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 85: sandbox 22.2 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 86: sandbox 29.4 s (drops 1, retried 10, no-connect 0); host 8.3 s
+run 87: sandbox 23.8 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 88: sandbox 22.4 s (drops 0, retried 0, no-connect 0); host 8.0 s
+run 89: sandbox 15.2 s (drops 0, retried 0, no-connect 0); host 8.0 s
+run 90: sandbox 23.1 s (drops 0, retried 0, no-connect 0); host 7.8 s
+run 91: sandbox 21.8 s (drops 0, retried 0, no-connect 0); host 7.6 s
+run 92: sandbox 20.1 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 93: sandbox 21.4 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 94: sandbox 23.3 s (drops 0, retried 0, no-connect 0); host 8.0 s
+run 95: sandbox 22.1 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 96: sandbox 23.1 s (drops 0, retried 0, no-connect 0); host 7.5 s
+run 97: sandbox 23.6 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 98: sandbox 16.5 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 99: sandbox 22.4 s (drops 0, retried 0, no-connect 0); host 7.7 s
+run 100: sandbox 21.8 s (drops 0, retried 0, no-connect 0); host 8.5 s
+{
+  "tally": {
+    "run-pass.spec.ts ÔÇ║ Page / ÔÇ║ Functional Coverage ÔÇ║ TFFU-001: loads the target page and shows visible content": {
+      "runs": 100,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Page / ÔÇ║ Functional Coverage ÔÇ║ TFFU-002: shows at least one interactive element related to the scenario": {
+      "runs": 100,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: the home page lists products from the API": {
+      "runs": 100,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: a product page shows its name and price": {
+      "runs": 100,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: the sign-in page has its form": {
+      "runs": 100,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    }
+  },
+  "stepTwo": {
+    "outcome": "no-failures",
+    "hop": null,
+    "topTwo": [],
+    "perHop": {},
+    "unclassifiedShare": null,
+    "failingRuns": 0,
+    "readable": 0,
+    "unreadable": 0,
+    "capped": 0,
+    "answerNotFinished": 0
+  },
+  "clearance": {
+    "runs": 100,
+    "readable": 100,
+    "drops": 12,
+    "retried": 103,
+    "noConnect": 0
+  }
+}
