@@ -160,6 +160,49 @@ see. All five tests' summed durations are recorded beside them.
 
 `-Keep` must be outside the repo: traces and kept folders never go into it.
 
+## TFP-316's connection logs
+
+The proxy and the relay log every connection (owner decision, 2026-12-08:
+permanent). `runSandboxPass` stores the two logs with the run's evidence, as
+`sandbox/connections.json` and `sandbox/relay-connections.json`, and the
+sandbox side reads them before its folder is removed.
+
+`tfp-316.ps1 -Mode step2|clearance -Out <folder> -Keep <folder>`, as its own
+process, runs two steps at the product's CPU setting (2):
+
+1. **cost:** `investigate.mts --mode cost`. 6 pairs, one side with the logs
+   on and one with them off (`setConnectionLoggingForMeasurement`, which
+   nothing in `src/` calls), alternating which goes first, under the load
+   rule. The cost is judged on the check route: each side runs the gap
+   check (`gap-check.spec.ts`, one sandboxed check) after a Toolshop reset,
+   and `answer.json` gives the median cost per check. A pair where either
+   side's gap check didn't pass is not a sample: it is logged and skipped,
+   and 3 such pairs in a row stop the step. More than 0.2 s means the
+   design is revisited before it stays permanent. Each side then runs the
+   stand-in spec on the run route, recorded beside it, not judged. The stop
+   that lets the proxy write its log's last line (`docker stop --time 2`)
+   is part of what's measured. If the step fails, or its answer is
+   "revisit", the script stops before the runs.
+2. **repro:** on the run route, `investigate.mts --mode repro`. Each sandbox
+   run's logs are read by the fixed rule (`connection-reading.mts`). A
+   failed side's whole folder is kept in `-Keep`, logs included.
+   - `-Mode step2`: 50 runs; `results.json` gives Step 2's outcome
+     (`stepTwo`) from the failing runs. 0 failures means 50 more runs.
+   - `-Mode clearance`: Step 3's clearance, 100 runs with the connection
+     retry in. `results.json` gives `clearance`: per run and in total, the
+     drops, the retried requests (more than one connect attempt) and the
+     no-connect requests (every attempt failed, the client got a 502).
+
+The rule counts per run, per stage: logged, asked, connected, relay accepted,
+relay connected onward, relay first byte, proxy first byte, answered. A drop
+is a request the proxy logged with no first byte within 5 s, however it
+ended. A hop is named if it is the top hop in 70% or more of the failing
+runs, with no more than 30% of the drops unclassified. Since Step 3, a
+request with any timed-out connect attempt is docker-route-out, and a relay
+line with 0 bytes from the proxy (a retry's abandoned attempt, connected on
+the host side after the proxy gave it up) is counted as `abandoned`, not
+read as a relay stage.
+
 ## Running it
 
 From the repository root, with Docker Desktop and the local Toolshop (sprint5)
