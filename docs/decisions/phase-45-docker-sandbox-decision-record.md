@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B; TFP-316 Verified (planning session, 2026-12-08), PRs #111 and #113: the stall is cleared for Gate B on Docker Desktop (a Linux engine untested), and the connection logging stays permanent.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -2132,6 +2132,9 @@ fixture.
 
 - **Phase:** 45 · **Priority:** P0 (blocks Gate B) · **Labels:** `security`,
   `sandbox`, `bug`
+- **Status:** **Verified** (planning session, 2026-12-08). The stall is
+  cleared for Gate B on Docker Desktop; a Linux engine is untested.
+  PR #111 (round 1) and PR #113 (round 2), both merged 2026-12-08.
 - **Problem it solves:** in TFP-315, 14 of 100 sandbox runs failed and 0 of
   100 on the host. Every failure was requests to the local Toolshop that got
   no response at all, mostly during bursts of dozens of dev-server chunk
@@ -2476,6 +2479,62 @@ fixture.
     full unit suite, then the clearance again: 100 sandbox runs as round
     1, quoting the drops, retried requests and `no-connect` requests per
     run and in total, with VS Code open and idle.
+  - **Round 2's review (`/ponytail-review`, 2026-12-08): no High or
+    Medium; 4 Lows.** Owner rulings (2026-12-08):
+    - **Fixed:** the reader's attempt limit is a second copy of the
+      proxy's. A test now has a line with as many attempts as the proxy
+      makes read by the schema, red with the limit set to 3.
+    - **Taken:** attack 2 keeps only its closed-port half, since the
+      12 s test covers every attempt timing out. The test file's
+      constants move below its imports.
+    - **Known, not fixed:** a client that leaves mid-attempt holds its
+      attempt and its connection-limit slot until that attempt's time
+      runs out, now up to 4 s, because the client's leaving is checked
+      only between attempts. It matters only for a pair with a
+      connection limit, on a route that is already dark, and no local
+      pair has a limit.
+  - **Round 2's cost step (2026-12-08):** 6 pairs, each check cost in ms:
+    615, 1928, −278, 2997, −2981 and 1927. The median was 1271 ms against
+    the 200 ms limit, so the answer was "revisit" and the script didn't
+    start the runs. Evidence: `benchmarks/2026-12-08-tfp-316-round2/`.
+  - **Ruling (planning session, 2026-12-08): the "revisit" stands, and it
+    means finding out.**
+    - **Why six pairs can't decide it:** both sides show two speeds,
+      ~8.5 s and ~11–12 s. The ~3 s between them is the cost of one or
+      two timed-out attempts under the 1 s and 2 s backoff. Six pairs
+      can't separate the logging from Docker's route. Round 1 measured
+      −34 ms the same way.
+    - **The cost step and the stall clearance answer different
+      questions,** so:
+      1. The clearance runs now without the cost gate: 100 sandbox runs
+         at the product's CPU setting, with the host side in the same
+         loop, quoting the drops, retried requests and `no-connect`
+         requests per run and in total.
+      2. The logging's cost is revisited without Docker's route: the
+         proxy alone, logging on and off, against a local test server.
+         It sends 300 requests in bursts of 50, 10 repetitions per side.
+         **The rule, fixed now: the logging stays if it adds no more
+         than 0.2 s per 300 requests.**
+      3. From the clearance's connection logs, each run's wall time is
+         reported beside its retried-request count, with whether the slow
+         runs are the ones with retries.
+- **Step 3, round 2's result: Verified (planning session, 2026-12-08),**
+  against `benchmarks/2026-12-08-tfp-316-round2-clearance/repro/results.json`.
+  - **Runs:** 100 at the product's CPU setting, with the host side in the
+    same loop, on Docker Desktop. The script ran with `-NoCost`, as ruled.
+  - **Failures:** 0 sandbox and 0 host.
+  - **Counts:** 103 retried requests and 0 `no-connect`.
+  - **Slow but answered:** 12 requests had no first byte within 5 s but
+    were answered. 11 read Docker's route out and 1 is unclassified.
+  - **The stall is cleared for Gate B on Docker Desktop.** A Linux engine,
+    which has no such route, is recorded as untested.
+  - **The logging stays permanent.** On the proxy alone it costs 12 ms per
+    300 requests against 0.2 s (`benchmarks/2026-12-08-tfp-316-proxy-cost/`).
+  - **For the Gate B speed decision:** runs with retries are slower. The
+    14 runs with retries had a median of 23.1 s, against 21.8 s for the
+    other 86, a difference of +1.3 s. But retries don't account for every
+    slow run: 5 of the 10 slowest had none
+    (`benchmarks/2026-12-08-tfp-316-round2-clearance/wall-vs-retries.txt`).
 - **Design check for Step 1 (pre-build, `QUALITY_GATES.md` section 4):**
   - **Invariants:**
     1. No connection-log line (the proxy's or the relay's) holds a path, a
@@ -2567,7 +2626,7 @@ fixture.
 6. TFP-231.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
-9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; round 1's clearance not met, 2026-12-08: round 2 retries with backoff).
+9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; Verified 2026-12-08: round 2's backoff cleared the stall on Docker Desktop).
 
 ## Suggested Milestone Gates
 
