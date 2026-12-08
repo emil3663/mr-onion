@@ -2198,8 +2198,11 @@ fixture.
     open as `open-at-stop` with the last stage it reached; only then is it
     removed. A stalled request is exactly the one still open, so without
     this it would leave no line.
-  - **Where it's kept:** the parsed log is stored with the run's evidence as
-    `sandbox/connections.json`, read before the proxy's folder is deleted.
+  - **Where it's kept:** the parsed log is stored with the run route's
+    evidence as `sandbox/connections.json`, read before the proxy's folder
+    is deleted. A gap check keeps no evidence (its output folder is
+    temporary and it returns only a verdict), so its logs are read and
+    dropped (wording fixed 2026-12-08, after Step 1's code review).
     The relay's log is stored as `sandbox/relay-connections.json`: the
     relays are closed before the run's result is built (today they close
     after it, in `finally`), writing `open-at-stop` for any connection still
@@ -2284,6 +2287,195 @@ fixture.
   the product's CPU setting, the host side in the same loop. **It covers
   Docker Desktop only**, and says so plainly; a Linux engine (which has no
   hop 2) is recorded as untested (TFP-229's ruling 2).
+- **Step 2's result (verified by the planning session, 2026-12-08):** 6 of
+  50 sandbox runs failed, 0 of 50 on the host. All 23 counted drops were
+  "asked onward, never connected, no error code", and the relay never
+  accepted them; the 44 passing runs had none. Named: **Docker Desktop's
+  route out** (rule 2, 6 of 6 failing runs). Evidence:
+  `benchmarks/2026-12-08-tfp-316/repro/`. The logging's cost, on the check
+  route: median −212 ms over 4 pairs (the load rule stopped it at 4 of 6).
+- **Step 3, owner decision (Emil, 2026-12-08): both.** **A, retry the
+  connection, is built now. B, connection reuse** (the keep-alive pool
+  above), **goes to the Gate B speed decision**, with the stop sequence's
+  ~0.28 s per run.
+  - **A's design** (as amended by the plan review's rulings, 2026-12-08,
+    below). This is not the request retry rejected above: only the connect
+    phase is retried, never a request that reached the target, and every
+    attempt is logged, so the fault stays visible.
+    - **Attempts:** a connect timeout of 1 s (an answered connect takes
+      milliseconds), then up to 2 more attempts, each to the same checked
+      address: no second lookup. TFP-229's guarantees are unchanged: the
+      allowed set, and the own-port and private-address refusals, are
+      decided once, before the first attempt. An attempt that ends in a
+      connect error before it completes is followed by the next too: it is
+      the same fault, seen sooner.
+    - **A timed-out attempt is destroyed** when its 1 s runs out, with
+      nothing written to it. The retry helper hands back only a socket
+      that completed, so no caller ever holds an abandoned attempt.
+      (Docker Desktop may still connect the host side after the proxy gave
+      up, which the relay then logs as a connection with 0 bytes.)
+    - **All attempts fail:** the client gets a 502 promptly (within about
+      3 s), and the request's line ends `no-connect`, with the last
+      attempt's error code if it had one.
+    - **Nothing is sent before a connection completes.** The HTTP path
+      hands `http.request` the completed socket (`createConnection`); the
+      request's headers and body are written only to it, and the client's
+      body waits, unread, until then. A tunnel's `200` to the client, and
+      its first bytes (`head`), go only to the completed attempt. The
+      "connected" stage is marked by the retry code when the winning
+      attempt completes, on both paths.
+    - **The connection-limit slot** (TFP-230's `takeConnection`) is given
+      back exactly once when the request ends, whatever its attempts did.
+    - **Logged:** each request line gains `attempts`, up to 3 entries of
+      `{at, result: "connected" | "timeout" | "failed", code?}`; the
+      strict schema reads them, and a line stays under its 1 KiB limit. A
+      request with more than one attempt is kept as abnormal, so a retry
+      is never only counted past the cap.
+    - **The reading rule:** rule 2 reads `attempts`: if any attempt timed
+      out, the hop is Docker's route out, whatever the last attempt's code;
+      only error codes with no timeout name the proxy. Relay connections
+      with 0 bytes from the proxy (an attempt the proxy gave up) are left
+      out of rules 3 to 6 and their number is reported. Each run reports
+      its drops, its retried requests and its `no-connect` requests. The
+      changed reading is run on Step 2's evidence
+      (`benchmarks/2026-12-08-tfp-316/repro/`) and must still give 6 of 6
+      for Docker's route out.
+    - **Where:** its own module (`sandbox/connect-retry.mjs`), since
+      `proxy.mjs` is at its 500-line limit; it joins the image's files
+      (`SANDBOX_IMAGE_FILES` and the Dockerfile's `COPY`), so the image's
+      tag changes with it. The relay is unchanged.
+  - **A's design check (pre-build, `QUALITY_GATES.md` section 4).**
+    **Invariants:** (1) the proxy connects only to the address it checked,
+    looked up once; (2) no byte of a request or tunnel goes to an attempt
+    that didn't complete, and none goes twice; (3) a request that reached
+    the target is never retried; (4) every attempt is logged, and Step 1's
+    invariants hold; (5) the connection-limit slot is given back exactly
+    once. **Attacks, each red-first, with the fault each is first seen
+    failing against:**
+    1. A connect that never completes is retried, and the request is
+       answered (against the code before A).
+    2. All attempts fail: a 502 within about 3 s, logged as `no-connect`
+       with its three attempts (against the code before A).
+    3. A POST whose first attempt completes late, after the second has
+       started, arrives exactly once with its whole body. Planted fault:
+       the request written to every attempt, and timed-out attempts kept.
+    4. A CONNECT tunnel whose first attempt completes late carries its
+       first bytes exactly once. Planted fault: `head` written to every
+       attempt, and timed-out attempts kept.
+    5. A timed-out attempt is destroyed with nothing written. Planted
+       fault: timed-out attempts kept.
+    6. TFP-229's mutation list still fails its tests against the new code
+       (the own-port rule, the IPv4-mapped rule, a second lookup, Host
+       rewritten, no address check, a bypass naming loopback, and the local
+       pair's route), plus one new mutation: the lookup moved into the
+       retry loop. Its test has a first attempt that hangs and a lookup
+       that answers `127.0.0.1`, then `127.0.0.2`: the lookup runs once and
+       every attempt goes to `127.0.0.1`.
+    7. The slot: a pair limited to 1 connection, all attempts fail, and the
+       next request to it still gets through. Planted fault: the slot given
+       back only when an upstream connection closes.
+    A connect that hangs can't be produced on loopback (it completes in the
+    kernel), so attacks 1 to 7 give the proxy a connector that holds or
+    delays an attempt; the retry, the writes and the closing are the
+    proxy's own code. The Docker test (`sandbox-network.test.ts`) runs the
+    real path end to end.
+  - **Plan review (2026-12-08):** one `/ponytail-review` of A's plan found
+    1 High, 5 Medium and 2 Low: TFP-229's lookup test couldn't catch a
+    lookup moved into the retry loop (High); the connection-limit slot
+    leaked when no attempt completed; the HTTP path lost its "connected"
+    mark once it is handed a completed socket; keeping timed-out attempts
+    open added load on the failing route; retries were invisible in the
+    reading and the clearance; attacks 3 to 5 couldn't be seen failing for
+    the right reason. The Lows: rule 2 should read `attempts`; the reading
+    change wasn't checked against Step 2's evidence. **Owner rulings
+    (planning session, 2026-12-08): all eight accepted**, as written
+    above, including finding 4's change: each attempt is destroyed when
+    its 1 s runs out.
+  - **Also in this step (owner, 2026-12-08):** the evidence-accuracy Lows
+    from Step 1's second code review: a line lost on a failed write is
+    counted; redaction leaves the schema's fixed fields alone (only free
+    text, the error code, is redacted); the logging switch is read once,
+    when a run starts; a test that a hung or failed IPv6 attempt is logged
+    (a timeout can't be produced on loopback, said in the test); a failed
+    gap check is no cost sample; `tfp-316.ps1` runs 50 more runs after 0
+    failures, and doesn't start the runs if the cost step stopped or says
+    revisit.
+  - **Known, not fixed (Step 1's second code review, 2026-12-08):** the
+    relay formats `host:port` itself instead of using `shownTarget`; each
+    kept proxy line is JSON-encoded twice; the cost's "logs off" side still
+    does the per-request bookkeeping, so the measured cost is the file
+    writes and the stop; a request waiting for the proxy's own connection
+    limit (remote pairs under the request cap) would read as a proxy drop
+    under rule 1 (no local pair has a limit, and candidate 3 wasn't
+    chosen).
+  - **Then (owner, 2026-12-08):** no further plan review. Build A red
+    first, with the wording fix and the evidence-accuracy Lows;
+    `/ponytail-review` and a fresh-context `/code-review` of the whole
+    branch (covering the four fixes made after Step 1's reviews); High or
+    Medium fixed red first; the full unit suite, the regression run and
+    `check:template-unchanged`; then the clearance (100 sandbox runs at the
+    product's CPU setting, the host side in the same loop, Docker Desktop
+    only, stated) and the logging's cost with the fix in (6 pairs on and
+    off), with VS Code open and idle. **The clearance quotes, per run and
+    in total, the drops, the retried requests and the `no-connect`
+    requests.**
+  - **Round 1's code reviews (2026-12-08):** `/ponytail-review` and a
+    fresh-context `/code-review` of the whole branch.
+    - **Two Highs that don't hold.** "The test container is on Docker's
+      default bridge": the reviewed diff was taken while a planted fault
+      was applied; the code passes the run's own network. "The slot is
+      given back twice": `release` has a once-guard.
+    - **Three Mediums, fixed red first:**
+      - A tunnel whose every attempt fails had no test; attack 7 now covers
+        the tunnel too, red with its slot's `release()` removed.
+      - A request stopped mid-retry lost the attempts it had made; each
+        attempt is now put on the line as it ends, red before the fix.
+      - Rule 2 read only the line's own error code, so a client that left
+        after coded failures named Docker's route instead of the proxy;
+        it now reads the attempts' codes too, red before the fix.
+    - **Two Lows, also fixed:** the README's description of `abandoned`
+      (it is 0 bytes from the proxy), and the cost pairs' index, which left
+      out skipped pairs.
+    - **Known, not fixed (round 1's code reviews, 2026-12-08):**
+      - no direct test that a request that reached the target isn't
+        retried (it holds because the retry ends at the connect);
+      - `loggedCode` is written twice, in the relay and the proxy;
+      - the relay's `up` is the bytes written onward, not the bytes from
+        the proxy (queued bytes are still counted after a destroy, so a
+        hung onward connect stays in rule 4);
+      - the reserved-name check for stored attachments doesn't strip
+        Windows' trailing dots and spaces.
+- **Step 3, round 1's result (verified by the planning session,
+  2026-12-08), against
+  `benchmarks/2026-12-08-tfp-316-clearance/repro/results.json`:**
+  - **Runs:** 100 at the product's CPU setting, with the host side in the
+    same loop, on Docker Desktop.
+  - **Failures:** 1 sandbox failure in 100 and 0 host failures.
+  - **Counts:** 76 retried requests, 6 drops and 1 `no-connect`.
+  - **Run 47:** "the sign-in page has its form" failed. All three of one
+    request's 1 s attempts timed out, so Docker's route was dark for at
+    least 3 s.
+  - **The clearance rule (100 clean runs) is not met, and it isn't
+    relaxed.**
+  - **Step 2's evidence,** re-read with the changed rule: still 6 of 6 for
+    Docker's route out.
+  - **The logging's cost with A in:** a median of −34 ms over 6 pairs on
+    the check route, against the 0.2 s limit, so not revisited.
+- **Step 3, round 2, owner decision (Emil, 2026-12-08): A with backoff.**
+  - **Timeouts:** the attempts' connect timeouts are 1 s, 2 s, 4 s and 4 s.
+    That rides out up to ~11 s of a dark route, still inside a test's 30 s.
+    This amends A's design above: a request line holds up to 4 attempts,
+    which the schema reads, and the 502 comes once all four have run out,
+    at about 11 s rather than 3 s.
+  - **The same guarantees:** only the connect is retried, nothing is
+    written to an abandoned attempt, and each attempt is logged and
+    destroyed when its time runs out.
+  - **Red first** with a route that's dark for 5 s (answered on the 4th
+    attempt) and for 12 s (a 502, promptly logged).
+  - **No further plan review.** `/ponytail-review` of the change, then the
+    full unit suite, then the clearance again: 100 sandbox runs as round
+    1, quoting the drops, retried requests and `no-connect` requests per
+    run and in total, with VS Code open and idle.
 - **Design check for Step 1 (pre-build, `QUALITY_GATES.md` section 4):**
   - **Invariants:**
     1. No connection-log line (the proxy's or the relay's) holds a path, a
@@ -2375,7 +2567,7 @@ fixture.
 6. TFP-231.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
-9. TFP-316 (find the hop that drops the sandbox's requests, and fix it).
+9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; round 1's clearance not met, 2026-12-08: round 2 retries with backoff).
 
 ## Suggested Milestone Gates
 
