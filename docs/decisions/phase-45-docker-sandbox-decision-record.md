@@ -240,6 +240,17 @@ separately; for a run that does both, their sum is recorded in `outcome.md`,
 ungated. Over 60 s, the design is revisited from the comparison in TFP-231's
 design check.
 
+**Amended 2026-12-08 (Emil; Gate B's speed decision, TFP-317):** the
+per-generation limit becomes relative, with a ceiling. A generation's gap
+checks may add at most **15 % of a real generation's total time, and never
+more than 120 s**, still judged at 15 checks (per-check overhead × 15). The
+per-run limit stays 60 s. Why the change: the 60 s figure was set on
+2026-12-03 before any generation's length was known, and what the tester
+waits through is the whole generation, of which the sandbox's checks are one
+part. Made after TFP-231 and TFP-314 measured the checks (85.9 s at 2 CPUs,
+68.8 s at 4), and before TFP-317 measures a real generation, which the 15 %
+is taken from.
+
 7. Results are the same.
 - On the fixture, every model-written test gets the same result inside the
   sandbox as it got on the host, apart from tests that reach a host outside
@@ -2616,6 +2627,48 @@ fixture.
     design is settled; the code's reviews, the red-first tests and the
     owner's verification of Step 2 cover the rest.
 
+### TFP-317 — Gate B's speed decision: measure a real generation, then judge the checks against it
+
+- **Phase:** 45 · **Priority:** P1 · **Labels:** `measurement`, `sandbox`
+- **Problem it solves:** Decision 6's per-generation rule failed at 60 s
+  (TFP-231, TFP-314), but nothing measured how long a generation takes, so
+  nothing said how much of the tester's wait the checks are.
+- **Owner decision (Emil, 2026-12-08): rule B, relative with a ceiling**
+  (Decision 6, amended above). Rejected: keeping 60 s absolute (it needs
+  connection reuse and probably more, in the proxy again); a higher absolute
+  figure such as 90 s (nothing ties it to the wait).
+- **Step 1, measure three real generations on the local Toolshop:**
+  - the gap writer on (Claude Code, its CLI checked by TFP-313), at the
+    product's defaults (5 gaps, 3 attempts) and settings, with a temporary
+    `LOCALAPPDATA` and the real browsers, VS Code open and idle;
+  - for each: the whole generation's time, the model calls' time, the
+    sandbox checks' time and count, the retries the connection log records,
+    and the rest;
+  - the generation's total time is the median of the three;
+  - cost: about $1–2 of Claude usage per generation (TFP-313's proof run).
+- **The limit, worked out from Step 1 before any check is judged:**
+  `min(120 s, 0.15 × the median total generation time)`.
+- **Step 2, decided before measuring:**
+  1. **If today's checks pass** (TFP-314's 2-CPU figure, 6.08 s × 15 =
+     91.2 s, within the limit): no product change. Gate B's speed rule is
+     met; recorded with the generation's numbers.
+  2. **Otherwise, build TFP-314's CPU fix at 4** (its design check: the
+     limit from Docker's own count, never 0, never above Docker's count,
+     leaving the app two CPUs, today's 2 when unknown; red-first tests),
+     then measure the per-check overhead with TFP-231's harness under its
+     rules, and judge that against the limit.
+  3. **If the CPU fix doesn't pass either:** no further build; it comes back
+     to the owner with connection reuse (TFP-316's candidate B) and the
+     numbers.
+- **What doesn't change:** the per-run limit (60 s; TFP-231 measured
+  12.8 s), Decision 7, and every containment rule.
+- **Acceptance criteria:** Step 1's three generations recorded and
+  redacted in `benchmarks/<date>-tfp-317/`; the limit worked out before
+  judging; Step 2's outcome applied as written; if the CPU fix is built, its
+  red-first tests, both reviews before the full suites, and the full unit
+  suite, the regression run and `check:template-unchanged` on the final
+  code.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -2627,6 +2680,7 @@ fixture.
 7. TFP-314 (Gate B's per-generation rule failed, 2026-12-04; Step 1: outcome 4, no build).
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
 9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; Verified 2026-12-08: round 2's backoff cleared the stall on Docker Desktop).
+10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it).
 
 ## Suggested Milestone Gates
 
@@ -2652,7 +2706,7 @@ green** (merged 2026-11-29). The evidence:
 
 ### Gate B — In use and measured
 - TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
-- The 60 s rule is applied and recorded.
+- The 60 s rule is applied and recorded (per run 60 s; per generation, as amended 2026-12-08: at most 15 % of a real generation's total time and never more than 120 s; TFP-317).
 
 **Result (2026-12-04, TFP-231):**
 - **The 60 s rule** was applied and recorded. Per run it **passed** (median
