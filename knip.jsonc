@@ -19,7 +19,9 @@
     // TFP-245: given to `mr-onion run --server` as a command.
     "scripts/toolshop-local/serve-toolshop.mjs",
     // TFP-228: run by hand after a Playwright upgrade, and spawned by path (--check) from src/lib/sandbox/sandbox.test.ts.
-    "scripts/sandbox/sync-lock.mjs"
+    "scripts/sandbox/sync-lock.mjs",
+    // TFP-318: run by hand, as its own process, for the full unit suite on a busy machine.
+    "scripts/under-load/run.mjs"
   ],
   "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{mjs,mts,ts}", "tests/**/*.ts", "*.{ts,mjs}"],
   // An export used only in its own file is over-exported, not dead (79 of them at TFP-259).
