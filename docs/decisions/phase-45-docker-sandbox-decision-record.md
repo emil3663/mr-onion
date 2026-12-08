@@ -2781,6 +2781,59 @@ fixture.
     - A run on another machine, or at another CPU limit, isn't compared. It
       is recorded as not judged, to be kept as that machine's own baseline.
 
+### TFP-318 — The tests that fail only when the machine is busy
+
+- **Phase:** 45 (placed before Gate B, owner, 2026-12-03) · **Priority:** P1
+  · **Labels:** `test`, `flake`
+- **Problem it solves:** six unit tests fail now and then in a full run on a
+  busy machine, and pass alone and on the nightly's quiet runner. Gate B's
+  evidence is full runs, and a known flake makes every red one arguable.
+  - **D50 / TFP-303:** `active-guard.test.ts` (TFP-220), "an active test's
+    input reaches only the covered host…", hits its 300 s limit in nearly
+    every full local run since 2026-11-30.
+  - **D51 / TFP-304:** `cap-arrivals.test.ts`, "on a capped host, no second
+    has more than 5 arrivals…", fails with `fetch failed`.
+  - **D64:** `routes.test.ts:89`, `page.goto: Timeout 8000ms exceeded`.
+  - **D23, three:** `performance-bands.test.ts:69` (a fixture built for an
+    LCP of about 3 s measured over 4 s); `timing.test.ts`'s "/busy never goes
+    quiet" settle cap (the fixture's polling slows past the 500 ms quiet
+    window); `route.inspect.test.ts`'s closed-port test (`closedPort()` frees
+    a port and something else answers it before the browser tries).
+  - **Watched, not yet a flake:** the data-folder test ("$XDG_DATA_HOME/
+    testforge becomes mr-onion") failed once (TFP-316, 2026-12-08). If it
+    fails under this ticket's load, it joins; its first step is to show the
+    warning the test hides.
+- **What "fixed" means (fixed before building):**
+  1. **Each test still catches what it was written for:** a named fault that
+     turns it red, seen red before and after the fix, quoted in the commit.
+  2. **No loosening on its own:** a time limit or a band is changed only with
+     its cause named and the test's measured spread under load behind it (at
+     least 20 timed runs under the load below; the new limit at least 1.5 ×
+     the slowest, the band's edges outside the measured range). A margin
+     changed without that is not a fix.
+  3. **Not allowed:** retries, `test.skip`, a "flaky" marker, moving a test
+     out of `test:unit`, or making a test unable to fail.
+  4. **Where a cause can be removed, it is:** the register's own leads come
+     first: the closed-port test gets a port that stays refused, not one
+     freed and hoped for; the `/busy` fixture is kept busy by something
+     load can't slow (the server's own timer, not the page's polling); the
+     LCP fixture's time is set by the server, well away from the band's
+     edges; the 300 s test is split if it is several tests in one, each with
+     its own measured limit.
+- **The busy machine, defined before measuring:** the full unit suite run
+  while a load generator keeps half of this machine's logical CPUs (6 of 12)
+  busy, started by the harness, recorded with the run.
+- **The proof:**
+  - **Before:** 3 full unit runs under that load, recording every failure,
+    to show which of the six fail and how often (the baseline rate).
+  - **After:** 5 full unit runs in a row under the same load with none of
+    the six failing, and no new failure; plus one quiet full run. A failure
+    of any other test under load is reported, not fixed in this ticket.
+- **Process:** an ordinary test-only ticket. Each fix red first (its fault
+  named), `/ponytail-review` and a fresh-context `/code-review` on the
+  branch, then the proof. Product code changes only if a cause is in it,
+  which then gets the full process.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -2793,6 +2846,7 @@ fixture.
 8. TFP-315 (why tests are slower in the sandbox, and why some stall; verified 2026-12-05: the stall stays open).
 9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; Verified 2026-12-08: round 2's backoff cleared the stall on Docker Desktop).
 10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it; Verified 2026-12-08: the CPU fix built and the per-check baseline recorded, 4.86 s at 4 CPUs).
+11. TFP-318 (the tests that fail only when the machine is busy; before Gate B).
 
 ## Suggested Milestone Gates
 
