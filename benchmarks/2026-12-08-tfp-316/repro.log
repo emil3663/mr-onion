@@ -1,0 +1,99 @@
+﻿run 1: sandbox 22.9 s; host 7.7 s
+run 2: sandbox 51.1 s FAILED stand-in: the home page lists products from the API: timedOut; host 7.7 s
+run 3: sandbox 21.6 s; host 7.9 s
+run 4: sandbox 22.7 s; host 7.9 s
+run 5: sandbox 21.1 s; host 7.6 s
+run 6: sandbox 20.4 s; host 7.7 s
+run 7: sandbox 21.5 s; host 7.9 s
+run 8: sandbox 24.3 s; host 8.5 s
+run 9: sandbox 24.7 s; host 10.7 s
+run 10: sandbox 23.3 s; host 7.8 s
+run 11: sandbox 18.5 s; host 7.7 s
+run 12: sandbox 51.6 s FAILED stand-in: a product page shows its name and price: timedOut; host 7.8 s
+run 13: sandbox 22.6 s; host 8.0 s
+run 14: sandbox 15.6 s; host 9.0 s
+run 15: sandbox 19.1 s; host 9.0 s
+run 16: sandbox 18.8 s; host 9.6 s
+run 17: sandbox 22.9 s; host 11.4 s
+run 18: sandbox 60.4 s FAILED stand-in: the sign-in page has its form: timedOut; host 7.7 s
+run 19: sandbox 22.3 s; host 8.0 s
+run 20: sandbox 51.1 s FAILED stand-in: the sign-in page has its form: timedOut; host 7.4 s
+run 21: sandbox 16.2 s; host 7.5 s
+run 22: sandbox 24.1 s; host 7.7 s
+run 23: sandbox 23.7 s; host 7.8 s
+run 24: sandbox 22.6 s; host 8.4 s
+run 25: sandbox 21.3 s; host 7.9 s
+run 26: sandbox 22.0 s; host 7.9 s
+run 27: sandbox 16.1 s; host 7.6 s
+run 28: sandbox 21.7 s; host 7.7 s
+run 29: sandbox 53.0 s FAILED stand-in: the home page lists products from the API: timedOut; host 7.7 s
+run 30: sandbox 16.1 s; host 7.6 s
+run 31: sandbox 22.7 s; host 7.7 s
+run 32: sandbox 23.9 s; host 7.7 s
+run 33: sandbox 22.5 s; host 7.9 s
+run 34: sandbox 23.4 s; host 8.3 s
+run 35: sandbox 23.0 s; host 7.6 s
+run 36: sandbox 18.8 s; host 7.6 s
+run 37: sandbox 24.5 s; host 7.8 s
+run 38: sandbox 23.2 s; host 8.0 s
+run 39: sandbox 58.1 s FAILED stand-in: a product page shows its name and price: timedOut; host 7.9 s
+run 40: sandbox 23.2 s; host 7.7 s
+run 41: sandbox 21.6 s; host 8.2 s
+run 42: sandbox 21.4 s; host 7.6 s
+run 43: sandbox 23.6 s; host 7.5 s
+run 44: sandbox 18.4 s; host 7.7 s
+run 45: sandbox 23.2 s; host 7.7 s
+run 46: sandbox 21.8 s; host 7.8 s
+run 47: sandbox 19.4 s; host 7.9 s
+run 48: sandbox 23.1 s; host 9.9 s
+run 49: sandbox 18.9 s; host 10.2 s
+run 50: sandbox 20.5 s; host 7.8 s
+{
+  "tally": {
+    "run-pass.spec.ts ÔÇ║ Page / ÔÇ║ Functional Coverage ÔÇ║ TFFU-001: loads the target page and shows visible content": {
+      "runs": 50,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Page / ÔÇ║ Functional Coverage ÔÇ║ TFFU-002: shows at least one interactive element related to the scenario": {
+      "runs": 50,
+      "sandboxFailures": 0,
+      "hostFailures": 0,
+      "reading": "not seen"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: the home page lists products from the API": {
+      "runs": 50,
+      "sandboxFailures": 2,
+      "hostFailures": 0,
+      "reading": "sandbox-only"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: a product page shows its name and price": {
+      "runs": 50,
+      "sandboxFailures": 2,
+      "hostFailures": 0,
+      "reading": "sandbox-only"
+    },
+    "run-pass.spec.ts ÔÇ║ Stand-in checks ÔÇ║ stand-in: the sign-in page has its form": {
+      "runs": 50,
+      "sandboxFailures": 2,
+      "hostFailures": 0,
+      "reading": "sandbox-only"
+    }
+  },
+  "stepTwo": {
+    "outcome": "named",
+    "hop": "docker-route-out",
+    "topTwo": [
+      "docker-route-out"
+    ],
+    "perHop": {
+      "docker-route-out": 6
+    },
+    "unclassifiedShare": 0,
+    "failingRuns": 6,
+    "readable": 6,
+    "unreadable": 0,
+    "capped": 0
+  }
+}

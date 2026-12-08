@@ -1,0 +1,31 @@
+﻿cost pair 1: check on 11.18 s, off 11.76 s, cost -0.58 s; run pass cost 5.89 s; CPU before 14.4%, during 30.4%, after 11.3%
+cost pair 2: check on 11.22 s, off 10.70 s, cost 0.52 s; run pass cost 1.44 s; CPU before 10.9%, during 29.2%, after 11.6%
+cost pair 3: check on 10.75 s, off 11.43 s, cost -0.68 s; run pass cost 4.96 s; CPU before 10.5%, during 30.3%, after 8.8%
+cost pair 4: check on 10.80 s, off 12.07 s, cost -1.26 s; run pass cost -1.95 s; CPU before 11.9%, during 30.3%, after 9.6%
+cost pair 5: check on 10.46 s, off 9.07 s, cost 1.39 s; run pass cost 5.78 s; CPU before 10.2%, during 30.0%, after 11.1%
+cost pair 6: check on 11.35 s, off 10.09 s, cost 1.26 s; run pass cost -5.23 s; CPU before 9.0%, during 30.2%, after 10.8%
+{
+  "pairs": 6,
+  "perPairCheckCostMs": [
+    -584,
+    517,
+    -682,
+    -1264,
+    1390,
+    1261
+  ],
+  "medianCheckCostMs": -34,
+  "limitMs": 200,
+  "revisit": false,
+  "recordedBeside": {
+    "perPairRunCostMs": [
+      5886,
+      1444,
+      4955,
+      -1946,
+      5775,
+      -5230
+    ],
+    "medianRunCostMs": 3200
+  }
+}

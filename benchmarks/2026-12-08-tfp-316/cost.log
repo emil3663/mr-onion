@@ -1,0 +1,5 @@
+﻿cost pair 1: check on 11.28 s, off 11.42 s, cost -0.14 s; run pass cost -28.45 s; CPU before 11.3%, during 27.4%, after 8.2%
+cost pair 2: check on 11.77 s, off 11.21 s, cost 0.56 s; run pass cost -7.27 s; CPU before 10.4%, during 32.2%, after 13.5%
+cost pair 3: check on 10.19 s, off 10.88 s, cost -0.69 s; run pass cost -35.90 s; CPU before 14.4%, during 24.7%, after 7.8%
+cost pair 4: check on 11.13 s, off 11.41 s, cost -0.28 s; run pass cost 50.98 s; CPU before 11.5%, during 24.2%, after 10.0%
+stopped: 3 pairs in a row had the CPU over 15% in the 10 s after them
