@@ -92,7 +92,8 @@ test("TFP-228: the container gets every limit, two mounts (three when signed in)
     assert.equal(value("--memory"), "2g");
     assert.equal(value("--memory-swap"), "2g", "no swap beyond the memory cap");
     assert.equal(value("--pids-limit"), "1024");
-    assert.ok(Number(value("--cpus")) >= 1 && Number(value("--cpus")) <= 2);
+    // The default when no limit is given; cpu-limit.test.ts checks the product's limit (TFP-317).
+    assert.equal(value("--cpus"), "2");
     assert.match(value("--tmpfs"), /^\/tmp:rw,noexec,nosuid,nodev,size=/);
     assert.notEqual(value("--user"), "0");
     assert.notEqual(value("--user"), "root");

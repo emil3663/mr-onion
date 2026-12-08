@@ -9,7 +9,7 @@ import { flattenSuites } from "@/lib/report/execution";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { mrOnionOwnPorts, sandboxAllowList } from "@/lib/sandbox/network";
 import { sandboxEnv } from "@/lib/sandbox/run-pass";
-import { runInSandbox, SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
+import { runInSandbox } from "@/lib/sandbox/sandbox";
 import { underBothNames } from "@/lib/settings";
 import { forbiddenConstruct } from "./code-check";
 import type { JsonReport } from "@/lib/report/types";
@@ -113,7 +113,7 @@ export async function runGapSpec(spec: string): Promise<GapRunOutcome> {
             timeoutMs: 3 * 60_000,
             env: sandboxEnv(underBothNames({ [INTERACTIVE_ENV_VAR]: "0" })),
         });
-        if (result.status === "unavailable") return { verdict: "failed", message: `${SANDBOX_UNAVAILABLE} (${result.detail})`.slice(0, 2000) };
+        if (result.status === "unavailable") return { verdict: "failed", message: `${result.reason} (${result.detail})`.slice(0, 2000) };
         return gapOutcomeOf(result.report, result.reportProblem);
     } finally {
         await rm(outputDir, { recursive: true, force: true });
