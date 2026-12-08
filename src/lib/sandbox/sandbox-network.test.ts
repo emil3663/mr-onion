@@ -29,7 +29,7 @@ import { after, test } from "node:test";
 import { chromium } from "@playwright/test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
 import { mrOnionOwnPorts, sandboxAllowList } from "./network.ts";
-import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs, sandboxPruneArgs } from "./sandbox.ts";
+import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs, sandboxPruneArgs, setConnectionLoggingForMeasurement } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-network-docker-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
@@ -130,7 +130,22 @@ test('no way around the proxy from Node', async () => {
 });
 `;
     const outputDir = emptyDir("network-out");
-    const result = await runInSandbox({ specs: [{ name: "network.spec.ts", content: spec }], outputDir, network });
+    // TFP-316 (Step 1's second review): the logging switch is read once, when the run starts. Turned off once the run's
+    // proxy is up (mid-run), this run still stops the proxy with a signal and reads its log.
+    const flip = setInterval(() => {
+        const up = spawnSync("docker", ["ps", "--quiet", "--filter", `label=${SANDBOX_LABEL}`, "--filter", "name=-proxy$"], { encoding: "utf8" });
+        if (up.stdout.trim()) {
+            setConnectionLoggingForMeasurement(false);
+            clearInterval(flip);
+        }
+    }, 250);
+    let result: Awaited<ReturnType<typeof runInSandbox>>;
+    try {
+        result = await runInSandbox({ specs: [{ name: "network.spec.ts", content: spec }], outputDir, network });
+    } finally {
+        clearInterval(flip);
+        setConnectionLoggingForMeasurement(true);
+    }
     assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
     if (result.status !== "ran") return;
     assert.equal(result.networkProblem, null);
@@ -143,6 +158,19 @@ test('no way around the proxy from Node', async () => {
     const named = result.refused.map((refusal) => `${refusal.host}:${refusal.port} ${refusal.why}`);
     assert.ok(named.includes(`localhost:${mrOnion.port} own-server`), named.join("; "));
     assert.ok(named.includes("blocked.example:443 not-allowed"), named.join("; "));
+    // TFP-316: the proxy in its container got the stop signal (through --init and its timeout entrypoint) and wrote its
+    // connection log's last line; the local requests are in it by their allowed host:port, and the relay's log has them.
+    const connections = result.connections;
+    assert.ok(connections, "the proxy's connection log was read");
+    assert.equal(connections.problem, null);
+    assert.equal(connections.unreadable, 0);
+    assert.equal(connections.end?.signal, "SIGTERM", "the stop signal reached the proxy, which wrote its last line");
+    const requests = connections.requests.map((line) => `${line.target} ${line.end}`);
+    assert.ok(requests.includes(`localhost:${site.port} finished`) && requests.includes(`localhost:${api.port} finished`), requests.join("; "));
+    assert.ok(requests.includes("not allowed refused"), "a refused host isn't named in the connection log");
+    assert.ok(connections.requests.filter((line) => line.end === "finished").every((line) => line.connected !== null && line.firstByte !== null), "every finished request has its stages");
+    assert.ok(result.relayConnections?.connections.some((line) => line.endpoint === `localhost:${api.port}` && line.connectedOnward !== null && line.firstByte !== null), JSON.stringify(result.relayConnections));
+    assert.ok(!JSON.stringify(connections).includes(CANARY) && !JSON.stringify(connections).includes("/products"), "no answer, no path");
     const listed = spawnSync("docker", ["ps", "--all", "--quiet", "--filter", `name=^${result.args[result.args.indexOf("--name") + 1]}`], { encoding: "utf8" });
     assert.equal(listed.stdout.trim(), "", "the test container and the proxy are gone");
     const networks = spawnSync("docker", ["network", "ls", "--quiet", "--filter", `name=${result.args[result.args.indexOf("--network") + 1]}`], { encoding: "utf8" });

@@ -24,6 +24,7 @@ import { countsAgainstCap } from "@/lib/run/host-limits";
 import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { REQUEST_CAP_MODULE, withRequestCap } from "@/lib/run/request-cap";
 import { parseTestUnits } from "@/lib/site-suites/units";
+import type { ProxyConnections, RelayConnections } from "./connections";
 import { describeRefusal, mrOnionOwnPorts, sandboxAllowList, showEndpoint, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
 import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER, SANDBOX_UNAVAILABLE } from "./sandbox";
@@ -202,6 +203,8 @@ export function startSandboxPass(job: SandboxPassJob, budgetEndsAt: number, opti
 
 /** Every result's attachments, each mapped into the output folder and copied, or dropped with a note (condition 1). */
 export async function bringAttachments(report: JsonReport, outputDir: string, artifactDir: string, notes: string[]) {
+    // The files Mr Onion writes there itself (TFP-316's review): an attachment never replaces one, in any letter case.
+    const reserved = new Set([PROGRESS_LINES_FILE, CONNECTION_LOG_FILES.proxy, CONNECTION_LOG_FILES.relay].map((name) => join(artifactDir, "sandbox", name).toLowerCase()));
     const results: JsonTestResult[] = [];
     const walk = (suites: JsonSuite[] | undefined) => {
         for (const suite of suites ?? []) {
@@ -227,6 +230,11 @@ export async function bringAttachments(report: JsonReport, outputDir: string, ar
                 continue;
             }
             const copy = join(artifactDir, "sandbox", ...relative!.split("/"));
+            if (reserved.has(copy.toLowerCase())) {
+                dropped++;
+                notes.push(`Sandbox: an attachment wasn't kept: ${attachment.name ?? "an attachment"} has a name Mr Onion keeps for its own.`);
+                continue;
+            }
             await mkdir(dirname(copy), { recursive: true });
             await writeFile(copy, read.content);
             kept.push({ ...attachment, path: copy });
@@ -314,6 +322,7 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             return { ran: false, notes, refused: [] };
         }
         progress.end();
+        await storeConnectionLogs(result, options.artifactDir, redactText, notes);
         if (progress.state.dropped > 0) notes.push(`Sandbox: ${progress.state.dropped} line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown.`);
         const outcome = sandboxPassOutcome(result.report !== null, Boolean(options.signal?.aborted));
         if (outcome !== "report" || result.report === null) {
@@ -327,7 +336,7 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             if (stopped) {
                 const ended = stoppedReport.stats.expected + stoppedReport.stats.unexpected;
                 await mkdir(join(options.artifactDir, "sandbox"), { recursive: true });
-                await writeFile(join(options.artifactDir, "sandbox", "progress-lines.json"), JSON.stringify({ note: FROM_PROGRESS_LINES, dropped: progress.state.dropped, events: progress.state.kept }, null, 2), "utf8");
+                await writeFile(join(options.artifactDir, "sandbox", PROGRESS_LINES_FILE), JSON.stringify({ note: FROM_PROGRESS_LINES, dropped: progress.state.dropped, events: progress.state.kept }, null, 2), "utf8");
                 notes.push(`Sandbox: the run was stopped, so no report came back. ${ended} test(s) that finished before the stop are reported from the sandbox's progress lines (kept with the run's artifacts); the rest are Not run: ${reason}.`);
             } else {
                 notes.push(`Sandbox: the model-written tests are Not run: ${reason}.`);
@@ -350,6 +359,36 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
         return { ran: true, notes, refused: result.refused };
     } finally {
         await rm(outputDir, { recursive: true, force: true });
+    }
+}
+
+/** TFP-316: where the connection logs are kept with the run's evidence, in its artifact folder. */
+export const CONNECTION_LOG_FILES = { proxy: "connections.json", relay: "relay-connections.json" } as const;
+const PROGRESS_LINES_FILE = "progress-lines.json";
+/** The connection logs' only fields their schema doesn't fix (connections.ts): an error code, a read problem's text. */
+const FREE_TEXT = new Set(["code", "problem"]);
+
+/**
+ * TFP-316 (owner decision, 2026-12-08): the proxy's and the relay's connection logs, stored with the run's evidence as
+ * sandbox/connections.json and sandbox/relay-connections.json, redacted as everything stored from the sandbox is. The
+ * proxy's was read as data (connections.ts); one that couldn't be read, or lines that weren't the proxy's, get a note.
+ */
+export async function storeConnectionLogs(result: { connections?: ProxyConnections | null; relayConnections?: RelayConnections | null }, artifactDir: string, redact: (text: string) => string, notes: string[]) {
+    if (!result.connections && !result.relayConnections) return;
+    // Each free-text value redacted, not the JSON text (a redacted number would break the file), and never a field the
+    // schema fixes: redacting a port in an allowed host:port broke the reading rule (Step 1's second review).
+    const stored = (value: unknown) => JSON.stringify(value, (key, field: unknown) => (typeof field === "string" && FREE_TEXT.has(key) ? redact(field) : field), 1);
+    try {
+        await mkdir(join(artifactDir, "sandbox"), { recursive: true });
+        if (result.connections) {
+            await writeFile(join(artifactDir, "sandbox", CONNECTION_LOG_FILES.proxy), stored(result.connections), "utf8");
+            if (result.connections.problem && !/wasn't written$/.test(result.connections.problem)) notes.push(`Sandbox: the proxy's connection log isn't read: ${redact(result.connections.problem)}.`);
+            if (result.connections.unreadable > 0) notes.push(`Sandbox: ${result.connections.unreadable} line(s) of the proxy's connection log weren't what it writes, and were dropped, never shown.`);
+        }
+        if (result.relayConnections) await writeFile(join(artifactDir, "sandbox", CONNECTION_LOG_FILES.relay), stored(result.relayConnections), "utf8");
+    } catch (error) {
+        // The logs never stop a run (invariant 4): the run's own results are stored either way.
+        notes.push(`Sandbox: the connection logs weren't stored (${redact(String((error as NodeJS.ErrnoException)?.code ?? "a write failed"))}).`);
     }
 }
 

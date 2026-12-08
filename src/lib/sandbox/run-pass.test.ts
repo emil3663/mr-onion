@@ -63,6 +63,25 @@ test("TFP-230 (Gate A's condition 1): an attachment is kept only from the output
     assert.ok(notes.every((note) => !note.includes("HOST-SECRET")), "and its content is in no note");
 });
 
+test("TFP-316: an attachment never replaces a file Mr Onion stores in the run's sandbox folder: the connection logs and the progress lines", async () => {
+    const out = dir("out");
+    const artifacts = dir("artifacts");
+    mkdirSync(join(artifacts, "sandbox"), { recursive: true });
+    const reserved = ["connections.json", "relay-connections.json", "progress-lines.json", "Connections.JSON"];
+    for (const name of reserved) {
+        writeFileSync(join(out, name), "FROM THE TEST");
+        if (name === name.toLowerCase()) writeFileSync(join(artifacts, "sandbox", name), "MR ONION'S");
+    }
+    writeFileSync(join(out, "shot.png"), "PNG");
+    const report = reportWith([...reserved.map((name) => ({ name, path: `/sandbox/out/${name}`, contentType: "application/json" })), { name: "shot", path: "/sandbox/out/shot.png", contentType: "image/png" }]);
+    const notes: string[] = [];
+    const dropped = await bringAttachments(report, out, artifacts, notes);
+    for (const name of reserved.filter((n) => n === n.toLowerCase())) assert.equal(readFileSync(join(artifacts, "sandbox", name), "utf8"), "MR ONION'S", name);
+    assert.deepEqual((report.suites[0].specs[0].tests[0].results[0].attachments ?? []).map((a) => a.name), ["shot"]);
+    assert.equal(dropped, 4);
+    assert.ok(notes.some((note) => /a name Mr Onion keeps for its own/.test(note)), notes.join(" | "));
+});
+
 test("TFP-230 (Gate A's condition 3): the sandbox's environment takes only the allowed names: no credential, key, URL setting or anything else a caller holds", () => {
     // The interactive switch under both its names (Phase 48 Decision 8).
     assert.deepEqual(sandboxEnv({ [INTERACTIVE_ENV_VAR]: "0", [OLD_INTERACTIVE_ENV_VAR]: "0" }), { [INTERACTIVE_ENV_VAR]: "0", [OLD_INTERACTIVE_ENV_VAR]: "0" });
