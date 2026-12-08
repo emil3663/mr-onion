@@ -1,0 +1,6 @@
+﻿2026-12-08 17:13:36 started (pid 33520); repo <home>\source\repos\testforge
+2026-12-08 17:13:36 LOCALAPPDATA <home>\AppData\Local\Temp\tfp317-lad-22579cac; PLAYWRIGHT_BROWSERS_PATH <home>\AppData\Local\ms-playwright
+2026-12-08 17:13:39 the Toolshop answers
+2026-12-08 17:13:39 step gated: started
+2026-12-08 17:31:09 step gated: exit 2
+2026-12-08 17:31:09 finished

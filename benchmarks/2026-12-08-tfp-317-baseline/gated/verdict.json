@@ -1,0 +1,42 @@
+{
+  "figures": {
+    "pairs": 5,
+    "perRun": {
+      "medianMs": 7632.244400000083,
+      "minMs": 7235.109700000001,
+      "maxMs": 8224.380999999994
+    },
+    "perCheck": {
+      "medianMs": 4862.000000000029,
+      "minMs": 4694.019299999927,
+      "maxMs": 5296.144800000009
+    },
+    "perGenerationMs": 72930.00000000044
+  },
+  "decision6": {
+    "perRunPasses": true,
+    "perGenerationPasses": false,
+    "sumMsUngated": 80562.24440000052
+  },
+  "hostFlakes": [],
+  "decision7": {
+    "passes": true,
+    "pairsScored": 5,
+    "same": [
+      "gap-check.spec.ts › stand-in check: the home page lists products",
+      "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+      "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+      "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+      "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+      "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form"
+    ],
+    "flaky": [],
+    "differences": [],
+    "expected": {
+      "title": "refused-host.spec.ts › stand-in: a host outside the allowed set answers",
+      "seen": true,
+      "why": "refused and named in the sandbox (not in this run's allowed set) in every pair, passing on the host"
+    }
+  },
+  "decision7Stopped": null
+}
