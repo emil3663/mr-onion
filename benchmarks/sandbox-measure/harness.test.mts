@@ -15,12 +15,13 @@ import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
 import {
     admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
-    versionsDiffer, windowTooBusy, type Decision7Run, type DockerEvent,
+    versionsDiffer, windowTooBusy, costPairProblem, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
 import { capturing, hostArgs, keepFolder, settledAfterWindow, timeReadinessAndSweep, type SideResult } from "./sides.mts";
 import { REQUEST_LISTENER, buildTracedSpecs } from "./make-specs.mts";
 import { comparePair, dockerStatsLine, inFlightMs, interval, matchRequests, proxyCpuProblem, ruleAnswer, stallReading, stallTally, testRuns, type RequestRecord, type TestRun } from "./requests.mts";
 import { SANDBOX_PROXY_LIMITS, sandboxProxyArgs } from "@/lib/sandbox/sandbox";
+import { clearanceCounts, DROP_MS, HOP_SHARE, readRun, stepTwoOutcome, UNCLASSIFIED_LIMIT, type ProxyLog, type RelayLog, type RunReading } from "./connection-reading.mts";
 
 const ROOT = join(SPECS_DIR, "..", "..", "..");
 const HASHES: Record<string, string> = JSON.parse(readFileSync(join(SPECS_DIR, "hashes.json"), "utf8"));
@@ -562,4 +563,133 @@ test("TFP-315: docker stats lines are read through their terminal escapes, and o
     assert.deepEqual(dockerStatsLine(line), { name: "mr-onion-sandbox-abc-proxy", cpu: "12.50%", memory: "20MiB / 256MiB" });
     assert.equal(dockerStatsLine('{"Name":"laravel-api","CPUPerc":"1%"}\u001b[K'), null);
     assert.equal(dockerStatsLine("\u001b[H"), null);
+});
+
+
+// --- TFP-316, Step 2: the reading rule, fixed before measuring (owner rulings, 2026-12-08, both reviews; code reviews).
+
+const LOCAL = "localhost:4200";
+const RELAYED = new Set([LOCAL]);
+const proxyRequest = (fields: Partial<ProxyLog["requests"][number]>): ProxyLog["requests"][number] => ({ k: "req", type: "http", target: LOCAL, arrived: 0, asked: 1, connected: 2, firstByte: 50, closed: 60, end: "finished", ...fields });
+const relayLine = (fields: Partial<RelayLog["connections"][number]> = {}): RelayLog["connections"][number] => ({ accepted: 3, connectedOnward: 4, firstByte: 40, end: "finished", ...fields });
+const relayOf = (connections: RelayLog["connections"]): RelayLog => ({ connections, droppedNormal: 0, droppedAbnormal: 0 });
+
+test("TFP-316: a drop is a logged request with no first byte within 5 s, however it ended; each is put at its hop, rules 1 and 2 with a code both the proxy", () => {
+    const proxy: ProxyLog = {
+        requests: [
+            proxyRequest({}),
+            proxyRequest({ asked: null, connected: null, firstByte: null, end: "client-gone" }), // rule 1: the proxy
+            proxyRequest({ connected: null, firstByte: null, end: "upstream-error", code: "EMFILE" }), // rule 2 with a code: the proxy
+            proxyRequest({ connected: null, firstByte: null, end: "client-gone" }), // rule 2, no code: Docker's route out
+            proxyRequest({ firstByte: null, end: "client-gone" }), // connected: the relay's counts place it
+            proxyRequest({ firstByte: null, end: "open-at-stop", closed: null }),
+            proxyRequest({ firstByte: 6000, end: "finished" }), // a first byte after 5 s is a drop too
+            proxyRequest({ target: "not allowed", asked: null, connected: null, firstByte: null, end: "refused" }), // left out
+            proxyRequest({ firstByte: 100, closed: 9000, end: "client-gone" }), // rule 7: reported, not a drop
+            proxyRequest({ type: "connect", firstByte: 100, closed: 90_000, end: "client-gone" }), // a tunnel stays open
+        ],
+    };
+    // Relayed and connected: 6 (the answered one, the three connected drops, the unfinished answer, the tunnel). The relay
+    // accepted 5: so one never accepted (rule 3); one never connected onward (rule 4); one connected onward with no first
+    // byte (rule 5); two with their first byte in time.
+    const relay = relayOf([relayLine(), relayLine(), relayLine(), relayLine({ connectedOnward: null, firstByte: null, end: "no-onward" }), relayLine({ firstByte: null, end: "no-first-byte" })]);
+    const reading = readRun(proxy, relay, RELAYED);
+    assert.deepEqual(reading.byHop, { "proxy": 2, "docker-route-out": 1, "docker-route-out-or-relay-accept": 1, "relay-onward-connect": 1, "wsl-or-toolshop": 1, "docker-route-back": 0 });
+    assert.equal(reading.drops, 6);
+    assert.equal(reading.unclassified, 0);
+    assert.equal(reading.answerNotFinished, 1, "rule 7 is reported beside the reading");
+    assert.equal(reading.topHop, "proxy", "ranked by hop: two rules name the proxy");
+    assert.deepEqual([reading.stages.logged, reading.stages.connected, reading.stages.relayAccepted], [9, 6, 5]);
+});
+
+test("TFP-316: only requests to relayed targets are held against the relay; a connected drop to any other is unclassified", () => {
+    const remote = Array.from({ length: 10 }, () => proxyRequest({ target: "shop.example:443", type: "connect", end: "closed" }));
+    const reading = readRun({ requests: [...remote, proxyRequest({ firstByte: null, end: "client-gone" })] }, relayOf([relayLine({ firstByte: null, end: "no-first-byte" })]), RELAYED);
+    assert.equal(reading.byHop["docker-route-out-or-relay-accept"], 0, "ten remote tunnels aren't relay connections never accepted");
+    assert.equal(reading.byHop["wsl-or-toolshop"], 1);
+    assert.equal(readRun({ requests: [proxyRequest({ target: "shop.example:443", firstByte: null, end: "client-gone" })] }, relayOf([]), RELAYED).unclassified, 1);
+    // A relay stall beside a remote drop: the remote drop doesn't take the relay's stall.
+    const remoteDrop = readRun({ requests: [proxyRequest({ target: "shop.example:443", firstByte: null, end: "client-gone" })] }, relayOf([relayLine({ firstByte: null, end: "no-first-byte" })]), RELAYED);
+    assert.deepEqual([remoteDrop.byHop["wsl-or-toolshop"], remoteDrop.unclassified, remoteDrop.relayExcess], [0, 1, 1], "a remote host's drop isn't the Toolshop's");
+});
+
+test("TFP-316: rule 6 is counted, not left over: a delay before the relay accepted isn't Docker's route back; relay stalls beyond the drops are reported", () => {
+    // 0.4 s waiting before the relay accepted, then the Toolshop's first byte 4.8 s later: 5.2 s for the proxy (a drop),
+    // 4.8 s for the relay (in time). Neither rule 5 nor rule 6 fits it: unclassified.
+    const queued = readRun({ requests: [proxyRequest({ connected: 400, firstByte: 5200, end: "finished" })] }, relayOf([relayLine({ accepted: 400, connectedOnward: 401, firstByte: 5200 })]), RELAYED);
+    assert.equal(queued.byHop["docker-route-back"], 0);
+    assert.equal(queued.unclassified, 1);
+    // The relay had its first byte in time, the proxy never did: Docker's route back.
+    const back = readRun({ requests: [proxyRequest({ firstByte: null, end: "client-gone" })] }, relayOf([relayLine()]), RELAYED);
+    assert.equal(back.byHop["docker-route-back"], 1);
+    // One connected drop, two relay stalls: one placed, the other reported, never all unclassified.
+    const excess = readRun({ requests: [proxyRequest({ firstByte: null, end: "client-gone" }), proxyRequest({})] }, relayOf([relayLine({ firstByte: null, end: "no-first-byte" }), relayLine({ firstByte: null, end: "no-first-byte" })]), RELAYED);
+    assert.deepEqual([excess.byHop["wsl-or-toolshop"], excess.unclassified, excess.relayExcess], [1, 0, 1]);
+    assert.equal(readRun({ requests: [proxyRequest({ firstByte: null, end: "client-gone" })] }, null, RELAYED).unclassified, 1, "no relay log: unclassified");
+});
+
+test("TFP-316: Step 2 names a hop that tops 70% of the failing runs; otherwise the top two hops; over 30% unclassified names none; no drops says so", () => {
+    const run = (topHop: RunReading["topHop"], unclassified = 0, drops = 10): RunReading => ({ stages: {} as RunReading["stages"], drops, byHop: {} as RunReading["byHop"], unclassified, relayExcess: 0, answerNotFinished: 0, topHop, capped: false, retried: 0, noConnect: 0, abandoned: 0 });
+    const seven = [...Array(7).fill(run("wsl-or-toolshop")), ...Array(3).fill(run("docker-route-out-or-relay-accept"))];
+    assert.deepEqual(pick(stepTwoOutcome(seven)), { outcome: "named", hop: "wsl-or-toolshop" });
+    const six = [...Array(6).fill(run("wsl-or-toolshop")), ...Array(4).fill(run("docker-route-out-or-relay-accept"))];
+    assert.deepEqual(pick(stepTwoOutcome(six)), { outcome: "top-two", hop: null });
+    assert.deepEqual(stepTwoOutcome(six).topTwo, ["wsl-or-toolshop", "docker-route-out-or-relay-accept"]);
+    // One clumped run can't decide it: 23 drops in one run, 1 each in three others pointing elsewhere.
+    assert.deepEqual(pick(stepTwoOutcome([run("docker-route-back", 0, 23), run("wsl-or-toolshop", 0, 1), run("wsl-or-toolshop", 0, 1), run("wsl-or-toolshop", 0, 1)])), { outcome: "named", hop: "wsl-or-toolshop" });
+    // A tie or an unclassified run is never named, but counts in the share's denominator.
+    const ties = [...Array(4).fill(run("tie")), ...Array(3).fill(run("wsl-or-toolshop"))];
+    assert.deepEqual(stepTwoOutcome(ties).topTwo, ["wsl-or-toolshop"]);
+    assert.equal(stepTwoOutcome(ties).outcome, "top-two");
+    // 70% of the failing runs (the record): a failing run whose log couldn't be read gives no hop, but counts.
+    const unread = stepTwoOutcome([...Array(7).fill(run("wsl-or-toolshop")), null, null, null, null]);
+    assert.deepEqual([unread.outcome, unread.readable, unread.unreadable], ["top-two", 7, 4], "7 of 11, not 7 of 7");
+    assert.equal(stepTwoOutcome([...Array(7).fill(run("wsl-or-toolshop")), null, null, null]).outcome, "named", "7 of 10");
+    // A capped reading is listed, not counted: it gives no hop and no drops, but counts as a failing run.
+    const capped = (topHop: RunReading["topHop"]) => ({ ...run(topHop, 9), capped: true });
+    const withCapped = stepTwoOutcome([...Array(5).fill(run("wsl-or-toolshop")), capped("wsl-or-toolshop"), capped("wsl-or-toolshop"), ...Array(3).fill(run("docker-route-back"))]);
+    assert.deepEqual([withCapped.outcome, withCapped.perHop["wsl-or-toolshop"], withCapped.capped, withCapped.unclassifiedShare], ["top-two", 5, 2, 0], "5 of 10; the capped runs' unclassified drops aren't in the share");
+    // Failing runs with no counted drop name nothing, and say so: not "top-two" with no hops.
+    const noDrops = stepTwoOutcome([{ ...run(null, 0, 0), answerNotFinished: 2 }, { ...run(null, 0, 0), answerNotFinished: 1 }]);
+    assert.deepEqual([noDrops.outcome, noDrops.hop, noDrops.topTwo, noDrops.answerNotFinished], ["no-drops", null, [], 3]);
+    assert.deepEqual(pick(stepTwoOutcome([run("wsl-or-toolshop", 4, 10), run("wsl-or-toolshop", 4, 10)])), { outcome: "no-hop", hop: null });
+    assert.equal(stepTwoOutcome([]).outcome, "no-failures");
+    assert.deepEqual([HOP_SHARE, UNCLASSIFIED_LIMIT, DROP_MS], [0.7, 0.3, 5000]);
+});
+const pick = (o: { outcome: string; hop: string | null }) => ({ outcome: o.outcome, hop: o.hop });
+
+test("TFP-316 A: rule 2 reads the attempts (a timeout anywhere is Docker's route out); retried and no-connect requests are counted; relay connections with 0 bytes from the proxy are left out of rules 3 to 6", () => {
+    const attempt = (result: "connected" | "timeout" | "failed", code?: string) => ({ at: 0, result, ...(code ? { code } : {}) });
+    const noConnect = (attempts: ReturnType<typeof attempt>[]) => proxyRequest({ connected: null, firstByte: null, end: "no-connect", attempts, ...(attempts.at(-1)?.code ? { code: attempts.at(-1)?.code } : {}) });
+    const reading = readRun({
+        requests: [
+            noConnect([attempt("timeout"), attempt("timeout"), attempt("failed", "ECONNREFUSED")]), // a timeout first: Docker's route out
+            noConnect([attempt("failed", "ECONNREFUSED"), attempt("failed", "ECONNREFUSED"), attempt("failed", "ECONNREFUSED")]), // codes only: the proxy
+            proxyRequest({ attempts: [attempt("timeout"), attempt("connected")] }), // retried, then answered: not a drop
+            proxyRequest({ attempts: [attempt("connected")] }),
+        ],
+    }, relayOf([relayLine({ up: 0, firstByte: null, end: "no-first-byte" }), relayLine({ up: 300 }), relayLine({ up: 300 })]), RELAYED);
+    assert.deepEqual([reading.byHop["docker-route-out"], reading.byHop.proxy, reading.drops], [1, 1, 2]);
+    assert.deepEqual([reading.retried, reading.noConnect, reading.abandoned], [3, 2, 1]);
+    // An abandoned attempt isn't a stall at the Toolshop: a connected drop the relay never accepted stays rule 3.
+    const never = readRun({ requests: [proxyRequest({ firstByte: null, end: "client-gone" })] }, relayOf([relayLine({ up: 0, firstByte: null, end: "no-first-byte" })]), RELAYED);
+    assert.deepEqual([never.byHop["docker-route-out-or-relay-accept"], never.byHop["wsl-or-toolshop"], never.abandoned], [1, 0, 1]);
+    // Attempts that failed with a code and none that timed out name the proxy, even when the client left first and the
+    // line has no code of its own.
+    const left = readRun({ requests: [proxyRequest({ connected: null, firstByte: null, end: "client-gone", attempts: [attempt("failed", "ECONNREFUSED"), attempt("failed", "ECONNREFUSED")] })] }, null, RELAYED);
+    assert.deepEqual([left.byHop.proxy, left.byHop["docker-route-out"]], [1, 0], "an attempt's code names the proxy");
+});
+
+test("TFP-316 A: the clearance quotes, per run and in total, the drops, the retried requests and the no-connect requests", () => {
+    const reading = (drops: number, retried: number, noConnect: number) => ({ ...readRun({ requests: [] }, null, RELAYED), drops, retried, noConnect });
+    const counts = clearanceCounts([{ run: 1, reading: reading(0, 2, 0) }, { run: 2, reading: null }, { run: 3, reading: reading(1, 4, 1) }]);
+    assert.deepEqual(counts.perRun, [{ run: 1, drops: 0, retried: 2, noConnect: 0 }, { run: 2, drops: null, retried: null, noConnect: null }, { run: 3, drops: 1, retried: 4, noConnect: 1 }]);
+    assert.deepEqual(counts.total, { runs: 3, readable: 2, drops: 1, retried: 6, noConnect: 1 });
+});
+
+test("TFP-316: a cost pair is a sample only if both sides' gap checks passed; a failed check measures its stall, not the logging", () => {
+    assert.equal(costPairProblem({ check: "passed" }, { check: "passed" }), null);
+    assert.match(costPairProblem({ check: "timedOut" }, { check: "passed" }) ?? "", /the logs-on side's gap check didn't pass \(timedOut\)/);
+    assert.match(costPairProblem({ check: "passed" }, { check: "failed" }) ?? "", /the logs-off side's gap check didn't pass \(failed\)/);
+    assert.match(costPairProblem({}, { check: "passed" }) ?? "", /the logs-on side's gap check reported no result/);
 });

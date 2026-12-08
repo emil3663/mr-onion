@@ -11,7 +11,7 @@ import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
 import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { underBothNames } from "@/lib/settings";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
-import { runSandboxPass } from "@/lib/sandbox/run-pass";
+import { CONNECTION_LOG_FILES, runSandboxPass } from "@/lib/sandbox/run-pass";
 import { GAP_CHECK_TIMEOUT_MS, HERE, QUIET_WINDOW_MS, REFUSED_HOST_PORT, SETTLE_MS, RUN_PASS_TIMEOUT_MS, TEST_TIMEOUT_MS, TOOLSHOP } from "./constants.mts";
 import { busyPercent, gapCheckStatus, sha256, statusesOf, type DockerEvent, type ProxyConfig, type Status } from "./rules.mts";
 
@@ -33,6 +33,8 @@ export interface SideResult {
     notes: string[];
     /** TFP-315: the side's Playwright JSON report as parsed (empty when none came back). */
     report: unknown;
+    /** TFP-316: the run's two connection logs as runSandboxPass stored them (sandbox only; null when not written). */
+    connections?: { proxy: unknown; relay: unknown } | null;
 }
 
 /** TFP-315: where to copy a side's whole folder before the harness removes it, or null to keep nothing. */
@@ -146,7 +148,10 @@ export async function runSandboxRun(name: string, text: string, keepTo?: KeepTo)
         // As the executor calls it (startSandboxPass): a timing file, the switch under both names, a progress listener.
         const { value: result, wallMs, spec, config, proxy } = await capturing(() => runSandboxPass({ code: text, baseUrl: TOOLSHOP, reportFile, artifactDir: join(work, "artifacts"), redactions: [], timeoutMs: RUN_PASS_TIMEOUT_MS, timingFile: join(work, "timing.json"), env: underBothNames({ [INTERACTIVE_ENV_VAR]: "0" }), onProgress: () => {} }));
         const report = JSON.parse(await readFile(reportFile, "utf8").catch(() => "{}"));
-        return await keepFolder(work, { wallMs, hash: spec ? sha256(spec) : null, statuses: statusesOf(report, name), ran: result.ran, refused: result.refused.map(({ host, port, why }) => ({ host, port, why })), proxyConfig: proxy, sandboxConfig: config, args: [], notes: result.notes, report }, keepTo);
+        // TFP-316: the logs runSandboxPass stored with the run's evidence, read before the folder is removed.
+        const stored = async (file: string) => JSON.parse(await readFile(join(work, "artifacts", "sandbox", file), "utf8").catch(() => "null")) as unknown;
+        const logs = { proxy: await stored(CONNECTION_LOG_FILES.proxy), relay: await stored(CONNECTION_LOG_FILES.relay) };
+        return await keepFolder(work, { wallMs, hash: spec ? sha256(spec) : null, statuses: statusesOf(report, name), ran: result.ran, refused: result.refused.map(({ host, port, why }) => ({ host, port, why })), proxyConfig: proxy, sandboxConfig: config, args: [], notes: result.notes, report, connections: logs.proxy || logs.relay ? logs : null }, keepTo);
     } finally {
         await removeRunFolder(work);
     }

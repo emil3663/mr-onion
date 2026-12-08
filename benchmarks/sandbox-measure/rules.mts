@@ -411,3 +411,18 @@ export function cpuLimitProblem(requested: number, args: string[]): string | nul
     const set = args[args.indexOf("--cpus") + 1];
     return set === String(requested) ? null : `the sandbox's CPU limit didn't take: asked for ${requested}, the container would get ${set}`;
 }
+
+/**
+ * TFP-316's cost (Step 1's second review, owner ruling of 2026-12-08): a pair is a cost sample only if both sides' gap
+ * checks passed. A check that failed may have stalled until its timeout, which measures the stall, not the logging.
+ * The reason it isn't a sample, or null.
+ */
+export function costPairProblem(on: Record<string, Status>, off: Record<string, Status>): string | null {
+    for (const [side, statuses] of [["logs-on", on], ["logs-off", off]] as const) {
+        const values = Object.values(statuses);
+        if (values.length === 0) return `the ${side} side's gap check reported no result`;
+        const notPassed = values.find((status) => status !== "passed");
+        if (notPassed) return `the ${side} side's gap check didn't pass (${notPassed})`;
+    }
+    return null;
+}
