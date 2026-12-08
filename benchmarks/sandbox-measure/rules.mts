@@ -2,9 +2,9 @@
 import { createHash } from "node:crypto";
 import { isLocalDevelopmentHost } from "@/lib/comprehensive/run-mode";
 import { splitSuite } from "@/lib/run/split";
-import { SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
+import { SANDBOX_CPU_REFUSED, SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
 import { parseTestUnits } from "@/lib/site-suites/units";
-import { BAND_MS, CHECKS_PER_GENERATION, LIMIT_MS, MAX_REPEATS_IN_A_ROW, PAIRS, QUIET_BUSY_PERCENT, QUIET_WAIT_LIMIT_MS } from "./constants.mts";
+import { BAND_MS, CHECKS_PER_GENERATION, LIMIT_MS, MAX_REPEATS_IN_A_ROW, PAIRS, QUIET_BUSY_PERCENT, QUIET_WAIT_LIMIT_MS, REGRESSION_MARGIN } from "./constants.mts";
 
 export const sha256 = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 
@@ -153,7 +153,8 @@ export function statusesOf(report: unknown, spec: string): Record<string, Status
 /** What runGapSpec says when the sandbox gave no test result (gap-run.ts and sandbox.ts's own wording). */
 // The product's own constant for no sandbox (so a change to its wording can't slip past), and gap-run.ts's wording for
 // a report that never came or was cut short: every other "failed" runGapSpec returns comes from a parsed report.
-const NO_TEST_RESULT = [(message: string) => message.includes(SANDBOX_UNAVAILABLE), (message: string) => message.startsWith("Playwright reported no result"), (message: string) => message.startsWith("Playwright's report couldn't be read")];
+// TFP-317's code review: a CPU limit Docker refused is no test result either.
+const NO_TEST_RESULT = [(message: string) => message.includes(SANDBOX_UNAVAILABLE), (message: string) => message.includes(SANDBOX_CPU_REFUSED),(message: string) => message.startsWith("Playwright reported no result"), (message: string) => message.startsWith("Playwright's report couldn't be read")];
 
 /**
  * A gap check's verdict as a test result (the build review, round 2): "passed", or "failed" from a test that ran and
@@ -221,11 +222,42 @@ export function needsMorePairs(first: Figures): boolean {
     return first.pairs === PAIRS && (inBand(first.perRun.medianMs) || inBand(first.perGenerationMs));
 }
 
-/** Decision 6, the two limits judged separately; their sum recorded, ungated (second review, ruling 4). */
-export function judgeDecision6(final: Figures) {
+/** A machine's recorded per-check overhead (baseline.json): the machine named by its CPUs and the sandbox's limit. */
+export interface Baseline { perCheckMedianMs: number; cpus: string; sandboxCpus: number; date: string; measured: string }
+
+export function readBaseline(text: string): Baseline {
+    const value = JSON.parse(text) as Partial<Baseline>;
+    if (typeof value.perCheckMedianMs !== "number" || !(value.perCheckMedianMs > 0)) throw new Error("baseline: perCheckMedianMs must be a positive number of ms");
+    if (typeof value.cpus !== "string" || !value.cpus.trim()) throw new Error("baseline: cpus must name the machine's CPUs");
+    if (!Number.isInteger(value.sandboxCpus) || (value.sandboxCpus as number) < 1) throw new Error("baseline: sandboxCpus must be a whole number");
+    if (typeof value.date !== "string" || typeof value.measured !== "string") throw new Error("baseline: date and measured must be text");
+    return value as Baseline;
+}
+
+/** Another machine is its own baseline, never compared with this one (Decision 6, amended 2026-12-08). */
+export function baselineMismatch(baseline: Baseline, now: { cpus: string; sandboxCpus: number }): string | null {
+    if (now.cpus !== baseline.cpus) return `another machine (${now.cpus}, the baseline's is ${baseline.cpus}): record it as its own baseline`;
+    if (now.sandboxCpus !== baseline.sandboxCpus) return `the sandbox ran at ${now.sandboxCpus} CPUs, the baseline at ${baseline.sandboxCpus}`;
+    return null;
+}
+
+/**
+ * Decision 6: the per-run limit (60 s) and, as amended 2026-12-08 (TFP-317), the per-check regression gate: a median
+ * no more than 10 % above the baseline. The sum is recorded, ungated (second review, ruling 4).
+ */
+export function judgeDecision6(final: Figures, baseline: Baseline) {
+    const limitMs = baseline.perCheckMedianMs * (1 + REGRESSION_MARGIN);
     return {
         perRunPasses: final.perRun.medianMs <= LIMIT_MS,
-        perGenerationPasses: final.perGenerationMs <= LIMIT_MS,
+        perCheck: {
+            medianMs: final.perCheck.medianMs,
+            baselineMs: baseline.perCheckMedianMs,
+            limitMs: Math.round(limitMs * 1000) / 1000,
+            abovePercent: Math.round((final.perCheck.medianMs / baseline.perCheckMedianMs - 1) * 1000) / 10,
+            // Rounded to the µs, so a median of exactly 10 % above passes despite floating point.
+            passes: Math.round(final.perCheck.medianMs * 1000) <= Math.round(limitMs * 1000),
+            baselineDate: baseline.date,
+        },
         sumMsUngated: final.perRun.medianMs + final.perGenerationMs,
     };
 }

@@ -1,0 +1,7 @@
+{
+  "perCheckMedianMs": 4862,
+  "cpus": "12 × 12th Gen Intel(R) Core(TM) i5-12450H",
+  "sandboxCpus": 4,
+  "date": "2026-12-08",
+  "measured": "TFP-317 Step 4: TFP-231's harness under its rules, 5 pairs, the product's limit applied (4 of Docker's 12); benchmarks/2026-12-08-tfp-317-baseline/gated/verdict.json"
+}

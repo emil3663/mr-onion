@@ -108,6 +108,20 @@ it (`hostFlakes`; ruling 1, 2026-12-04). Otherwise the
 times could come from a sandbox that failed fast, so `verdict.json` records
 Decision 6 as not judged. A dry run (`--pairs`) gives figures only, no verdict.
 
+Decision 6's two limits (amended 2026-12-08, TFP-317):
+
+- **Per run:** a median of at most 60 s more (`perRunPasses`).
+- **Per check, a regression gate:** the median may be no more than 10 % above
+  this machine's recorded baseline. The baseline is in `baseline.json`: the
+  per-check median, the machine's CPUs, the sandbox's CPU limit and the date.
+  The result is `verdict.json`'s `decision6.perCheck`.
+
+The baseline is read before any pair runs, and a broken file stops the run. A
+run on another machine, or at another sandbox CPU limit, isn't compared. Its
+per-check figure is recorded as `notJudged`, to be kept as that machine's own
+baseline. `perGenerationMs` (the per-check median × 15) is still recorded, but
+it is no longer judged.
+
 Decision 7: a test consistent in the sandbox but not the host's majority is a
 difference, even when the host was inconsistent. It is flaky, not a
 difference, only when the sandbox matches the host's majority (ruling 2,

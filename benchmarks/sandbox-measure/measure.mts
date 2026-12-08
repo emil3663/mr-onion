@@ -18,13 +18,14 @@ import { createRunFolder, removeRunFolder } from "@/lib/run/run-folders";
 import { siteFolderName } from "@/lib/site-suites/store";
 import { dataDir } from "@/lib/storage/data-dir";
 import { SANDBOX_BASE_IMAGE, SANDBOX_PLAYWRIGHT_VERSION, sandboxImageTag } from "@/lib/sandbox/image";
-import { SANDBOX_LIMITS, SANDBOX_TIMING_FILE, sandboxConfig, sandboxPruneArgs, sandboxReady, sandboxRunArgs } from "@/lib/sandbox/sandbox";
+import { SANDBOX_LIMITS, SANDBOX_TIMING_FILE, sandboxConfig, sandboxPruneArgs, sandboxReadiness, sandboxReady, sandboxRunArgs } from "@/lib/sandbox/sandbox";
 import { sandboxEnv } from "@/lib/sandbox/run-pass";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { underBothNames } from "@/lib/settings";
-import { MORE_PAIRS, PAIRS, REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP, TOOLSHOP_API } from "./constants.mts";
+import { BASELINE_FILE, MORE_PAIRS, PAIRS, REFUSED_HOST_PORT, SPECS_DIR, TOOLSHOP, TOOLSHOP_API } from "./constants.mts";
 import {
+    baselineMismatch, readBaseline, type Baseline,
     admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, figures, firstSide, judgeDecision6, loadStop, median, needsMorePairs, windowTooBusy,
     expectedKeys, hostFlakesByPair, pairsWithDifferentResults, runFolderConfigAddsOnlyItsFolder, passOrFail, requestCapCheck, settingsDiffer, ruleSevenBroken, scoreDecision7, sideIncomplete, sidesDiffer, splitFromEvents, versionsDiffer,
     type Decision7Run, type LoadedConfig, type SandboxSplit,
@@ -41,14 +42,17 @@ if (dryPairs !== null && !(Number.isInteger(dryPairs) && dryPairs > 0)) throw ne
 const ignoreLoad = process.argv.includes("--ignore-load");
 if (ignoreLoad && dryPairs === null) throw new Error("--ignore-load is for a dry run (--pairs N) only: the measurement keeps the load rule");
 /**
- * Mid-build ruling 3: an ungated series of 5 pairs with the sandbox's container at another CPU limit (TFP-228 sets 2).
+ * Mid-build ruling 3: an ungated series of 5 pairs with the sandbox's container at another CPU limit (TFP-317: the
+ * product's is 4 within Docker's own count).
  * SANDBOX_LIMITS is read at each call, so the harness sets it here for this process only; the product is unchanged.
  */
 const ungatedCpus = arg("--cpus") ? Number(arg("--cpus")) : null;
 if (ungatedCpus !== null) {
     (SANDBOX_LIMITS as { cpus: number }).cpus = ungatedCpus;
     // TFP-314: exactly the limit asked for, or no measurement (the product would clamp it at the machine's count).
-    const cpuProblem = cpuLimitProblem(ungatedCpus, sandboxRunArgs("check", "image", "specs", "out", undefined, {}));
+    // TFP-317: the container gets the chosen limit within Docker's own count, as the product's readiness check gives it.
+    const readiness = await sandboxReadiness();
+    const cpuProblem = "problem" in readiness ? readiness.problem : cpuLimitProblem(ungatedCpus, sandboxRunArgs("check", "image", "specs", "out", undefined, {}, undefined, undefined, undefined, readiness.cpus));
     if (cpuProblem) throw new Error(cpuProblem);
 }
 await mkdir(out, { recursive: true });
@@ -124,6 +128,8 @@ for (const url of [TOOLSHOP, `${TOOLSHOP_API}/products`]) {
 const browserOn = (command: string, args: string[]) => (spawnSync(command, args, { encoding: "utf8", timeout: 120_000, windowsHide: true }).stdout ?? "").trim();
 const launch = (module: string) => `require(${JSON.stringify(module)}).chromium.launch().then(async (b) => { console.log(b.version()); await b.close(); })`;
 const setUp = {
+    // TFP-317: the CPU limit the sandbox's containers get (the chosen limit within Docker's own count), or why not.
+    sandboxCpus: await sandboxReadiness().then((ready) => ("cpus" in ready ? ready.cpus : ready.problem)),
     host: {
         // The package the host's command runs (node_modules/playwright/cli.js).
         playwright: JSON.parse(readFileSync(join(process.cwd(), "node_modules", "playwright", "package.json"), "utf8")).version as string,
@@ -160,6 +166,14 @@ for (const [what, value] of Object.entries({ "the host's Chromium": setUp.host.c
 }
 const playwrightDiffers = versionsDiffer(setUp.host.playwright, setUp.sandbox.playwright);
 await writeFile(join(out, "set-up.json"), JSON.stringify(setUp, null, 2));
+// TFP-317: Decision 6's per-check gate is judged against this machine's recorded baseline, read before any pair runs.
+let baseline: Baseline;
+try {
+    baseline = readBaseline(readFileSync(BASELINE_FILE, "utf8"));
+} catch (error) {
+    await stop(`the baseline (${BASELINE_FILE}) couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
+}
 // Ruling 7, checked on what each side runs with, not only recorded.
 const ruleSeven = ruleSevenBroken(setUp.host.commands.run, setUp.sandbox.configs) ?? ruleSevenBroken(setUp.host.commands.check, {}) ?? (/retries: (?!0\b)/.test(setUp.host.config) ? "the host's config sets retries" : null);
 if (ruleSeven) await stop(`ruling 7: ${ruleSeven}`);
@@ -256,7 +270,7 @@ const repeated: Array<{ index: number; busyPercent: number; windowAfter: number 
 const waits: Array<{ waitedMs: number; lastBusyPercent: number }> = [];
 let target = dryPairs ?? PAIRS;
 let repeatsInARow = 0;
-const save = () => writeFile(join(out, "results.json"), JSON.stringify({ setUp: { image, sandboxCpus: SANDBOX_LIMITS.cpus, ungated: ungatedCpus !== null, playwrightDiffers, crawlRecord: crawl, refusedHostPort: REFUSED_HOST_PORT }, kept, repeated, waits }, null, 2));
+const save = () => writeFile(join(out, "results.json"), JSON.stringify({ setUp: { image, sandboxCpus: setUp.sandboxCpus, chosenCpus: SANDBOX_LIMITS.cpus, ungated: ungatedCpus !== null, playwrightDiffers, crawlRecord: crawl, refusedHostPort: REFUSED_HOST_PORT }, kept, repeated, waits }, null, 2));
 
 try {
 while (kept.length < target) {
@@ -311,7 +325,6 @@ while (kept.length < target) {
 }
 
 const final = figures(kept.map((p) => p.specs["run-pass.spec.ts"].diffMs), kept.map((p) => p.specs["gap-check.spec.ts"].diffMs));
-const decision6Raw = judgeDecision6(final);
 const runs: Decision7Run[] = kept.map((pair) => ({
     host: Object.assign({}, ...Object.values(pair.specs).map((s) => s.host.statuses)),
     sandbox: Object.assign({}, ...Object.values(pair.specs).map((s) => s.sandbox.statuses)),
@@ -327,10 +340,15 @@ if (ungatedCpus !== null) {
 }
 const decision7 = playwrightDiffers ? null : scoreDecision7(runs, REFUSED_KEY, { host: "localhost", port: REFUSED_HOST_PORT });
 // The build review: Decision 6 is judged only when every kept pair, extra pairs included, gave the same results on
-// both sides (the expected difference apart), so a sandbox that failed fast can't pass the 60 s rule. It doesn't wait
+// both sides (the expected difference apart), so a sandbox that failed fast can't pass either limit. It doesn't wait
 // on Decision 7 itself, which is scored on the first 5 pairs and stops when Playwright differs.
 const differing = pairsWithDifferentResults(runs, REFUSED_KEY);
-const decision6 = differing.length === 0 ? decision6Raw : { ...decision6Raw, perRunPasses: null, perGenerationPasses: null, notJudged: `pair(s) ${differing.join(", ")} gave different results on the two sides, so their times may come from a sandbox that didn't do the same work` };
+const judged = judgeDecision6(final, baseline);
+// Another machine, or another CPU limit, is recorded as its own baseline: its per-check figure isn't compared.
+const mismatch = baselineMismatch(baseline, { cpus: setUp.cpus, sandboxCpus: typeof setUp.sandboxCpus === "number" ? setUp.sandboxCpus : Number.NaN });
+const decision6 = differing.length > 0
+    ? { ...judged, perRunPasses: null, perCheck: { ...judged.perCheck, passes: null }, notJudged: `pair(s) ${differing.join(", ")} gave different results on the two sides, so their times may come from a sandbox that didn't do the same work` }
+    : mismatch ? { ...judged, perCheck: { ...judged.perCheck, passes: null }, notJudged: `per check: ${mismatch}` } : judged;
 if (dryPairs !== null) {
     // A dry run gives no verdict (the build review): the figures only.
     await writeFile(join(out, "verdict.json"), JSON.stringify({ dryRun: true, noVerdict: "a dry run (--pairs) skips the band's extra pairs and may skip the load rule", figures: final, pairsWithDifferentResults: differing, hostFlakes, readinessAndSweep: overheadFigures(kept) }, null, 2));

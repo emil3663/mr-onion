@@ -19,7 +19,7 @@ import { join, relative, resolve, sep } from "node:path";
 import { siteFolderName } from "@/lib/site-suites/store";
 import { dataDir } from "@/lib/storage/data-dir";
 import { sandboxImageTag } from "@/lib/sandbox/image";
-import { SANDBOX_LIMITS, SANDBOX_PROXY_LIMITS, sandboxProxyArgs, sandboxRunArgs, setConnectionLoggingForMeasurement } from "@/lib/sandbox/sandbox";
+import { SANDBOX_LIMITS, SANDBOX_PROXY_LIMITS, sandboxProxyArgs, sandboxReadiness, sandboxRunArgs, setConnectionLoggingForMeasurement } from "@/lib/sandbox/sandbox";
 import { clearanceCounts, readRun, stepTwoOutcome, type ProxyLog, type RelayLog, type RunReading } from "./connection-reading.mts";
 import { shownTarget } from "@/lib/sandbox/connections";
 import { SPECS_DIR, TOOLSHOP, TOOLSHOP_API } from "./constants.mts";
@@ -46,7 +46,9 @@ if (proxyCpus !== 0.5 && proxyCpus !== 1) throw new Error("--proxy-cpus is 0.5 (
 (SANDBOX_LIMITS as { cpus: number }).cpus = sandboxCpus;
 (SANDBOX_PROXY_LIMITS as { cpus: number }).cpus = proxyCpus;
 // Ruling 5: exactly the limits asked for, read from the product's own arguments, or no measurement.
-const limitProblem = cpuLimitProblem(sandboxCpus, sandboxRunArgs("check", "image", "specs", "out", undefined, {})) ?? proxyCpuProblem(proxyCpus, sandboxProxyArgs("p", "image", "config", "out"));
+// TFP-317: the container gets the chosen limit within Docker's own count, as the product's readiness check gives it.
+const readiness = await sandboxReadiness();
+const limitProblem = ("problem" in readiness ? readiness.problem : cpuLimitProblem(sandboxCpus, sandboxRunArgs("check", "image", "specs", "out", undefined, {}, undefined, undefined, undefined, readiness.cpus))) ?? proxyCpuProblem(proxyCpus, sandboxProxyArgs("p", "image", "config", "out"));
 if (limitProblem) throw new Error(limitProblem);
 await mkdir(out, { recursive: true });
 await mkdir(keep, { recursive: true });
