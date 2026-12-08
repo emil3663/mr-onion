@@ -9,13 +9,13 @@ import { MR_ONION_USUAL_PORTS } from "@/lib/sandbox/network";
 import { createRunFolder } from "@/lib/run/run-folders";
 import { gapOutcomeOf } from "@/lib/gap-writer/gap-run";
 import { pathToFileURL } from "node:url";
-import { REFUSED_HOST_PORT, SETTLE_MS, SPECS_DIR, TOOLSHOP } from "./constants.mts";
+import { BASELINE_FILE, REFUSED_HOST_PORT, SETTLE_MS, SPECS_DIR, TOOLSHOP } from "./constants.mts";
 import { buildSpecs } from "./make-specs.mts";
-import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
+import { SANDBOX_CPU_REFUSED, SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
 import {
     admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
-    versionsDiffer, windowTooBusy, costPairProblem, proxyCostAnswer, type Decision7Run, type DockerEvent,
+    versionsDiffer, windowTooBusy, costPairProblem, proxyCostAnswer, baselineMismatch, readBaseline, type Baseline, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
 import { capturing, hostArgs, keepFolder, settledAfterWindow, timeReadinessAndSweep, type SideResult } from "./sides.mts";
 import { REQUEST_LISTENER, buildTracedSpecs } from "./make-specs.mts";
@@ -187,7 +187,9 @@ test("a gap check's verdict counts only when it's a test result; the host's side
     // The product's own wording for no result: gapOutcomeOf's, from no report and from a report cut short.
     const noReport = gapOutcomeOf(null, "report.json isn't read");
     const cutShort = gapOutcomeOf("{ cut");
-    for (const message of [`${SANDBOX_UNAVAILABLE} (Docker isn't answering)`, `the gap check couldn't run: ${SANDBOX_UNAVAILABLE}`, noReport.verdict === "passed" ? "" : noReport.message, cutShort.verdict === "passed" ? "" : cutShort.message]) {
+    // TFP-317's code review: a CPU limit Docker refused is no test result either (gap-run.ts shows the result's reason).
+    const refused = `${SANDBOX_CPU_REFUSED} (the container wouldn't run (docker: Error response from daemon: range of CPUs is from 0.01 to 12.00))`;
+    for (const message of [refused, `${SANDBOX_UNAVAILABLE} (Docker isn't answering)`, `the gap check couldn't run: ${SANDBOX_UNAVAILABLE}`, noReport.verdict === "passed" ? "" : noReport.message, cutShort.verdict === "passed" ? "" : cutShort.message]) {
         assert.equal(gapCheckStatus("failed", message), null, message);
     }
     assert.equal(gapCheckStatus("breach", "read-only guard breach"), null);
@@ -279,10 +281,39 @@ test("TFP-314: the readiness check and the stale-network sweep are timed separat
     assert.match(sweepFailed.problem ?? "", /sweep/);
 });
 
-test("the two limits are judged separately and their sum recorded", () => {
-    const verdict = judgeDecision6(figures(Array(5).fill(45_000), Array(5).fill(3_000)));
-    assert.deepEqual(verdict, { perRunPasses: true, perGenerationPasses: true, sumMsUngated: 90_000 });
-    assert.equal(judgeDecision6(figures(Array(5).fill(61_000), Array(5).fill(1_000))).perRunPasses, false);
+// TFP-317 (Decision 6, amended 2026-12-08): per check, a regression gate against a recorded baseline.
+const BASELINE: Baseline = { perCheckMedianMs: 4_000, cpus: "12 × a test CPU", sandboxCpus: 4, date: "2026-12-08", measured: "a test" };
+const atCheck = (ms: number) => figures(Array(5).fill(10_000), Array(5).fill(ms));
+
+test("TFP-317: a per-check median more than 10 % above the baseline fails; 10 % or less passes", () => {
+    assert.equal(judgeDecision6(atCheck(4_440), BASELINE).perCheck?.passes, false, "11 % above");
+    assert.equal(judgeDecision6(atCheck(4_360), BASELINE).perCheck?.passes, true, "9 % above");
+    assert.equal(judgeDecision6(atCheck(4_400), BASELINE).perCheck?.passes, true, "exactly 10 % above");
+    assert.equal(judgeDecision6(atCheck(3_000), BASELINE).perCheck?.passes, true, "faster than the baseline");
+    assert.deepEqual(judgeDecision6(atCheck(4_440), BASELINE).perCheck, { medianMs: 4_440, baselineMs: 4_000, limitMs: 4_400, abovePercent: 11, passes: false, baselineDate: "2026-12-08" });
+});
+
+test("TFP-317: the per-run limit stays 60 s, judged on its own; the old per-generation field is gone", () => {
+    const verdict = judgeDecision6(figures(Array(5).fill(45_000), Array(5).fill(3_000)), BASELINE);
+    assert.equal(verdict.perRunPasses, true);
+    assert.equal("perGenerationPasses" in verdict, false);
+    assert.equal(judgeDecision6(figures(Array(5).fill(61_000), Array(5).fill(1_000)), BASELINE).perRunPasses, false);
+});
+
+test("TFP-317: another machine, or another sandbox CPU limit, isn't compared with the baseline", () => {
+    assert.equal(baselineMismatch(BASELINE, { cpus: BASELINE.cpus, sandboxCpus: 4 }), null);
+    assert.match(baselineMismatch(BASELINE, { cpus: "8 × another CPU", sandboxCpus: 4 }) ?? "", /another machine/);
+    assert.match(baselineMismatch(BASELINE, { cpus: BASELINE.cpus, sandboxCpus: 2 }) ?? "", /2 CPUs.*4/);
+});
+
+test("TFP-317: the recorded baseline reads, and a broken one is refused", () => {
+    const recorded = readBaseline(readFileSync(BASELINE_FILE, "utf8"));
+    assert.equal(recorded.perCheckMedianMs, 4_862);
+    assert.equal(recorded.sandboxCpus, 4);
+    assert.match(recorded.cpus, /^12 × /);
+    assert.throws(() => readBaseline(JSON.stringify({ ...BASELINE, perCheckMedianMs: 0 })), /perCheckMedianMs/);
+    assert.throws(() => readBaseline(JSON.stringify({ ...BASELINE, cpus: "" })), /cpus/);
+    assert.throws(() => readBaseline("not json"));
 });
 
 // Attacks 6 and 7: Decision 7's scoring and its one expected difference.

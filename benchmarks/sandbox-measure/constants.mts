@@ -12,8 +12,14 @@ export const TOOLSHOP_API = "http://localhost:8091";
 /** The refused-host spec's server: a spare port, not the Toolshop's and not one of Mr Onion's (second review, ruling 5). */
 export const REFUSED_HOST_PORT = 4471;
 
-/** Decision 6: at most 60 s more, per run and per generation, judged separately (second review, ruling 4). */
+/** Decision 6: at most 60 s more per run (second review, ruling 4). */
 export const LIMIT_MS = 60_000;
+/**
+ * Decision 6, amended 2026-12-08 (TFP-317): per check, a regression gate. A median more than 10 % above this
+ * machine's recorded baseline fails; another machine is recorded as its own baseline, never compared with this one.
+ */
+export const BASELINE_FILE = join(HERE, "baseline.json");
+export const REGRESSION_MARGIN = 0.1;
 /** A generation is judged at 15 checks: the defaults' 5 gaps × 3 attempts (ruling 3). */
 export const CHECKS_PER_GENERATION = 15;
 /** The median of 5 pairs; 10 when the figure being judged falls within 54-66 s (ruling 5; third review, ruling 2). */
