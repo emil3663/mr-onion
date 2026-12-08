@@ -27,7 +27,7 @@ import { parseTestUnits } from "@/lib/site-suites/units";
 import type { ProxyConnections, RelayConnections } from "./connections";
 import { describeRefusal, mrOnionOwnPorts, sandboxAllowList, showEndpoint, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
-import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER, SANDBOX_UNAVAILABLE } from "./sandbox";
+import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER } from "./sandbox";
 import { sandboxProgressReader, type SandboxProgressEvent, type SandboxTestStatus } from "./progress";
 import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
 
@@ -317,8 +317,8 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             return { ran: false, notes, refused: [] };
         }
         if (result.status === "unavailable") {
-            notes.push(`Sandbox: the model-written tests are Not run: ${SANDBOX_UNAVAILABLE} (${redactText(result.detail)}).`);
-            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, SANDBOX_UNAVAILABLE, options.selection)), "utf8");
+            notes.push(`Sandbox: the model-written tests are Not run: ${result.reason} (${redactText(result.detail)}).`);
+            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, result.reason, options.selection)), "utf8");
             return { ran: false, notes, refused: [] };
         }
         progress.end();
