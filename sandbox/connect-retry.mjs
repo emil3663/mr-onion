@@ -2,33 +2,37 @@
 //
 // Only the connect is retried, never a request that reached the target: the caller writes nothing until this hands it
 // a socket that completed. Each attempt goes to the address the caller already checked (no second lookup, TFP-229).
-// An attempt with no connect within CONNECT_TIMEOUT_MS is destroyed with nothing written, so an abandoned attempt is
-// never held, and never written to; one that ends in a connect error is followed by the next too. Every attempt is
-// recorded, so the fault stays visible in the connection log.
+// An attempt with no connect within its timeout (CONNECT_TIMEOUTS_MS, backing off) is destroyed with nothing written,
+// so an abandoned attempt is never held, and never written to; one that ends in a connect error is followed by the
+// next too. Every attempt is recorded, so the fault stays visible in the connection log.
 
 import { connect as netConnect } from "node:net";
 
-/** Attempts in all, and the connect timeout of each (an answered connect takes milliseconds). */
-export const CONNECT_ATTEMPTS = 3;
-export const CONNECT_TIMEOUT_MS = 1000;
+/**
+ * Each attempt's connect timeout, in order (an answered connect takes milliseconds). Round 2's backoff (owner decision,
+ * 2026-12-08): 1, 2, 4 and 4 s ride out up to ~11 s of a dark route, still inside a test's 30 s.
+ */
+export const CONNECT_TIMEOUTS_MS = Object.freeze([1000, 2000, 4000, 4000]);
+export const CONNECT_ATTEMPTS = CONNECT_TIMEOUTS_MS.length;
 
 /**
- * Connects to `address:port`, up to CONNECT_ATTEMPTS attempts. Resolves `{ socket, attempts }`: `socket` is the attempt
+ * Connects to `address:port`, one attempt per entry of `timeouts`. Resolves `{ socket, attempts }`: `socket` is the attempt
  * that completed (its listeners are the caller's from here), or null when every attempt failed or `gone()` said the
  * client left. `attempts` holds one `{ at, result, code? }` per attempt: "connected", "timeout" or "failed".
  * `onConnected` runs when the winning attempt completes (the log's "connected" stage); `onAttempt` runs with the
  * attempts so far as each one ends, so a log stopped mid-retry still holds them. `connect` is replaced only by
  * the tests, which stand in for a route that holds or delays an attempt.
  */
-export function connectWithRetry({ address, port, now, codeOf, gone = () => false, onConnected = () => undefined, onAttempt = () => undefined, connect = netConnect, attempts = CONNECT_ATTEMPTS, timeoutMs = CONNECT_TIMEOUT_MS }) {
+export function connectWithRetry({ address, port, now, codeOf, gone = () => false, onConnected = () => undefined, onAttempt = () => undefined, connect = netConnect, timeouts = CONNECT_TIMEOUTS_MS }) {
     const tried = [];
     return new Promise((resolve) => {
         const next = () => {
-            if (gone() || tried.length >= attempts) {
+            if (gone() || tried.length >= timeouts.length) {
                 resolve({ socket: null, attempts: tried });
                 return;
             }
             const at = now();
+            const timeoutMs = timeouts[tried.length];
             let socket;
             try {
                 socket = connect({ host: address, port });

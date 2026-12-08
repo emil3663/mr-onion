@@ -45,7 +45,7 @@ export interface ProxyRequestLine {
     down?: number;
     end: string;
     code?: string;
-    /** TFP-316 A: each connect attempt, at most CONNECT_ATTEMPTS (absent before the request was asked upstream). */
+    /** TFP-316 A: each connect attempt, at most 4 (CONNECT_TIMEOUTS_MS) (absent before the request was asked upstream). */
     attempts?: ConnectAttempt[];
 }
 
@@ -102,8 +102,8 @@ function isTarget(value: unknown): value is string {
     return match[1] ? isIP(match[1]) === 6 : HOST_NAME.test(match[2]) || isIP(match[2]) === 4;
 }
 
-/** The proxy's connect attempts (sandbox/connect-retry.mjs): 1 to 3, each a time, a result and a code only on a failure. */
-const MAX_ATTEMPTS = 3;
+/** The proxy's connect attempts (sandbox/connect-retry.mjs's CONNECT_TIMEOUTS_MS): 1 to 4, each a time, a result and a code only on a failure. */
+const MAX_ATTEMPTS = 4;
 function isAttempts(value: unknown): boolean {
     if (!Array.isArray(value) || value.length < 1 || value.length > MAX_ATTEMPTS) return false;
     return value.every((attempt: unknown) => {
