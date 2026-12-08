@@ -15,7 +15,7 @@ import { SANDBOX_UNAVAILABLE, sandboxConfig } from "@/lib/sandbox/sandbox";
 import {
     admitSpec, allowedSetMissing, busyPercent, cpuLimitProblem, diagnosticNeedsMorePairs, expectedKeys, figures, firstSide, gapCheckStatus, judgeDecision6, loadStop, needsMorePairs, passOrFail,
     hostFlakesByPair, pairsWithDifferentResults, requestCapCheck, ruleSevenBroken, runFolderConfigAddsOnlyItsFolder, settingsDiffer, scoreDecision7, sha256, sideIncomplete, sidesDiffer, splitFromEvents, statusesOf,
-    versionsDiffer, windowTooBusy, costPairProblem, type Decision7Run, type DockerEvent,
+    versionsDiffer, windowTooBusy, costPairProblem, proxyCostAnswer, type Decision7Run, type DockerEvent,
 } from "./rules.mts";
 import { capturing, hostArgs, keepFolder, settledAfterWindow, timeReadinessAndSweep, type SideResult } from "./sides.mts";
 import { REQUEST_LISTENER, buildTracedSpecs } from "./make-specs.mts";
@@ -692,4 +692,11 @@ test("TFP-316: a cost pair is a sample only if both sides' gap checks passed; a 
     assert.match(costPairProblem({ check: "timedOut" }, { check: "passed" }) ?? "", /the logs-on side's gap check didn't pass \(timedOut\)/);
     assert.match(costPairProblem({ check: "passed" }, { check: "failed" }) ?? "", /the logs-off side's gap check didn't pass \(failed\)/);
     assert.match(costPairProblem({}, { check: "passed" }) ?? "", /the logs-on side's gap check reported no result/);
+});
+
+test("TFP-316 round 2: the proxy-alone cost is the median of each repetition's on-minus-off, and the logging stays at no more than 0.2 s per 300 requests", () => {
+    const answer = proxyCostAnswer([1000, 1300, 1250], [900, 1100, 1000]);
+    assert.deepEqual([answer.perRepetitionCostMs, answer.costMs, answer.stays], [[100, 200, 250], 200, true], "200 ms is no more than the limit");
+    assert.equal(proxyCostAnswer([1201], [1000]).stays, false, "201 ms is over it");
+    assert.throws(() => proxyCostAnswer([1000], []), /1 on and 0 off/);
 });
