@@ -24,7 +24,7 @@ RUN test -n "$PLAYWRIGHT_VERSION" \
 
 # TFP-229: the run's proxy, which runs from this same pinned image in a container of its own (src/lib/sandbox/sandbox.ts,
 # sandboxProxyArgs). Node's own modules only; image.ts's tag hashes both files, so a change builds a new image.
-COPY addresses.mjs proxy.mjs /sandbox/proxy/
+COPY addresses.mjs connect-retry.mjs connection-log.mjs proxy.mjs /sandbox/proxy/
 
 # Never root. The run passes --user too (the image's pwuser, or the host's own user on Linux so the output folder
 # stays writable), and a read-only root filesystem.

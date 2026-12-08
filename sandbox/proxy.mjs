@@ -27,6 +27,10 @@ import { lookup as dnsLookup } from "node:dns/promises";
 import { connect, isIP } from "node:net";
 import { pathToFileURL } from "node:url";
 import { addressRefusal } from "./addresses.mjs";
+import { connectWithRetry } from "./connect-retry.mjs";
+import { connectionLog, loggedCode, loggedMethod } from "./connection-log.mjs";
+
+export { CONNECTION_CAPS, MAX_CONNECTION_LINE, LOGGED_METHODS, LATE_MS, endedNormally, connectionLog, loggedMethod, loggedCode } from "./connection-log.mjs";
 
 /** At most this many refusal lines are written, then one line saying the log is full; a test can't fill the disk. */
 const MAX_LOG_LINES = 500;
@@ -57,9 +61,9 @@ export function parseAuthority(text) {
 /**
  * Starts the proxy. `lookup` and `refusalOf` are replaced only by the tests, which run it on this machine's loopback:
  * a lookup that answers twice differently, and a check that lets one loopback address count as public, show that the
- * proxy connects to the address it checked.
+ * proxy connects to the address it checked. `connect` stands in for a route that holds or delays an attempt (TFP-316 A).
  */
-export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: true, verbatim: true }), refusalOf = addressRefusal, port = config.listen ?? 3128, hostname = "0.0.0.0" } = {}) {
+export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: true, verbatim: true }), refusalOf = addressRefusal, connect: connectAttempt = connect, port = config.listen ?? 3128, hostname = "0.0.0.0" } = {}) {
     const allow = new Set((config.allow ?? []).map((entry) => pairKey(entry.host, entry.port)));
     const local = new Map((config.local ?? []).map((entry) => [pairKey(entry.host, entry.port), entry.via]));
     const own = new Map((config.own ?? []).map((entry) => [Number(entry.port), String(entry.what)]));
@@ -96,6 +100,12 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
     }
     const logged = new Set();
     let lines = 0;
+    // TFP-316: the connection log, a file of its own beside the refusal log, with caps of its own.
+    const connections = connectionLog(config.connectionLog, config.connectionCaps);
+    /** A target as the connection log shows it: by name only if it's in the run's allowed set. */
+    const shown = (host, port) => (allow.has(pairKey(host, port)) || local.has(pairKey(host, port)) ? `${host.includes(":") ? `[${host}]` : host}:${port}` : "not allowed");
+    let nextId = 0;
+    const clientOf = new WeakMap();
 
     function write(entry) {
         try {
@@ -139,16 +149,28 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         return { address: addresses[0], port };
     }
 
+    /** The log's record for one request or tunnel; logging never stops a request, so a failure here is swallowed. */
+    function requestRecord(req, type, target, method) {
+        try {
+            return connections.start({ k: "req", id: ++nextId, cid: clientOf.get(req.socket) ?? null, type, target, method: loggedMethod(method), arrived: connections.now(), asked: null, connected: null, firstByte: null });
+        } catch {
+            return { record: {}, mark() {}, end() {} };
+        }
+    }
+
     const server = createServer(async (req, res) => {
+        const log = requestRecord(req, "http", "not allowed", req.method);
         let url;
         try {
             url = new URL(req.url);
         } catch {
             res.writeHead(400, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy takes absolute-form requests only.\n");
+            log.end("bad-request");
             return;
         }
         if (url.protocol !== "http:") {
             res.writeHead(400, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy: only http: here; https goes through CONNECT.\n");
+            log.end("bad-request");
             return;
         }
         const host = normalHost(url.hostname);
@@ -156,13 +178,16 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         if (host.length > MAX_HOST) {
             res.writeHead(400, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy: that isn't a host name.\n");
             req.resume();
+            log.end("bad-request");
             return;
         }
+        log.record.target = shown(host, port);
         const target = await route(host, port);
         if (target.refused) {
             refuse(host, port, target.refused, target.detail);
             res.writeHead(403, { "content-type": "text/plain" }).end(`Refused by Mr Onion's sandbox: ${host}:${port} isn't in this run's allowed set (${target.refused}).\n`);
             req.resume();
+            log.end("refused");
             return;
         }
         const headers = {};
@@ -172,9 +197,27 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         const release = await takeConnection(host, port);
         if (res.destroyed) {
             release();
+            log.end("client-gone");
             return;
         }
-        const upstream = httpRequest({ host: target.address, port: target.port, method: req.method, path: `${url.pathname}${url.search}`, headers, agent: false, timeout: IDLE_MS }, (answer) => {
+        log.mark("asked");
+        const tried = await connectWithRetry({ address: target.address, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => res.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
+        if (!tried.socket || res.destroyed) {
+            tried.socket?.destroy();
+            release();
+            req.resume();
+            if (res.destroyed) log.end("client-gone");
+            else {
+                res.writeHead(502, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy couldn't reach the host.\n");
+                log.end("no-connect", tried.attempts.at(-1)?.code ? { code: tried.attempts.at(-1).code } : {});
+            }
+            return;
+        }
+        let failed = null;
+        const upstreamSocket = tried.socket;
+        // TFP-316 A: the request is written to the attempt that completed, and to no other.
+        const upstream = httpRequest({ createConnection: () => upstreamSocket, host: target.address, port: target.port, method: req.method, path: `${url.pathname}${url.search}`, headers, timeout: IDLE_MS }, (answer) => {
+            log.mark("firstByte");
             const out = {};
             for (const [name, value] of Object.entries(answer.headers)) if (!HOP_BY_HOP.has(name)) out[name] = value;
             res.writeHead(answer.statusCode ?? 502, out);
@@ -184,57 +227,119 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
             answer.pipe(res);
         });
         upstream.on("close", release);
-        upstream.on("timeout", () => upstream.destroy(new Error("timed out")));
-        upstream.on("error", () => {
+        upstream.on("timeout", () => {
+            failed ??= "timeout";
+            upstream.destroy(new Error("timed out"));
+        });
+        upstream.on("error", (error) => {
+            failed ??= loggedCode(error);
             if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy couldn't reach the host.\n");
             else res.destroy();
         });
         // TFP-230: a client that goes closes the connection to the target too, so whatever that connection held (a request
         // cap's slot) is handed back, rather than waiting out the idle time.
         res.on("close", () => {
-            if (!res.writableFinished) upstream.destroy();
+            // The slot is given back once when the request ends, whatever its connection did (TFP-316 A).
+            release();
+            const finished = res.writableFinished;
+            if (!finished) upstream.destroy();
+            const bytes = { up: upstreamSocket?.bytesWritten ?? 0, down: upstreamSocket?.bytesRead ?? 0 };
+            if (failed === "timeout") log.end("timeout", bytes);
+            else if (failed) log.end("upstream-error", { ...bytes, code: failed });
+            else log.end(finished ? "finished" : "client-gone", bytes);
         });
         req.pipe(upstream);
     });
 
+    server.on("connection", (socket) => {
+        try {
+            const cid = ++nextId;
+            clientOf.set(socket, cid);
+            const log = connections.start({ k: "client", cid, opened: connections.now() });
+            let failed = null;
+            socket.on("error", (error) => { failed ??= loggedCode(error); });
+            socket.on("close", () => (failed ? log.end("error", { code: failed }) : log.end("closed")));
+        } catch { /* logging never stops a connection */ }
+    });
+
     server.on("connect", async (req, socket, head) => {
         socket.on("error", () => socket.destroy());
+        const log = requestRecord(req, "connect", "not allowed", "CONNECT");
         const authority = parseAuthority(req.url);
         if (!authority) {
             socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+            log.end("bad-request");
             return;
         }
+        log.record.target = shown(authority.host, authority.port);
         const target = await route(authority.host, authority.port);
         // The client may have gone while the name was looked up: nothing to connect for.
-        if (socket.destroyed) return;
+        if (socket.destroyed) {
+            log.end("client-gone");
+            return;
+        }
         if (target.refused) {
             refuse(authority.host, authority.port, target.refused, target.detail);
             socket.end(`HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nRefused by Mr Onion's sandbox: ${authority.host}:${authority.port} isn't in this run's allowed set (${target.refused}).\n`);
+            log.end("refused");
             return;
         }
         const release = await takeConnection(authority.host, authority.port);
         if (socket.destroyed) {
             release();
+            log.end("client-gone");
             return;
         }
-        const upstream = connect({ host: target.address, port: target.port });
-        upstream.on("close", release);
-        upstream.setTimeout(IDLE_MS, () => upstream.destroy());
-        socket.setTimeout(IDLE_MS, () => socket.destroy());
-        let connected = false;
-        upstream.on("connect", () => {
-            connected = true;
-            socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-            if (head?.length) upstream.write(head);
-            upstream.pipe(socket);
-            socket.pipe(upstream);
+        log.mark("asked");
+        const tried = await connectWithRetry({ address: target.address, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => socket.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
+        if (!tried.socket || socket.destroyed) {
+            tried.socket?.destroy();
+            release();
+            if (socket.destroyed) log.end("client-gone");
+            else {
+                socket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
+                log.end("no-connect", tried.attempts.at(-1)?.code ? { code: tried.attempts.at(-1).code } : {});
+            }
+            return;
+        }
+        const upstream = tried.socket;
+        let failed = null;
+        let upstreamClosed = false;
+        upstream.on("close", () => {
+            upstreamClosed = true;
+            release();
         });
-        upstream.on("error", () => {
-            if (!connected && socket.writable) socket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
-            else socket.destroy();
+        upstream.setTimeout(IDLE_MS, () => {
+            failed ??= "timeout";
+            upstream.destroy();
         });
-        socket.on("close", () => upstream.destroy());
+        socket.setTimeout(IDLE_MS, () => {
+            failed ??= "timeout";
+            socket.destroy();
+        });
+        upstream.on("error", (error) => {
+            failed ??= loggedCode(error);
+            socket.destroy();
+        });
+        // TFP-316 A: the 200, then the tunnel's first bytes, go to the attempt that completed, and to no other.
+        socket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+        if (head?.length) upstream.write(head);
+        upstream.pipe(socket);
+        socket.pipe(upstream);
+        // After the pipe, so this listener never starts the flow early.
+        upstream.once("data", () => log.mark("firstByte"));
+        socket.on("close", () => {
+            upstream.destroy();
+            const bytes = { up: upstream.bytesWritten ?? 0, down: upstream.bytesRead ?? 0 };
+            if (failed === "timeout") log.end("timeout", bytes);
+            else if (failed) log.end("upstream-error", { ...bytes, code: failed });
+            // A tunnel the client closes once the target has answered is an ordinary ending (a browser closing its own
+            // HTTPS or WebSocket tunnel), not a client that went before an answer.
+            else log.end(upstreamClosed ? "finished" : log.record.firstByte !== null && log.record.firstByte !== undefined ? "closed" : "client-gone", bytes);
+        });
     });
+    /** TFP-316: writes every open record as open-at-stop, and the log's last line; resolves once it's on disk. */
+    server.stopConnectionLog = (signal) => connections.stop(signal);
 
     // A WebSocket comes through CONNECT; an absolute-form upgrade isn't followed.
     server.on("upgrade", (req, socket) => socket.end("HTTP/1.1 501 Not Implemented\r\nConnection: close\r\n\r\n"));
@@ -253,4 +358,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const config = JSON.parse(readFileSync(process.argv[2], "utf8"));
     const server = await startProxy(config);
     console.log(`mr-onion-proxy listening on ${server.address().port}`);
+    // TFP-316: Mr Onion stops the proxy with a signal and a short wait before removing it, so a request still open (a
+    // stalled one) is written as open-at-stop rather than lost.
+    for (const signal of ["SIGTERM", "SIGINT"]) {
+        process.once(signal, () => {
+            server.stopConnectionLog(signal).finally(() => process.exit(0));
+        });
+    }
 }

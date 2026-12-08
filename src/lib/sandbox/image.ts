@@ -20,7 +20,7 @@ export const SANDBOX_BASE_IMAGE = `mcr.microsoft.com/playwright:v${SANDBOX_PLAYW
 export const SANDBOX_DOCKERFILE_DIR = "sandbox";
 
 /** Every file the image is built from: its definition, its lockfile, and the proxy (TFP-229). */
-export const SANDBOX_IMAGE_FILES = ["Dockerfile", "package.json", "package-lock.json", "addresses.mjs", "proxy.mjs"] as const;
+export const SANDBOX_IMAGE_FILES = ["Dockerfile", "package.json", "package-lock.json", "addresses.mjs", "connect-retry.mjs", "connection-log.mjs", "proxy.mjs"] as const;
 
 /**
  * The local tag: the version and a hash of the definition, its lockfile, the proxy and the base, so a change to any
