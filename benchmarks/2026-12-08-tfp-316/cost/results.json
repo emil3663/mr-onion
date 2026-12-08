@@ -1,0 +1,749 @@
+{
+  "setUp": {
+    "mode": "cost",
+    "spec": "run-pass.spec.ts",
+    "sandboxCpus": 2,
+    "proxyCpus": 0.5,
+    "image": "mr-onion-sandbox:1.62.1-7cac4e918c86",
+    "crawlRecord": "<home>\\AppData\\Local\\Temp\\tfp316-lad-33173301\\MrOnion\\site-suites\\http_localhost_4200\\tfp-231-harness",
+    "cpus": "12 × 12th Gen Intel(R) Core(TM) i5-12450H",
+    "keptOutsideTheRepo": true,
+    "startedAt": "2026-12-07T23:44:38.894Z"
+  },
+  "pairs": [
+    {
+      "index": 1,
+      "first": "on",
+      "busyPercent": 27.37471849778219,
+      "windowBefore": 11.33074914179656,
+      "windowAfter": 8.168027069067819,
+      "on": {
+        "check": {
+          "wallMs": 11275.8142,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": true,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 8990.365000000005,
+          "wallMs": 23856.80679999999,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 20179.834000000003,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 3881,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 203,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 5126,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 5576,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 2641,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 923.248896,
+            "containerStartMs": 224.190208,
+            "testsMs": 20933.746688,
+            "removalMs": 966.71872,
+            "otherMs": 808.902287999991,
+            "proxied": true
+          },
+          "kept": null,
+          "incomplete": null,
+          "connectionReading": {
+            "stages": {
+              "logged": 339,
+              "asked": 339,
+              "connected": 339,
+              "relayAccepted": 339,
+              "relayConnectedOnward": 339,
+              "relayFirstByte": 339,
+              "proxyFirstByte": 339,
+              "answered": 339
+            },
+            "drops": 0,
+            "byHop": {
+              "proxy": 0,
+              "docker-route-out": 0,
+              "docker-route-out-or-relay-accept": 0,
+              "relay-onward-connect": 0,
+              "wsl-or-toolshop": 0,
+              "docker-route-back": 0
+            },
+            "unclassified": 0,
+            "relayExcess": 0,
+            "answerNotFinished": 0,
+            "topHop": null,
+            "capped": false
+          }
+        }
+      },
+      "off": {
+        "check": {
+          "wallMs": 11418.9764,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": false,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 9646.971600000004,
+          "wallMs": 52307.13960000001,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "timedOut"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 48700.825,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 3425,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 111,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 5153,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 5185,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "timedOut",
+              "durationMs": 32062,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 947.816192,
+            "containerStartMs": 269.134592,
+            "testsMs": 49423.840768,
+            "removalMs": 845.386496,
+            "otherMs": 820.9615520000071,
+            "proxied": true
+          },
+          "kept": "..\\tfp-316-kept\\cost\\cost-1-off-sandbox",
+          "incomplete": null,
+          "connectionReading": null
+        }
+      },
+      "checkCostMs": -143.16219999999885,
+      "runCostMs": -28450.33280000002
+    },
+    {
+      "index": 2,
+      "first": "off",
+      "busyPercent": 32.23404832888379,
+      "windowBefore": 10.391237096069139,
+      "windowAfter": 13.520210751625916,
+      "on": {
+        "check": {
+          "wallMs": 11771.863100000017,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": true,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 10077.1581,
+          "wallMs": 16723.019100000034,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 12611.928,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 2417,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 171,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 2824,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 3283,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 1774,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 1022.0992,
+            "containerStartMs": 228.107776,
+            "testsMs": 13565.516544,
+            "removalMs": 1066.795008,
+            "otherMs": 840.5005720000327,
+            "proxied": true
+          },
+          "kept": null,
+          "incomplete": null,
+          "connectionReading": {
+            "stages": {
+              "logged": 339,
+              "asked": 339,
+              "connected": 339,
+              "relayAccepted": 339,
+              "relayConnectedOnward": 339,
+              "relayFirstByte": 339,
+              "proxyFirstByte": 339,
+              "answered": 339
+            },
+            "drops": 0,
+            "byHop": {
+              "proxy": 0,
+              "docker-route-out": 0,
+              "docker-route-out-or-relay-accept": 0,
+              "relay-onward-connect": 0,
+              "wsl-or-toolshop": 0,
+              "docker-route-back": 0
+            },
+            "unclassified": 0,
+            "relayExcess": 0,
+            "answerNotFinished": 0,
+            "topHop": null,
+            "capped": false
+          }
+        }
+      },
+      "off": {
+        "check": {
+          "wallMs": 11211.608399999997,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": false,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 9558.270199999999,
+          "wallMs": 23991.483199999988,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 20574.213000000003,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 3696,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 407,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 5087,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 5602,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 2705,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 922.136576,
+            "containerStartMs": 217.499136,
+            "testsMs": 21279.626752,
+            "removalMs": 802.270208,
+            "otherMs": 769.9505279999884,
+            "proxied": true
+          },
+          "kept": null,
+          "incomplete": null,
+          "connectionReading": null
+        }
+      },
+      "checkCostMs": 560.2547000000195,
+      "runCostMs": -7268.464099999954
+    },
+    {
+      "index": 4,
+      "first": "on",
+      "busyPercent": 24.73475233073924,
+      "windowBefore": 14.432728668621408,
+      "windowAfter": 7.810664311583926,
+      "on": {
+        "check": {
+          "wallMs": 10192.371000000043,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": true,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 8916.462900000042,
+          "wallMs": 22824.912699999986,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 18841.871,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 3340,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 413,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 4526,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 5217,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 2311,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 1007.136768,
+            "containerStartMs": 223.34848,
+            "testsMs": 19697.993216,
+            "removalMs": 1028.19456,
+            "otherMs": 868.2396759999865,
+            "proxied": true
+          },
+          "kept": null,
+          "incomplete": null,
+          "connectionReading": {
+            "stages": {
+              "logged": 339,
+              "asked": 339,
+              "connected": 339,
+              "relayAccepted": 339,
+              "relayConnectedOnward": 339,
+              "relayFirstByte": 339,
+              "proxyFirstByte": 339,
+              "answered": 339
+            },
+            "drops": 0,
+            "byHop": {
+              "proxy": 0,
+              "docker-route-out": 0,
+              "docker-route-out-or-relay-accept": 0,
+              "relay-onward-connect": 0,
+              "wsl-or-toolshop": 0,
+              "docker-route-back": 0
+            },
+            "unclassified": 0,
+            "relayExcess": 0,
+            "answerNotFinished": 0,
+            "topHop": null,
+            "capped": false
+          }
+        }
+      },
+      "off": {
+        "check": {
+          "wallMs": 10883.43180000002,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": false,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 11190.321400000015,
+          "wallMs": 58724.00379999995,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "timedOut"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 54873.557,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 2372,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 81,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 4759,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 4567,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "timedOut",
+              "durationMs": 40423,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 974.766336,
+            "containerStartMs": 212.414208,
+            "testsMs": 55780.65152,
+            "removalMs": 897.510912,
+            "otherMs": 858.6608239999457,
+            "proxied": true
+          },
+          "kept": "..\\tfp-316-kept\\cost\\cost-4-off-sandbox",
+          "incomplete": null,
+          "connectionReading": null
+        }
+      },
+      "checkCostMs": -691.0607999999775,
+      "runCostMs": -35899.09109999996
+    },
+    {
+      "index": 6,
+      "first": "off",
+      "busyPercent": 24.181180860946515,
+      "windowBefore": 11.534684257046523,
+      "windowAfter": 9.984246569751786,
+      "on": {
+        "check": {
+          "wallMs": 11127.842999999993,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": true,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 8740.744900000049,
+          "wallMs": 70849.78339999996,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "timedOut",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 66950.245,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 2809,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 603,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 4340,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "timedOut",
+              "durationMs": 31901,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 22861,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 1055.82976,
+            "containerStartMs": 252.335872,
+            "testsMs": 67714.14528,
+            "removalMs": 960.878336,
+            "otherMs": 866.5941519999703,
+            "proxied": true
+          },
+          "kept": "..\\tfp-316-kept\\cost\\cost-6-on-sandbox",
+          "incomplete": null,
+          "connectionReading": {
+            "stages": {
+              "logged": 296,
+              "asked": 296,
+              "connected": 296,
+              "relayAccepted": 296,
+              "relayConnectedOnward": 296,
+              "relayFirstByte": 296,
+              "proxyFirstByte": 290,
+              "answered": 295
+            },
+            "drops": 6,
+            "byHop": {
+              "proxy": 0,
+              "docker-route-out": 0,
+              "docker-route-out-or-relay-accept": 0,
+              "relay-onward-connect": 0,
+              "wsl-or-toolshop": 0,
+              "docker-route-back": 0
+            },
+            "unclassified": 6,
+            "relayExcess": 0,
+            "answerNotFinished": 1,
+            "topHop": "unclassified",
+            "capped": false
+          }
+        }
+      },
+      "off": {
+        "check": {
+          "wallMs": 11408.263299999991,
+          "statuses": {
+            "gap-check.spec.ts › stand-in check: the home page lists products": "passed"
+          },
+          "logged": false,
+          "notes": []
+        },
+        "run": {
+          "resetMs": 9889.816599999904,
+          "wallMs": 19873.917400000035,
+          "hash": "a5217fd7206c114bedb79299d633c9e302837d201beef965b81f8d703c7cb19e",
+          "ran": true,
+          "statuses": {
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content": "passed",
+            "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price": "passed",
+            "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form": "passed"
+          },
+          "refused": [],
+          "notes": [
+            "Sandbox: the model-written tests ran in the Docker sandbox.",
+            "Sandbox: 11 line(s) of the sandbox's output weren't progress events Mr Onion reads, and were dropped, never shown."
+          ],
+          "playwrightDurationMs": 16339.86,
+          "tests": [
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-001: loads the target page and shows visible content",
+              "status": "passed",
+              "durationMs": 3617,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Page / › Functional Coverage › TFFU-002: shows at least one interactive element related to the scenario",
+              "status": "passed",
+              "durationMs": 395,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the home page lists products from the API",
+              "status": "passed",
+              "durationMs": 3974,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: a product page shows its name and price",
+              "status": "passed",
+              "durationMs": 3725,
+              "requests": null
+            },
+            {
+              "key": "run-pass.spec.ts › Stand-in checks › stand-in: the sign-in page has its form",
+              "status": "passed",
+              "durationMs": 1902,
+              "requests": null
+            }
+          ],
+          "split": {
+            "setUpMs": 996.07936,
+            "containerStartMs": 225.723904,
+            "testsMs": 17090.900992,
+            "removalMs": 792.722688,
+            "otherMs": 768.4904560000376,
+            "proxied": true
+          },
+          "kept": null,
+          "incomplete": null,
+          "connectionReading": null
+        }
+      },
+      "checkCostMs": -280.42029999999795,
+      "runCostMs": 50975.86599999992
+    }
+  ],
+  "repeated": [
+    {
+      "index": 3,
+      "windowAfter": 18.54052808322908
+    },
+    {
+      "index": 5,
+      "windowAfter": 15.768209439095514
+    },
+    {
+      "index": 7,
+      "windowAfter": 16.96463613210304
+    },
+    {
+      "index": 8,
+      "windowAfter": 22.379622184829373
+    },
+    {
+      "index": 9,
+      "windowAfter": 21.2608078461737
+    }
+  ]
+}
