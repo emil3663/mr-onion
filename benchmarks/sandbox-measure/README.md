@@ -192,6 +192,17 @@ process, runs two steps at the product's CPU setting (2):
      retry in. `results.json` gives `clearance`: per run and in total, the
      drops, the retried requests (more than one connect attempt) and the
      no-connect requests (every attempt failed, the client got a 502).
+   - `-NoCost` skips the cost step, so the runs start without its gate
+     (owner ruling, 2026-12-08: the cost step and the stall clearance
+     answer different questions).
+
+`proxy-cost.mts --out <folder>` measures the logging's cost on the proxy
+alone, without Docker's route (owner ruling, 2026-12-08). The proxy runs
+in-process on the host's CPU, logging on and off, against a local test
+server. Each side sends 300 requests in bursts of 50, with 10 repetitions
+per side, alternating which side goes first. `answer.json` gives the
+median per-repetition cost. The logging stays if it adds no more than
+0.2 s per 300 requests (`proxyCostAnswer` in `rules.mts`).
 
 The rule counts per run, per stage: logged, asked, connected, relay accepted,
 relay connected onward, relay first byte, proxy first byte, answered. A drop

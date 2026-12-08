@@ -12,6 +12,8 @@
        - -Mode step2: Step 2, 50 runs; 0 failures means 50 more (the record's outcomes);
        - -Mode clearance: Step 3's clearance, 100 runs (Docker Desktop only), each run's drops, retried and no-connect
          requests quoted in results.json.
+  -NoCost skips step 1: the clearance runs without the cost gate (owner ruling, 2026-12-08: the cost step and the
+  stall clearance answer different questions; the logging's cost is measured on the proxy alone, proxy-cost.mts).
   -Keep must be outside the repo: traces and kept folders never go into it.
   A temporary LOCALAPPDATA of its own, with PLAYWRIGHT_BROWSERS_PATH set to the real browsers first (TFP-290). While
   it runs, it asks Windows not to sleep (this process only). Start it with VS Code left open and idle:
@@ -22,7 +24,8 @@
 param(
     [Parameter(Mandatory = $true)][ValidateSet("step2", "clearance")][string]$Mode,
     [Parameter(Mandatory = $true)][string]$Out,
-    [Parameter(Mandatory = $true)][string]$Keep
+    [Parameter(Mandatory = $true)][string]$Keep,
+    [switch]$NoCost
 )
 $ErrorActionPreference = "Continue"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -33,7 +36,7 @@ function Write-Log([string]$Line) { "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') $
 
 Add-Type -Namespace Tfp316 -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
 [Tfp316.Power]::SetThreadExecutionState([uint32]"0x80000001") | Out-Null
-Write-Log "started (pid $PID); mode $Mode; repo $Repo"
+Write-Log "started (pid $PID); mode $Mode; no cost step: $NoCost; repo $Repo"
 
 if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:LOCALAPPDATA "ms-playwright" }
 $Temp = Join-Path $env:TEMP ("tfp316-lad-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
@@ -58,10 +61,12 @@ function Stop-Run([string]$Why) {
     exit 1
 }
 
-$costExit = Invoke-Step "cost" @("--mode", "cost", "--pairs", "6", "--cpus", "2", "--out", (Join-Path $Out "cost"), "--keep", (Join-Path $Keep "cost"))
-if ($costExit -ne 0) { Stop-Run "the cost step stopped (exit $costExit): the runs aren't started" }
-$answer = Get-Content -Raw -Encoding utf8 (Join-Path $Out "cost\answer.json") | ConvertFrom-Json
-if ($null -eq $answer -or $answer.revisit) { Stop-Run "the cost step's answer says revisit, or has no pairs: the runs aren't started" }
+if ($NoCost) { Write-Log "step cost: skipped (-NoCost)" } else {
+    $costExit = Invoke-Step "cost" @("--mode", "cost", "--pairs", "6", "--cpus", "2", "--out", (Join-Path $Out "cost"), "--keep", (Join-Path $Keep "cost"))
+    if ($costExit -ne 0) { Stop-Run "the cost step stopped (exit $costExit): the runs aren't started" }
+    $answer = Get-Content -Raw -Encoding utf8 (Join-Path $Out "cost\answer.json") | ConvertFrom-Json
+    if ($null -eq $answer -or $answer.revisit) { Stop-Run "the cost step's answer says revisit, or has no pairs: the runs aren't started" }
+}
 
 $runs = if ($Mode -eq "clearance") { 100 } else { 50 }
 $reproExit = Invoke-Step "repro" @("--mode", "repro", "--runs", "$runs", "--cpus", "2", "--out", (Join-Path $Out "repro"), "--keep", (Join-Path $Keep "repro"))

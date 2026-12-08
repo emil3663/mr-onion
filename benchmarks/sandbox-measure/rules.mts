@@ -426,3 +426,16 @@ export function costPairProblem(on: Record<string, Status>, off: Record<string, 
     }
     return null;
 }
+
+/**
+ * TFP-316 round 2, the logging's cost on the proxy alone (owner ruling, 2026-12-08, fixed before measuring): 300
+ * requests in bursts of 50 through the proxy, logging on and off, 10 repetitions per side. The cost is the median of
+ * each repetition's difference (on minus off); the logging stays if it adds no more than 0.2 s per 300 requests.
+ */
+export const PROXY_COST_LIMIT_MS = 200;
+export function proxyCostAnswer(onMs: number[], offMs: number[]) {
+    if (onMs.length === 0 || onMs.length !== offMs.length) throw new Error(`proxy cost: ${onMs.length} on and ${offMs.length} off repetitions`);
+    const perRepetitionCostMs = onMs.map((on, i) => Math.round(on - offMs[i]));
+    const costMs = median(perRepetitionCostMs);
+    return { repetitions: onMs.length, medianOnMs: Math.round(median(onMs)), medianOffMs: Math.round(median(offMs)), perRepetitionCostMs, costMs, limitMs: PROXY_COST_LIMIT_MS, stays: costMs <= PROXY_COST_LIMIT_MS };
+}
