@@ -1,0 +1,43 @@
+{
+  "setUp": {
+    "image": "mr-onion-sandbox:1.62.1-812042873409",
+    "sandboxCpus": 4,
+    "chosenCpus": 4,
+    "ungated": false,
+    "playwrightDiffers": null,
+    "crawlRecord": "<home>\\AppData\\Local\\Temp\\tfp317-lad-22579cac\\MrOnion\\site-suites\\http_localhost_4200\\tfp-231-harness",
+    "refusedHostPort": 4471
+  },
+  "kept": [],
+  "repeated": [
+    {
+      "index": 0,
+      "busyPercent": 29.99682567014178,
+      "windowAfter": 19.329945726921594
+    },
+    {
+      "index": 0,
+      "busyPercent": 39.181475695292036,
+      "windowAfter": 17.34047373841401
+    },
+    {
+      "index": 0,
+      "busyPercent": 25.49870563874159,
+      "windowAfter": 15.370230934079121
+    }
+  ],
+  "waits": [
+    {
+      "waitedMs": 20029.578,
+      "lastBusyPercent": 13.806586978636826
+    },
+    {
+      "waitedMs": 530538.6552,
+      "lastBusyPercent": 10.627566468953498
+    },
+    {
+      "waitedMs": 40031.06179999991,
+      "lastBusyPercent": 11.595983422608814
+    }
+  ]
+}
