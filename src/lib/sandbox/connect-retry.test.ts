@@ -19,9 +19,13 @@ import { connect, createServer as createTcpServer, Socket, type AddressInfo } fr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { CONNECT_ATTEMPTS, CONNECT_TIMEOUT_MS } from "../../../sandbox/connect-retry.mjs";
+import { CONNECT_ATTEMPTS, CONNECT_TIMEOUTS_MS } from "../../../sandbox/connect-retry.mjs";
 import { endedNormally, startProxy } from "../../../sandbox/proxy.mjs";
 import { CONNECTION_LOG, parseConnectionLine } from "./connections.ts";
+
+/** The first attempt's timeout, and the time every attempt takes to run out. */
+const FIRST_MS = CONNECT_TIMEOUTS_MS[0];
+const ALL_MS = CONNECT_TIMEOUTS_MS.reduce((sum, ms) => sum + ms, 0);
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-connect-retry-test-"));
 const closers: Array<() => Promise<void> | void> = [];
@@ -85,6 +89,15 @@ const late = (ms: number): Connect => (options) => {
     return socket;
 };
 const real: Connect = (options) => connect(options);
+/** A route that is dark for `ms` from its first attempt: an attempt started in that time never completes; later ones do. */
+function dark(ms: number) {
+    let from: number | null = null;
+    const fn: Connect = (options) => {
+        from ??= Date.now();
+        return Date.now() - from < ms ? held(options) : real(options);
+    };
+    return fn;
+}
 /** A connector that uses `makers` in order (the last for any attempt after), and records what it was asked. */
 function attempts(...makers: Connect[]) {
     const asked: Array<{ host: string; port: number; socket: Socket }> = [];
@@ -165,17 +178,8 @@ test("TFP-316 A (attack 1): a connect that never completes is retried, and the r
     assert.ok(parseConnectionLine(JSON.stringify(line), new Set([`retry.example:${site.port}`])), "Mr Onion's schema reads it");
 });
 
-test("TFP-316 A (attack 2): when every attempt fails, the client gets a 502 within about 3 s, logged no-connect with its three attempts", async () => {
-    const site = await target();
-    const { port, requests } = await proxy("down.example", site.port, attempts(held).connect);
-    const answered = await viaProxy(port, `http://down.example:${site.port}/`);
-    assert.equal(answered.status, 502);
-    assert.ok(answered.ms >= CONNECT_ATTEMPTS * CONNECT_TIMEOUT_MS - 100 && answered.ms < CONNECT_ATTEMPTS * CONNECT_TIMEOUT_MS + 1000, `${answered.ms} ms`);
-    const [line] = await requests();
-    assert.deepEqual([line.end, line.code, line.attempts.map((attempt: { result: string }) => attempt.result)], ["no-connect", undefined, ["timeout", "timeout", "timeout"]], "a timeout has no code");
-    assert.ok(parseConnectionLine(JSON.stringify(line), new Set([`down.example:${site.port}`])));
-    assert.equal(site.seen.length, 0, "nothing reached the target");
-    // A closed port: three quick refusals, each logged with its code, and the last one's code on the line.
+// Every attempt timing out (a 502 once all have run out, logged no-connect) is round 2's "dark for 12 s" test, below.
+test("TFP-316 A (attack 2): when every attempt is refused, the client gets a 502 at once, logged no-connect with each attempt's code", async () => {
     const closed = await new Promise<number>((resolve) => {
         const probe = createTcpServer();
         probe.listen(0, "127.0.0.1", () => {
@@ -185,15 +189,15 @@ test("TFP-316 A (attack 2): when every attempt fails, the client gets a 502 with
     });
     const refusing = await proxy("refusing.example", closed, real);
     const refused = await viaProxy(refusing.port, `http://refusing.example:${closed}/`);
-    assert.ok(refused.status === 502 && refused.ms < CONNECT_TIMEOUT_MS, `${refused.status} in ${refused.ms} ms`);
+    assert.ok(refused.status === 502 && refused.ms < FIRST_MS, `${refused.status} in ${refused.ms} ms`);
     const [refusedLine] = await refusing.requests();
-    assert.deepEqual([refusedLine.end, refusedLine.code, refusedLine.attempts.map((attempt: { result: string; code?: string }) => `${attempt.result} ${attempt.code}`)], ["no-connect", "ECONNREFUSED", Array(3).fill("failed ECONNREFUSED")]);
+    assert.deepEqual([refusedLine.end, refusedLine.code, refusedLine.attempts.map((attempt: { result: string; code?: string }) => `${attempt.result} ${attempt.code}`)], ["no-connect", "ECONNREFUSED", Array(CONNECT_ATTEMPTS).fill("failed ECONNREFUSED")]);
 });
 
 test("TFP-316 A (attack 3): a POST whose first attempt completes late, after the second has started, arrives exactly once with its whole body", async () => {
     const site = await target();
     const body = `${"x".repeat(64 * 1024)}-the-end`;
-    const { port } = await proxy("post.example", site.port, attempts(late(CONNECT_TIMEOUT_MS + 500), real).connect);
+    const { port } = await proxy("post.example", site.port, attempts(late(FIRST_MS + 500), real).connect);
     const answered = await viaProxy(port, `http://post.example:${site.port}/save`, "POST", body);
     assert.equal(answered.status, 200);
     await wait(1500);
@@ -203,7 +207,7 @@ test("TFP-316 A (attack 3): a POST whose first attempt completes late, after the
 
 test("TFP-316 A (attack 4): a CONNECT tunnel whose first attempt completes late carries its first bytes exactly once", async () => {
     const site = await tcpTarget();
-    const { port } = await proxy("tunnel.example", site.port, attempts(late(CONNECT_TIMEOUT_MS + 500), real).connect);
+    const { port } = await proxy("tunnel.example", site.port, attempts(late(FIRST_MS + 500), real).connect);
     assert.match(await tunnelWithHead(port, `tunnel.example:${site.port}`, "FIRST-BYTES"), /^HTTP\/1\.1 200/);
     await wait(1500);
     assert.equal(site.got.join("|").split("FIRST-BYTES").length - 1, 1, `once: ${JSON.stringify(site.got)}`);
@@ -211,7 +215,7 @@ test("TFP-316 A (attack 4): a CONNECT tunnel whose first attempt completes late 
 
 test("TFP-316 A (attack 5): a timed-out attempt is destroyed with nothing written; it never reaches the target", async () => {
     const site = await target();
-    const tries = attempts(late(CONNECT_TIMEOUT_MS + 500), real);
+    const tries = attempts(late(FIRST_MS + 500), real);
     const { port } = await proxy("abandon.example", site.port, tries.connect);
     assert.equal((await viaProxy(port, `http://abandon.example:${site.port}/`)).status, 200);
     assert.equal(tries.asked[0].socket.destroyed, true, "the timed-out attempt is destroyed");
@@ -247,16 +251,46 @@ test("TFP-316 A (attack 7): the connection-limit slot is given back when every a
 
 test("TFP-316 A (attack 7, the tunnel): a CONNECT whose every attempt fails gets a 502 and gives its slot back, so the next CONNECT still gets through", async () => {
     const site = await tcpTarget();
-    const { port } = await proxy("capped-tunnel.example", site.port, attempts(held, held, held, real).connect, {}, { connectionLimits: [{ host: "capped-tunnel.example", port: site.port, limit: 1 }] });
-    assert.match(await tunnelWithHead(port, `capped-tunnel.example:${site.port}`, "A"), /^HTTP\/1\.1 502/);
+    const { port } = await proxy("capped-tunnel.example", site.port, attempts(...Array<Connect>(CONNECT_ATTEMPTS).fill(held), real).connect, {}, { connectionLimits: [{ host: "capped-tunnel.example", port: site.port, limit: 1 }] });
+    assert.match(await tunnelWithHead(port, `capped-tunnel.example:${site.port}`, "A", ALL_MS + 5000), /^HTTP\/1\.1 502/);
     assert.match(await tunnelWithHead(port, `capped-tunnel.example:${site.port}`, "B", 5000), /^HTTP\/1\.1 200/, "the slot was given back");
+});
+
+test("TFP-316 A, round 2 (backoff): a route dark for 5 s is ridden out; the 4th attempt, after timeouts of 1, 2 and 4 s, is answered", async () => {
+    const site = await target();
+    const { port, requests } = await proxy("dark5.example", site.port, dark(5000));
+    const answered = await viaProxy(port, `http://dark5.example:${site.port}/`);
+    assert.deepEqual([answered.status, answered.body], [200, "answered"]);
+    assert.ok(answered.ms >= 7000 - 100 && answered.ms < 7000 + 1000, `answered at ${answered.ms} ms, after 1 + 2 + 4 s`);
+    const [line] = await requests();
+    assert.deepEqual([line.end, line.attempts.map((attempt: { result: string }) => attempt.result)], ["finished", ["timeout", "timeout", "timeout", "connected"]]);
+    assert.ok(parseConnectionLine(JSON.stringify(line), new Set([`dark5.example:${site.port}`])), "Mr Onion's schema reads 4 attempts");
+});
+
+test("TFP-316 A, round 2 (backoff): a route dark for 12 s gets a 502 once the 4 attempts (1, 2, 4 and 4 s) run out, logged no-connect", async () => {
+    const site = await target();
+    const { port, requests } = await proxy("dark12.example", site.port, dark(12_000));
+    const answered = await viaProxy(port, `http://dark12.example:${site.port}/`);
+    assert.equal(answered.status, 502);
+    assert.ok(answered.ms >= 11_000 - 100 && answered.ms < 11_000 + 1000, `a 502 at ${answered.ms} ms, after 1 + 2 + 4 + 4 s`);
+    const [line] = await requests();
+    assert.deepEqual([line.end, line.attempts.map((attempt: { result: string }) => attempt.result)], ["no-connect", ["timeout", "timeout", "timeout", "timeout"]]);
+    const gaps = line.attempts.slice(1).map((attempt: { at: number }, i: number) => Math.round((attempt.at - line.attempts[i].at) / 1000));
+    assert.deepEqual(gaps, [1, 2, 4], "each attempt waited its own timeout");
+    assert.ok(parseConnectionLine(JSON.stringify(line), new Set([`dark12.example:${site.port}`])), "Mr Onion's schema reads 4 attempts");
+    assert.equal(site.seen.length, 0, "nothing reached the target");
+});
+
+test("TFP-316 A, round 2 (review): a line with as many attempts as the proxy makes is read by Mr Onion's schema", () => {
+    const line = { k: "req", id: 1, cid: 1, type: "http", target: "every.example:80", method: "GET", arrived: 0, asked: 0, connected: null, firstByte: null, closed: 1, end: "no-connect", attempts: Array.from({ length: CONNECT_ATTEMPTS }, (_, at) => ({ at, result: "timeout" })) };
+    assert.ok(parseConnectionLine(JSON.stringify(line), new Set(["every.example:80"])), `${CONNECT_ATTEMPTS} attempts, read`);
 });
 
 test("TFP-316 A (invariant 4): a request stopped mid-retry is written open-at-stop with the attempts it had made", async () => {
     const site = await target();
     const { port, requests } = await proxy("stopped.example", site.port, attempts(held).connect);
-    const pending = viaProxy(port, `http://stopped.example:${site.port}/`, "GET", undefined, CONNECT_TIMEOUT_MS + 800);
-    await wait(CONNECT_TIMEOUT_MS + 300);
+    const pending = viaProxy(port, `http://stopped.example:${site.port}/`, "GET", undefined, FIRST_MS + 800);
+    await wait(FIRST_MS + 300);
     const [line] = await requests();
     assert.equal(line.end, "open-at-stop");
     assert.deepEqual(line.attempts?.map((attempt: { result: string }) => attempt.result), ["timeout"], "the first attempt's timeout, logged");
