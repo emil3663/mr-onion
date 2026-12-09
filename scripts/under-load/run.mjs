@@ -8,15 +8,15 @@
 // Writes <out>/run-<n>.log (the suite's own output), <out>/run-<n>.json after each run, and <out>/summary.json.
 import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { cpus, tmpdir } from "node:os";
+import { availableParallelism, cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
 import { readSuite } from "./read-suite.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url)));
-/** A run still going after this is stopped and recorded as timed out: the quiet suite takes about 22 min. */
-const RUN_LIMIT_MS = 90 * 60_000;
+/** A run still going after this is stopped and recorded as timed out: the quiet suite takes about 22 min on 12 CPUs, longer pinned to 2. */
+const RUN_LIMIT_MS = 240 * 60_000;
 const SAMPLE_MS = 5_000;
 /** The six tests TFP-318 is about, by file, and the watched one: marked in the summary, never treated differently. */
 const WATCHED_FILES = [
@@ -47,7 +47,19 @@ if (docker.status !== 0) throw new Error(`Docker isn't answering, so the sandbox
 mkdirSync(out, { recursive: true });
 
 const git = (...args) => (spawnSync("git", args, { cwd: ROOT, encoding: "utf8", windowsHide: true }).stdout ?? "").trim();
-const logicalCpus = cpus().length;
+/** The CPUs this process may run on: all of them, unless it is pinned (TFP-318's WSL runs, `taskset -c 0-1`). */
+function allowedCpus() {
+    const all = cpus().map((_, index) => index);
+    if (process.platform !== "linux") return all;
+    const list = /^Cpus_allowed_list:\s*(.+)$/m.exec(readFileSync("/proc/self/status", "utf8"))?.[1] ?? "";
+    const allowed = list.split(",").flatMap((part) => {
+        const [from, to = from] = part.split("-").map(Number);
+        return Array.from({ length: to - from + 1 }, (_, offset) => from + offset);
+    });
+    return allowed.length === availableParallelism() ? allowed : all;
+}
+const allowed = allowedCpus();
+const logicalCpus = allowed.length;
 const loadWorkers = quiet ? 0 : Math.floor(logicalCpus / 2);
 
 /** Busy loops, one per worker thread, at normal priority: they compete with the suite as a busy machine would. */
@@ -56,16 +68,17 @@ function startLoad(count) {
     return () => Promise.all(workers.map((worker) => worker.terminate()));
 }
 
-/** The whole machine's CPU use, every 5 s, from the OS's own counters. */
+/** CPU use of the CPUs this process may run on (the whole machine unless pinned), every 5 s, from the OS's own counters. */
 function startSampling() {
     const samples = [];
     const total = (list) => list.reduce((sum, cpu) => {
         const times = Object.values(cpu.times);
         return { all: sum.all + times.reduce((a, b) => a + b, 0), idle: sum.idle + cpu.times.idle };
     }, { all: 0, idle: 0 });
-    let last = total(cpus());
+    const mine = () => cpus().filter((_, index) => allowed.includes(index));
+    let last = total(mine());
     const timer = setInterval(() => {
-        const now = total(cpus());
+        const now = total(mine());
         const all = now.all - last.all;
         if (all > 0) samples.push(Math.round((1 - (now.idle - last.idle) / all) * 1000) / 10);
         last = now;
