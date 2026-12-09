@@ -1,9 +1,12 @@
 // TFP-318: the full unit suite on a busy machine, as the Phase 45 record defines it: a load generator keeps half of
 // this machine's logical CPUs busy, started here, and recorded with each run.
 //
-//   node scripts/under-load/run.mjs --out <folder> [--runs N] [--quiet] [--label <text>]
+//   node scripts/under-load/run.mjs --out <folder> [--runs N] [--quiet] [--label <text>] [--test <file> [--name <pattern>]]
 //
 // --runs N runs the suite N times in a row (default 1); --quiet runs it with no load (the proof's quiet run).
+// --test runs one test file instead of the suite (--name: node --test's --test-name-pattern), for a limit's 20 timed
+// runs under load. Each run's environment has UNDER_LOAD_RUN (its number), for a test's own measurement to say which.
+// Each run's record lists every top-level test with its time, from the spec output.
 // PLAYWRIGHT_BROWSERS_PATH must name the real browsers (TFP-290); each run gets its own temporary LOCALAPPDATA.
 // Writes <out>/run-<n>.log (the suite's own output), <out>/run-<n>.json after each run, and <out>/summary.json.
 import { spawn, spawnSync } from "node:child_process";
@@ -39,6 +42,9 @@ const runs = Number(arg("--runs") ?? 1);
 if (!Number.isInteger(runs) || runs < 1) throw new Error("--runs takes a whole number above 0");
 const quiet = process.argv.includes("--quiet");
 const label = arg("--label") ?? (quiet ? "quiet" : "under load");
+const testFile = arg("--test");
+const namePattern = arg("--name");
+if (namePattern && !testFile) throw new Error("--name needs --test");
 
 const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH;
 if (!browsers || !existsSync(browsers)) throw new Error("PLAYWRIGHT_BROWSERS_PATH must name the real browsers (TFP-290)");
@@ -99,7 +105,9 @@ const spread = (values) => {
 
 function runSuite(log, env) {
     return new Promise((resolveRun) => {
-        const child = spawn("npm run test:unit", { cwd: ROOT, env, shell: true, windowsHide: true });
+        const child = testFile
+            ? spawn(process.execPath, ["--import", "./scripts/register-node-test-ts-resolver.mjs", "--experimental-strip-types", "--test", ...(namePattern ? [`--test-name-pattern=${namePattern}`] : []), testFile], { cwd: ROOT, env, windowsHide: true })
+            : spawn("npm run test:unit", { cwd: ROOT, env, shell: true, windowsHide: true });
         const stream = createWriteStream(log);
         child.stdout.pipe(stream, { end: false });
         child.stderr.pipe(stream, { end: false });
@@ -121,7 +129,7 @@ const commit = { head: git("rev-parse", "HEAD"), changed: git("status", "--porce
 const records = [];
 for (let n = 1; n <= runs; n++) {
     const localAppData = mkdtempSync(join(tmpdir(), "tfp318-lad-"));
-    const env = { ...process.env, LOCALAPPDATA: localAppData, PLAYWRIGHT_BROWSERS_PATH: browsers };
+    const env = { ...process.env, LOCALAPPDATA: localAppData, PLAYWRIGHT_BROWSERS_PATH: browsers, UNDER_LOAD_RUN: String(n) };
     const log = join(out, `run-${n}.log`);
     const stopLoad = startLoad(loadWorkers);
     const stopSampling = startSampling();
@@ -132,12 +140,17 @@ for (let n = 1; n <= runs; n++) {
     const samples = stopSampling();
     await stopLoad();
     rmSync(localAppData, { recursive: true, force: true, maxRetries: 3 });
-    const suite = readSuite(readFileSync(log, "utf8"));
+    const text = readFileSync(log, "utf8");
+    const suite = readSuite(text);
+    // Top-level tests only: node --test indents subtests and prints the failing ones again at the end.
+    const tests = [...text.split("failing tests:")[0].matchAll(/^(✔|✖) (.+) \(([\d.]+)ms\)\r?$/gmu)].map(([, mark, title, ms]) => ({ title, ms: Number(ms), passed: mark === "✔" }));
     const record = {
         run: n, of: runs, label, startedAt: startedAt.toISOString(), endedAt: endedAt.toISOString(), durationMs: endedAt.getTime() - startedAt.getTime(),
         exitCode: code, timedOut,
         load: { generator: quiet ? "none (the quiet run)" : "busy loops in worker threads, normal priority, started by this harness", busyThreads: loadWorkers, logicalCpus, machineCpuPercent: spread(samples), sampleMs: SAMPLE_MS },
         ...suite,
+        test: testFile ? { file: testFile, name: namePattern } : "the full unit suite (npm run test:unit)",
+        tests,
         failures: suite.failures.map((failure) => ({ ...failure, watchedFile: WATCHED_FILES.some((file) => failure.at.startsWith(file)) })),
         env: { localAppData: "a new temporary folder, removed after the run", browsers, docker: (docker.stdout ?? "").trim() },
         commit, node: process.version,
