@@ -2833,6 +2833,31 @@ fixture.
   named), `/ponytail-review` and a fresh-context `/code-review` on the
   branch, then the proof. Product code changes only if a cause is in it,
   which then gets the full process.
+- **Ruling, planning session (2026-12-09): the plan changes.** The
+  "before" runs under that load (3 full unit runs, 2026-12-08, HEAD
+  `7fda6af`, the machine's CPU at a median of 100 %) reproduced none of
+  the six: 0 failures, 1,178 of 1,180 passing in each, the 2 skips the
+  usual ones. Red first under load can't be met, and 5 clean runs would
+  prove nothing. So:
+  1. **Each cause is removed or proved by a forced fault.** Red first from
+     the forced fault (the freed port answered, the `/busy` poll slowed, the
+     LCP pushed past 4 s, `page.goto` slowed, cap-arrivals' `fetch`
+     failing); green with the cause removed (a port that stays refused;
+     `/busy` kept busy by the server's own timer; the LCP set by the server
+     well inside its band; the rest by their causes). Rule 2 above still
+     holds: no loosening without a named cause and 20 timed runs under load.
+  2. **A second try at reproducing:** the WSL clone pinned to 2 cores
+     (`taskset -c 0-1`), 3 full unit runs. If any of the six fail there,
+     the before and after runs happen there (after: 5 in a row with none of
+     the six failing). If none fail there either, this record says no
+     environment reproduces them, and the proof is the forced faults plus
+     the measured margins.
+  3. **The active-guard test** (212.8 s of its 300 s under load, the
+     closest of the six to its limit): split if it is several tests in one;
+     otherwise its limit is set from 20 timed runs under load, at least
+     1.5 × the slowest.
+  - Then `/ponytail-review`, a fresh-context `/code-review` on the branch,
+    the full unit suite and the regression run.
 
 ## Recommended Execution Order
 
