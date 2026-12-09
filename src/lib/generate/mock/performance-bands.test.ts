@@ -5,7 +5,7 @@
  * measured once, in a lab.
  *
  * Runs the generated performance suite on the comparison fixture for the
- * clean site and its four TFP-149 defects: an LCP of about 3 s (finding) and
+ * clean site and its four TFP-149 defects: an LCP just over 2.6 s (finding) and
  * 5 s (failure), and a CLS of about 0.15 (finding) and 0.3 (failure).
  *
  * ISTQB technique: boundary value analysis - one value inside each band on
@@ -63,7 +63,8 @@ test("in a real browser: LCP and CLS fall in Core Web Vitals' bands - a finding 
         assert.match(tbt.measurements?.[0] ?? "", /^TBT \d+ ms on \/ \(\d+ long task\(s\) after the first contentful paint, up to 1\.5 s after load\): recorded, not judged/);
         assert.ok(tbt.remarks.includes("Measured: TBT "), tbt.remarks);
 
-        // LCP about 3 s: needs improvement, a finding.
+        // LCP just over 2.6 s: needs improvement, a finding. TFP-318: the image is held 2.6 s, not 3, so a busy
+        // machine has 1.4 s, not 1, before this crosses 4 s; it can't land under 2.5 s, as it can't paint before the image.
         const lcp3 = check(await run("performance-lcp-3s"), LCP);
         evidence.lcp3 = [lcp3.status, lcp3.findings];
         assert.equal(lcp3.status, "Passed", JSON.stringify(evidence));
