@@ -143,7 +143,7 @@ for (let n = 1; n <= runs; n++) {
     const text = readFileSync(log, "utf8");
     const suite = readSuite(text);
     // Top-level tests only: node --test indents subtests and prints the failing ones again at the end.
-    const tests = [...text.split("failing tests:")[0].matchAll(/^(✔|✖) (.+) \(([\d.]+)ms\)\r?$/gmu)].map(([, mark, title, ms]) => ({ title, ms: Number(ms), passed: mark === "✔" }));
+    const tests = [...text.split(/^✖ failing tests:\r?$/mu)[0].matchAll(/^(✔|✖) (.+) \(([\d.]+)ms\)\r?$/gmu)].map(([, mark, title, ms]) => ({ title, ms: Number(ms), passed: mark === "✔" }));
     const record = {
         run: n, of: runs, label, startedAt: startedAt.toISOString(), endedAt: endedAt.toISOString(), durationMs: endedAt.getTime() - startedAt.getTime(),
         exitCode: code, timedOut,
