@@ -1,0 +1,10 @@
+src/lib/sandbox/output.ts
+src/lib/sandbox/progress.ts
+src/lib/run/progress-reporter.ts
+src/lib/run/redact.ts
+src/lib/run/redact.test.ts
+src/lib/sandbox/output.test.ts
+src/lib/sandbox/progress.test.ts
+tests/regression/mr-onion.run-progress-ui.spec.ts
+package.json
+knip.jsonc

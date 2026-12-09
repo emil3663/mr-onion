@@ -299,6 +299,10 @@ run.
   writer) and candidates on, the run record shows every model-written test
   ran in the sandbox.
 - **The rest:** the template's tests and promoted entries ran on the host.
+- **Amended 2026-12-09 (planning session, from Gate B's review, finding
+  30):** promoted entries run in the sandbox, not on the host, since the
+  owner's ruling of 2026-11-21 ("Review before building", item 4). This
+  line wasn't updated then. The rest: the template's tests ran on the host.
 - **The writer:** runs on the host, with TFP-202's flags.
 
 2. Containment
@@ -2890,6 +2894,86 @@ fixture.
     and process start-up, not the CPU count.
   - Evidence: `benchmarks/2026-12-09-tfp-318/before/` and `wsl-before/`.
 
+### TFP-319 — Fix the Gate B review's findings
+
+- **Phase:** 45 (before Gate B, owner, 2026-12-09) · **Priority:** P0
+  (blocks Gate B) · **Labels:** `security`, `sandbox`, `test`
+- **Problem it solves:** Gate B's independent review
+  (`phase-45-gate-b-review-scope.md`; evidence
+  `benchmarks/2026-12-09-gate-b-review/`, in the docs worktree) found 63
+  problems, by the reviews' own ratings 16 High, 25 Medium and 22 Low. The
+  planning session checked the 16 High against `398c9bf`
+  (2026-12-09). Each is real as a mechanism, but only one stays High.
+  Emil ruled the same day: the full list is fixed before Gate B.
+- **The planning session's check of the 16 High:**
+  - **Still High: 10.** `mergeLocalSuite` pastes the local model's code
+    in without the one-function-body check gap bodies get
+    (`notOneFunctionBody`), and `splitSuite` trusts each part by its hash
+    alone, whatever its position or count. So the model's code can close
+    its block and lay out recorded template parts outside the `test.skip`
+    that keeps interactive tests off. No model-written code reaches the
+    host, but a data-changing template test could run without the tester's
+    opt-in. Not yet shown to be buildable: red first.
+  - **Real, Medium:** 4 (the refusal log can be flooded past its reader's
+    limit: the CONNECT pattern accepts control characters), 5 (link
+    removal skipped on runs with no secrets; no route for a link today,
+    since the sandbox's files are copied fresh and `..` is refused), 6 (a
+    zip bomb in a trace: the scan unpacks whole entries into memory), 7
+    (AC4's progress test: the title is on screen from the planned list
+    before any progress line), 8 (`sandboxConfig` doesn't set
+    `acceptDownloads: false`; the hardening test reads only the host's
+    config), 9 (AC1's run tests accept Passed or Not run, so they never
+    show the sandbox ran), 11 (a stale re-check drops model-written
+    results; plausible, red first), 14 (the proxy connects to
+    `addresses[0]` only).
+  - **Already accepted, not new: 1, 2, 3.** TFP-230's as-built item 5:
+    "the sandbox protects the host, not whether the results are honest".
+    A forged report, an exit code that reads as "sandbox unavailable", and
+    forged progress lines change only model-written tests' results. The
+    scope's known-items list should have named this. Registered as wanted
+    hardening (D76).
+  - **Low: 12, 13.** 13 joins TFP-316's untested-engine item.
+  - **By design: 15** (`localhost` and `127.0.0.1` are different sites;
+    the docs say so) and **16** (the flag check runs once per generation,
+    as TFP-313 decided). 16 is dropped.
+  - **Finding 30 is AC1's text, not the code:** promoted entries run in
+    the sandbox since the owner's ruling of 2026-11-21 ("Review before
+    building", item 4). AC1 is amended to match.
+  - **X1** is not a finding: the review copies left out `benchmarks/`.
+  - **Spot-checked from the Medium list: 17 and 18, both real.**
+- **Scope (Emil, 2026-12-09, the full list):**
+  1. **High 10.**
+  2. **The real Mediums among the Highs:** 4, 5, 6, 7, 8, 9, 11, 14.
+  3. **The Mediums that touch an acceptance criterion or its evidence:**
+     17, 18, 19, 20, 21, 22, 23, 24, 25, 29, 31, 36, 37 (22 added by the
+     planning session: the same progress reader as 17, missed from the
+     list Emil was shown).
+  4. **Docs:** AC1's text (finding 30); 15 said in `SECURITY.md` and the
+     test plan's network cases.
+  - **Not in this ticket:** 1–3 (D76); the other Mediums (26–28, 32–35,
+    38–41) and every Low, 12 and 13 included (D77); 16 and X1 (dropped).
+- **What "fixed" means (fixed before building):**
+  1. **Proved before fixed.** Each finding in scope is first shown real:
+     a red test that fails for the stated reason on today's code, or,
+     where a test can't reach it (a platform this machine isn't), a code
+     citation the planning session accepts. A finding that can't be shown
+     real is reported as such, not fixed.
+  2. **Red first, green after,** each quoted in its commit (QUALITY_GATES
+     §1). One commit per finding, or per group of findings with one cause.
+  3. **For the tests that prove too little (7, 9, 25, 36, 37):** each test
+     must be able to fail for the property it names. Where it needs Docker
+     or the Toolshop, it either requires them where they're meant to exist
+     (nightly fails on a Docker skip) or says plainly where it runs.
+  4. **No loosening:** no retries, skips, flaky markers or weakened
+     assertions.
+- **Order:** after TFP-318 has merged, one item at a time. 10 first. Then
+  the rest by zone, so each zone's fixes are reviewed together.
+- **Then (QUALITY_GATES §4, two reviews):** `/ponytail:ponytail-review`
+  and a fresh-context `/code-review` on the ticket's diff; their High and
+  Medium findings fixed red first; then, once, on the final code: the full
+  unit suite, the full regression run and `check:template-unchanged`.
+  Stop for the planning session's verification.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -2903,6 +2987,7 @@ fixture.
 9. TFP-316 (find the hop that drops the sandbox's requests, and fix it; Verified 2026-12-08: round 2's backoff cleared the stall on Docker Desktop).
 10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it; Verified 2026-12-08: the CPU fix built and the per-check baseline recorded, 4.86 s at 4 CPUs).
 11. TFP-318 (the tests that fail only when the machine is busy; before Gate B).
+12. TFP-319 (the Gate B review's findings, the full list, Emil 2026-12-09; after TFP-318).
 
 ## Suggested Milestone Gates
 
@@ -2930,6 +3015,7 @@ green** (merged 2026-11-29). The evidence:
 - TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
 - The 60 s rule is applied and recorded (per run 60 s; per generation, as amended later on 2026-12-08: the CPU fix built and its per-check overhead measured and recorded as the regression baseline; TFP-317).
 - The phase's independent review, as scoped in `phase-45-gate-b-review-scope.md` (planning session, 2026-12-09; approved by Emil the same day).
+- TFP-318 and TFP-319 landed and independently verified.
 
 **Result (2026-12-04, TFP-231):**
 - **The 60 s rule** was applied and recorded. Per run it **passed** (median

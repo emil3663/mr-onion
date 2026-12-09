@@ -1,0 +1,10 @@
+src/lib/gap-writer/claude-cli.ts
+src/lib/gap-writer/flag-check.ts
+src/test-support/claude-help-2.1.335.txt
+src/test-support/fake-claude.mjs
+src/lib/candidates/candidates.test.ts
+src/lib/gap-writer/flag-check.test.ts
+src/lib/gap-writer/gap-writer.test.ts
+src/lib/gap-writer/hardening.test.ts
+package.json
+knip.jsonc
