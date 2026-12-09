@@ -46,9 +46,11 @@ before(async () => {
     site = createServer((request, response) => {
         if (request.url === "/") return response.writeHead(200, { "content-type": "text/html" }).end(html(`<h1>Home</h1><a href="/a">A</a> <a href="/b">B</a>`));
         if (request.url === "/a" || request.url === "/b") return response.writeHead(200, { "content-type": "text/html" }).end(html(`<h1>${request.url}</h1>`));
-        // Never quiet: a request every 200 ms, so the settle wait reaches its cap.
-        if (request.url === "/busy") return response.writeHead(200, { "content-type": "text/html" }).end(html("<h1>Busy</h1>", "<script>setInterval(() => fetch('/ping'), 200);</script>"));
-        if (request.url === "/ping") return response.writeHead(200, { "content-type": "text/plain" }).end("ok");
+        // Never quiet: the page's one request is held open here until the browser leaves, so the settle wait
+        // reaches its cap. TFP-318: not the page polling every 200 ms, which a busy machine can slow past the
+        // 500 ms quiet window.
+        if (request.url === "/busy") return response.writeHead(200, { "content-type": "text/html" }).end(html("<h1>Busy</h1>", "<script>fetch('/held');</script>"));
+        if (request.url === "/held") return;
         response.writeHead(404, { "content-type": "text/plain" }).end("missing");
     });
     await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", () => resolve()));
@@ -56,6 +58,7 @@ before(async () => {
 });
 
 after(async () => {
+    site?.closeAllConnections();
     await new Promise((resolve) => site?.close(resolve));
     rmSync(scratch, { recursive: true, force: true });
 });
