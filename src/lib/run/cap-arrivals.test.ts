@@ -16,9 +16,7 @@
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/run/cap-arrivals.test.ts
  */
 import assert from "node:assert";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -149,14 +147,16 @@ test("in a real browser: a worker's garbage collection doesn't free the slots of
 /**
  * TFP-265: tests that end while their requests still wait for slots: one passes and closes its context with a page of
  * 200 images queued; one fails at once, and one times out, while theirs wait, so Playwright goes on in a new worker
- * (ruling 4). Ordinary page loads and API requests run beside them. Each test first tells `workerSite` its worker
- * (`/<workerIndex>/<tag>`): a worker Playwright starts has a new index, and a group's tests otherwise run in order in
- * one worker. Node's own fetch to loopback: neither capped nor counted at the recording site, so a test that times out
- * waiting for slots still says where it ran.
+ * (ruling 4). Ordinary page loads and API requests run beside them. Each test first writes its worker index to a file
+ * named by its tag in `workerFolder`: a worker Playwright starts has a new index, and a group's tests otherwise run in
+ * order in one worker. A file, not a request: nothing to cap or count at the recording site, so a test that times out
+ * waiting for slots still says where it ran, and nothing to fail. TFP-318: it was Node's own fetch to a loopback site,
+ * and twice (TFP-230, TFP-313) that fetch failed, failing a test that was meant to pass.
  */
-function waitingSuiteFor(origin: string, workerSite: string) {
-    const worker = (tag: string) => `await fetch('${workerSite}/' + test.info().workerIndex + '/${tag}');`;
+function waitingSuiteFor(origin: string, workerFolder: string) {
+    const worker = (tag: string) => `writeFileSync(${JSON.stringify(join(workerFolder, tag))}, String(test.info().workerIndex));`;
     return `import { test, expect } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 
 test.describe('Ends', () => {
   test('Ends: passes while its images wait', async ({ page }) => {
@@ -198,21 +198,10 @@ test.describe('Times out', () => {
 `;
 }
 
-/** A loopback site each test of waitingSuiteFor tells its worker index (`/<index>/<tag>`), by tag. */
-async function withWorkerSite(run: (url: string, workers: Record<string, number>) => Promise<void>) {
-    const workers: Record<string, number> = {};
-    const server = createServer((req, res) => {
-        const match = /^\/(\d+)\/(.+)$/.exec(req.url ?? "");
-        if (match) workers[match[2]] = Number(match[1]);
-        res.writeHead(204).end();
-    });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    try {
-        await run(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, workers);
-    } finally {
-        server.closeAllConnections();
-        await new Promise<void>((resolve) => server.close(() => resolve()));
-    }
+/** A folder each test of waitingSuiteFor writes its worker index into, and the indexes read back by tag. */
+async function withWorkerFolder(run: (folder: string, workers: () => Record<string, number>) => Promise<void>) {
+    const folder = mkdtempSync(join(scratch, "workers-"));
+    await run(folder, () => Object.fromEntries(readdirSync(folder).map((tag) => [tag, Number(readFileSync(join(folder, tag), "utf8"))])));
 }
 
 test("in a real browser: on a capped host, no second has more than 5 arrivals at the site across 3 runs, with tests passing, failing and timing out while their requests wait, and workers restarting after the failures; at least as many slots given as arrivals, and what was counted beyond the slots given gave up waiting (TFP-265)", { skip: lanSkip }, async (t) => {
@@ -220,8 +209,8 @@ test("in a real browser: on a capped host, no second has more than 5 arrivals at
     setMachineLimitForTests(3);
     t.after(() => setMachineLimitForTests(null));
     for (const run of [1, 2, 3]) {
-        await withWorkerSite((workerSite, workers) => withRecordingSite(async (origin, arrivals) => {
-            const snapshot = await startRunJob(waitingSuiteFor(origin, workerSite), ["functional"], "fast", origin, [], [], "Check the site.");
+        await withWorkerFolder((workerFolder, readWorkers) => withRecordingSite(async (origin, arrivals) => {
+            const snapshot = await startRunJob(waitingSuiteFor(origin, workerFolder), ["functional"], "fast", origin, [], [], "Check the site.");
             const job = await finished(snapshot.runId, 300_000);
             const report = job.result?.report;
             assert.ok(report, job.result?.output);
@@ -239,6 +228,7 @@ test("in a real browser: on a capped host, no second has more than 5 arrivals at
             assert.ok(records.filter((record) => /next page loads|API answers/.test(record.title)).every((record) => record.status === "Passed"), statuses);
             // Ruling 4: after each failure, its group went on in a worker Playwright started anew, while the failed
             // test's images still waited; the group whose tests both passed stayed in one worker.
+            const workers = readWorkers();
             const restarts = `workers: ${JSON.stringify(workers)}`;
             for (const tag of ["ends-1", "ends-2", "fails-1", "fails-2", "times-out-1", "times-out-2"]) assert.ok(workers[tag] !== undefined, `${tag} told its worker: ${restarts}`);
             assert.equal(workers["ends-2"], workers["ends-1"], restarts);
