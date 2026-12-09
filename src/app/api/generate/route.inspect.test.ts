@@ -8,7 +8,7 @@
  */
 import assert from "node:assert";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { chatBodies, completion, fakeBaseUrl, fakeOpenAi, installFakeServer, json } from "./route-test-helpers.ts";
 
@@ -69,24 +69,45 @@ test("the request's content-rule paths are the ones inspected", { skip: needsChr
     assert.match(body.code, /persistence round trip: Note on \/notes/);
 });
 
-/** A port that was just listening and is now closed: connection refused, fast. */
-async function closedPort() {
-    const probe = createServer();
-    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
-    const { port } = probe.address() as AddressInfo;
-    await new Promise<void>((resolve) => probe.close(() => resolve()));
-    return port;
+/**
+ * TFP-318: a port the browser refuses itself (9, on Chromium's list of unsafe ports), so no connection is
+ * ever made. Not one freed and hoped for: D23 saw a freed port answered before the browser tried it.
+ */
+const REFUSED_PORT = 9;
+
+/**
+ * TFP-318's forced fault: a server on the port, answering with something that isn't HTTP (what D23 saw:
+ * ERR_INVALID_HTTP_RESPONSE). Where the OS won't give it the port, it isn't there, and nothing changes.
+ */
+async function squat(port: number) {
+    const sockets = new Set<import("node:net").Socket>();
+    const squatter = createNetServer((socket) => {
+        sockets.add(socket);
+        socket.end("not http\r\n\r\n");
+    });
+    await new Promise<void>((resolve) => {
+        squatter.once("error", () => resolve());
+        squatter.listen(port, "127.0.0.1", () => resolve());
+    });
+    return () => new Promise<void>((resolve) => {
+        // close() waits for every connection, and the browser may hold its own open.
+        for (const socket of sockets) socket.destroy();
+        if (squatter.listening) squatter.close(() => resolve());
+        else resolve();
+    });
 }
 
 test("inspection fails: today's output without page data, plus the reason - generation is never blocked", { skip: needsChromium }, async () => {
-    const closed = `http://127.0.0.1:${await closedPort()}`;
-    const body = await generate({ baseUrl: closed, description: "Check that notes are saved.", selectedPractices: ["database"] });
+    const closed = `http://127.0.0.1:${REFUSED_PORT}`;
+    // Even with a server listening there (where the OS lets one), the browser never connects.
+    const release = await squat(REFUSED_PORT);
+    const body = await generate({ baseUrl: closed, description: "Check that notes are saved.", selectedPractices: ["database"] }).finally(release);
     assert.deepEqual(Object.keys(body).sort(), ["code", "generatedBy", "pageInspection", "siteSuite"]);
     assert.equal(body.code, withoutPageData(closed, ["database"]));
     assert.equal(body.pageInspection.status, "failed");
     assert.equal(body.pageInspection.pages, 0);
     // One readable line: no terminal colour codes, no Playwright call log.
-    assert.equal(body.pageInspection.reason, `Could not inspect ${closed}/: page.goto: net::ERR_CONNECTION_REFUSED at ${closed}/`);
+    assert.equal(body.pageInspection.reason, `Could not inspect ${closed}/: page.goto: net::ERR_UNSAFE_PORT at ${closed}/`);
 });
 
 test("autoInspect: false behaves exactly as before TFP-122", async () => {
