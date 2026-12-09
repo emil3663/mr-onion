@@ -2858,6 +2858,37 @@ fixture.
      1.5 × the slowest.
   - Then `/ponytail-review`, a fresh-context `/code-review` on the branch,
     the full unit suite and the regression run.
+- **No environment reproduced them (planning session, 2026-12-09).** Both
+  tries ran the full unit suite 3 times; none of the six failed in any run,
+  and every run passed 1,178 of 1,180 with its platform's usual 2 skips.
+  The proof is therefore the forced faults plus the measured margins.
+  - **Windows, 6 of 12 logical CPUs busy** (HEAD `7fda6af`, 2026-12-08):
+
+    | Run | Duration | Fail | Machine CPU (median / min / max) |
+    |---|---|---|---|
+    | 1 | 22m 49s | 0 | 100 % / 57.2 % / 100 % |
+    | 2 | 22m 28s | 0 | 100 % / 58.1 % / 100 % |
+    | 3 | 22m 30s | 0 | 100 % / 55.2 % / 100 % |
+
+  - **The WSL clone pinned to 2 cores, 1 of 2 busy** (`taskset -c 0-1`,
+    HEAD `17599f9`, 2026-12-09):
+
+    | Run | Duration | Fail | CPU on the 2 cores (median / min / max) |
+    |---|---|---|---|
+    | 1 | 58m 49s | 0 | 67.3 % / 49.9 % / 99.9 % |
+    | 2 | 59m 01s | 0 | 66.3 % / 50.0 % / 99.9 % |
+    | 3 | 59m 33s | 0 | 66.4 % / 49.9 % / 100 % |
+
+  - **The six, slowest of 3 runs, Windows / WSL:** active-guard 212.8 s /
+    48.1 s (limit 300 s); cap-arrivals 168.8 s / 33.1 s; routes 111.3 s /
+    37.7 s; performance-bands 207.8 s / 91.6 s, its ~3 s LCP case 3.12 s /
+    3.06 s (band edge 4 s); the /busy settle test 27.0 s / 10.5 s; the
+    closed-port test 8.8 s / 0.28 s.
+  - **These browser tests run 2–4× slower on Windows than on 2 Linux
+    cores,** though the whole suite is slower on Linux (59 min against
+    22.5). An inference, not a measurement: it points at Windows' browser
+    and process start-up, not the CPU count.
+  - Evidence: `benchmarks/2026-12-09-tfp-318/before/` and `wsl-before/`.
 
 ## Recommended Execution Order
 
