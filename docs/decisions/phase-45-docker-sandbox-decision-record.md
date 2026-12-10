@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B; TFP-316 Verified (planning session, 2026-12-08), PRs #111 and #113: the stall is cleared for Gate B on Docker Desktop (a Linux engine untested), and the connection logging stays permanent.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B; TFP-316 Verified (planning session, 2026-12-08), PRs #111 and #113: the stall is cleared for Gate B on Docker Desktop (a Linux engine untested), and the connection logging stays permanent; TFP-318 Verified (planning session, 2026-12-10), PR #126 merged 2026-12-10, its cap-arrivals failure moved to TFP-319.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -2787,6 +2787,9 @@ fixture.
 
 ### TFP-318 — The tests that fail only when the machine is busy
 
+- **Status:** **Verified** (planning session, 2026-12-10), except
+  cap-arrivals (D51), which moves to TFP-319: its failing `fetch` is the
+  product's slot request. PR #126, merged 2026-12-10.
 - **Phase:** 45 (placed before Gate B, owner, 2026-12-03) · **Priority:** P1
   · **Labels:** `test`, `flake`
 - **Problem it solves:** six unit tests fail now and then in a full run on a
@@ -2928,11 +2931,17 @@ fixture.
   tests, 1,181 passed, 2 skipped (the usual two), **1 failed: cap-arrivals
   (D51)**, run 1 of its 3: "Ends: passes while its images wait" and
   "Times out: while its images wait" Failed with `TypeError: fetch failed`
-  (761 ms and 887 ms in). The generated tests make no `fetch` of their own
-  since `ea1b3dd`, so that commit didn't remove D51's cause: the failing
-  `fetch` is the product's request-cap fixture asking the run's slot
-  server for a slot (`src/lib/run/request-cap-fixture.ts:167`). Found, not
-  fixed; for the owner's ruling. The regression run: 141 of 141 passed.
+  (761 ms and 887 ms in). The failing `fetch` is the product's request-cap
+  fixture asking the run's slot server for a slot
+  (`src/lib/run/request-cap-fixture.ts`, `slot()`). The regression run:
+  141 of 141 passed; the template check 172 of 172 identical. Evidence:
+  `benchmarks/2026-12-09-tfp-318/suites/`.
+  - **Correction, `ea1b3dd`:** it removed the test's own worker `fetch`
+    (each test now writes its worker index to a file), not D51's cause.
+    Its commit message says the worker fetch was the cause; that is wrong,
+    and the commit stays as it is (history isn't rewritten).
+  - **Ruled (planning session, 2026-12-10):** cap-arrivals moves to
+    TFP-319, with `network.test.ts` and `sandbox-network.test.ts:326`.
 
 ### TFP-319 — Fix the Gate B review's findings
 
@@ -2990,6 +2999,28 @@ fixture.
      list Emil was shown).
   4. **Docs:** AC1's text (finding 30); 15 said in `SECURITY.md` and the
      test plan's network cases.
+  5. **Found by TFP-318 (added by the planning session, 2026-12-10):**
+     - **cap-arrivals (D51 / TFP-304), on a quiet machine:** `TypeError:
+       fetch failed` at 761 ms and 887 ms, for the two tests whose pages
+       queue many images (full unit run on `18697a0`). The failing call is
+       the product's own slot request (`request-cap-fixture.ts`, the
+       `fetch` in `slot()`), which every capped page load makes, not the
+       test's worker report that `ea1b3dd` removed. So a real capped run can
+       fail the same way. First step: the slot request's error names its
+       cause (`error.cause`, its code), so the next failure says what
+       dropped the connection. A lead, not measured: hundreds of slot
+       requests opened at once against the slot server's listen backlog,
+       which Windows answers with a reset rather than a retry. Red first,
+       by forcing the cause once it's named.
+     - **`network.test.ts` (TFP-318's run 2 under load):** the file's
+       process ended after the plain-HTTP test with only `'test failed'`.
+       The next test, the refusal log's cap, never reported. A process that
+       ends with no error suggests an unhandled `error` event in the proxy
+       or a test server; the proxy would crash the same way in a real run.
+       First step: find what ended it.
+     - **`sandbox-network.test.ts:326` (run 12 under load):** a test the
+       request cap slowed came back Failed (its own 5 s `toHaveText`
+       timeout) instead of Not run as starved.
   - **Not in this ticket:** 1–3 (D76); the other Mediums (26–28, 32–35,
     38–41) and every Low, 12 and 13 included (D77); 16 and X1 (dropped).
 - **What "fixed" means (fixed before building):**
