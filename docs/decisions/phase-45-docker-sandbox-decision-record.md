@@ -2893,6 +2893,46 @@ fixture.
     22.5). An inference, not a measurement: it points at Windows' browser
     and process start-up, not the CPU count.
   - Evidence: `benchmarks/2026-12-09-tfp-318/before/` and `wsl-before/`.
+- **The limits' 20 runs (2026-12-10).** The full unit suite 20 times under
+  the load above (01:05–08:49, CPU median 100 % in every run), with
+  active-guard split in two (each half at 600 s for the measurement) and
+  the route-view `goto` timed (measurement only, never committed). The 20
+  runs of active-guard's file alone (2026-12-09) were stopped after 6: they
+  measured the wrong condition, and are kept as evidence labelled
+  "isolated, not used for limits".
+  - **active-guard, ruled (2026-12-10):** half A (TFP-220) 95.6–155.5 s,
+    limit 240 s; half B (TFP-297) 79.4–98.8 s, limit 150 s. Each at least
+    1.5 × its slowest.
+  - **routes (D64): load isn't its cause.** 320 timed `goto`s, median
+    79 ms, slowest 751 ms (next 249 ms), against the template's 8 s. The
+    limit stays 8 s and the template unchanged; D64 stays open, its cause
+    unknown.
+  - **performance-bands (D23's first) failed twice:** run 12, the clean
+    site's heading painted at 3.56 s with no delay at all; run 15, the
+    2.6 s image's LCP Failed (its reason not recorded by the test). No
+    fixture timing holds a band under this load. **Ruled (2026-12-10):**
+    the band logic is tested with fixed numbers, with no browser; the
+    real-browser test checks that LCP is measured, from the right element,
+    and labelled a lab measurement, not which band it falls in. Run 15
+    explained: an LCP over 4 s fails with no finding by design; the reason
+    was in the result's message, which the old test didn't record. Not a
+    reporting bug.
+  - **Found under load, not fixed here (for TFP-319):**
+    `src/lib/sandbox/network.test.ts` (run 2: the file itself failed after
+    its plain-HTTP test, with only `'test failed'`; 7 of the suite's tests
+    didn't run) and `src/lib/sandbox/sandbox-network.test.ts:326` (TFP-230,
+    run 12: Failed instead of Not run as starved; the sandboxed test's
+    `#state` stayed "loading" past 5 s).
+  - Evidence: `benchmarks/2026-12-09-tfp-318/limits-full/` and `limits/`.
+- **The final full unit run, quiet (2026-12-10, HEAD `18697a0`):** 1,184
+  tests, 1,181 passed, 2 skipped (the usual two), **1 failed: cap-arrivals
+  (D51)**, run 1 of its 3: "Ends: passes while its images wait" and
+  "Times out: while its images wait" Failed with `TypeError: fetch failed`
+  (761 ms and 887 ms in). The generated tests make no `fetch` of their own
+  since `ea1b3dd`, so that commit didn't remove D51's cause: the failing
+  `fetch` is the product's request-cap fixture asking the run's slot
+  server for a slot (`src/lib/run/request-cap-fixture.ts:167`). Found, not
+  fixed; for the owner's ruling. The regression run: 141 of 141 passed.
 
 ### TFP-319 — Fix the Gate B review's findings
 
