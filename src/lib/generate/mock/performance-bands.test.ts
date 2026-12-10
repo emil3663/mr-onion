@@ -70,10 +70,11 @@ test("in a real browser: LCP is measured, from the largest element, and labelled
         // unit-suite runs, the clean site's heading painted at 3.56 s once, and the 2.6 s image's LCP failed once);
         // the bands and their words are proven from fixed numbers in performance-checks.test.ts. What only a browser
         // shows: the LCP is measured, from the largest element, and says it was measured in a lab. The hero image is
-        // held 5 s, so its LCP can't come before 5 s, and whichever band it lands in, the result names it in words.
+        // held 5 s, so its LCP can't come before 5 s: always over the 4 s line, so its words are in the failure's
+        // message. They're read from all of the result's words, findings and the whole message, not from one line.
         const lcp = check(await run("performance-lcp-5s"), LCP);
-        const lcpText = lcp.findings?.[0] ?? lcp.rawMessage.split("\n")[0];
-        evidence.lcp = [lcp.status, lcp.findings, lcp.rawMessage.split("\n")[0]];
+        const lcpText = [...(lcp.findings ?? []), lcp.rawMessage].join("\n");
+        evidence.lcp = [lcp.status, lcp.findings, lcp.rawMessage];
         assert.ok(value(/\bLCP (\d+\.\d+) s/, lcpText) >= 5, `LCP measured from the 5 s image: ${JSON.stringify(evidence)}`);
         assert.match(lcpText, /Largest element: img\. /, `the hero image, not the heading: ${JSON.stringify(evidence)}`);
 
