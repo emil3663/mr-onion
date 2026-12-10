@@ -1,0 +1,75 @@
+{
+  "label": "before",
+  "runs": 3,
+  "busyThreads": 6,
+  "logicalCpus": 12,
+  "commit": {
+    "head": "7fda6afd848b9b9d8f030800f40ab85df449bbb9",
+    "changed": [
+      "?? benchmarks/2026-12-09-tfp-318/"
+    ]
+  },
+  "perRun": [
+    {
+      "run": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1369188,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 272,
+        "median": 100,
+        "min": 57.2,
+        "max": 100
+      }
+    },
+    {
+      "run": 2,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1347871,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 268,
+        "median": 100,
+        "min": 58.1,
+        "max": 100
+      }
+    },
+    {
+      "run": 3,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1350184,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 269,
+        "median": 100,
+        "min": 55.2,
+        "max": 100
+      }
+    }
+  ],
+  "failingTests": []
+}

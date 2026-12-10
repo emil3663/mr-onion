@@ -1,0 +1,15 @@
+(node:39740) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of <home>/source/repos/testforge/src/lib/generate/active-guard.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <home>\source\repos\testforge\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ in a real browser: an active test's input reaches only the covered host, through a form's action, a redirect, two hops, a saved fetchLater, keepalive or beacon, or a popup; a redirect inside it is followed (TFP-220) (28818.9836ms)
+✔ in a real browser: a read stopped on, or a breach to, one of the site's own hosts (MRONION_SITE_HOSTS) says to add it to the site's confirmation; a third party's stays plain (TFP-297) (29078.9433ms)
+✔ in a real browser: outside a run, with no covered host, the guard sends nothing and fails the test saying why (TFP-220) (2901.2158ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 61932.0874

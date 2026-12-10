@@ -1,0 +1,73 @@
+{
+  "label": "wsl-2-cores-before",
+  "runs": 3,
+  "busyThreads": 1,
+  "logicalCpus": 2,
+  "commit": {
+    "head": "17599f9715cf926418eac95631d5fc2400e2c5a2",
+    "changed": []
+  },
+  "perRun": [
+    {
+      "run": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 3529348,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 705,
+        "median": 67.3,
+        "min": 49.9,
+        "max": 99.9
+      }
+    },
+    {
+      "run": 2,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 3541213,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 707,
+        "median": 66.3,
+        "min": 50,
+        "max": 99.9
+      }
+    },
+    {
+      "run": 3,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 3572734,
+      "counts": {
+        "tests": 1180,
+        "pass": 1178,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 714,
+        "median": 66.4,
+        "min": 49.9,
+        "max": 100
+      }
+    }
+  ],
+  "failingTests": []
+}

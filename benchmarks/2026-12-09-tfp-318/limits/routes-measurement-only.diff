@@ -1,0 +1,29 @@
+diff --git a/src/lib/introspect/routes.test.ts b/src/lib/introspect/routes.test.ts
+index ed36b40..ff22836 100644
+--- a/src/lib/introspect/routes.test.ts
++++ b/src/lib/introspect/routes.test.ts
+@@ -62,6 +62,15 @@ const withRouteBudget = (code: string, ms: number) => {
+     return code.replace(ROUTE_BUDGET, `const deadline = Date.now() + ${ms};`);
+ };
+ 
++// TFP-318 MEASUREMENT ONLY, never committed: each route view's goto timed into TFP318_GOTO_LOG ("<run> <ms>"), its
++// 8 s limit lifted to 60 s so a slow one is measured, not cut off.
++const GOTO = "await view.goto(route, { waitUntil: 'domcontentloaded', timeout: 8000 });";
++const timeGotos = (code: string) => {
++    if (!process.env.TFP318_GOTO_LOG) return code;
++    assert.ok(code.split(GOTO).length > 1, "the template's route goto");
++    return code.replaceAll(GOTO, "const tfp318 = Date.now(); await view.goto(route, { waitUntil: 'domcontentloaded', timeout: 60000 }); (await import('node:fs')).appendFileSync(process.env.TFP318_GOTO_LOG!, (process.env.UNDER_LOAD_RUN ?? '-') + ' ' + String(Date.now() - tfp318) + '\\n');");
++};
++
+ /** The routes a route check left unchecked, from its "not checked" finding; empty when it reached every one. */
+ const uncheckedRoutes = (record: ExecutionRecord) => (record.findings ?? []).filter((finding) => / linked routes? not checked: /.test(finding));
+ 
+@@ -101,7 +110,7 @@ test("in a real browser: routes are internal links, anchors stay anchors; a link
+         // Deep mode: every link gets its own health check.
+         const code = mockGenerate(fixture.origin, "Check the site.", ["functional"], profile as never, normalizeContentRules(undefined), normalizeTestAuditMode("deep"));
+         assert.deepEqual(findTypeErrors(code), []);
+-        const records = await runSuite(withRouteBudget(code, TEST_ROUTE_BUDGET_MS), "spa", [`--timeout=${TEST_ROUTE_BUDGET_MS + 60_000}`]);
++        const records = await runSuite(timeGotos(withRouteBudget(code, TEST_ROUTE_BUDGET_MS)), "spa", [`--timeout=${TEST_ROUTE_BUDGET_MS + 60_000}`]);
+         const one = (title: RegExp) => {
+             const found = records.filter((record) => title.test(record.title));
+             assert.equal(found.length, 1, `${title}: ${records.map((record) => record.title).join(" | ")}`);

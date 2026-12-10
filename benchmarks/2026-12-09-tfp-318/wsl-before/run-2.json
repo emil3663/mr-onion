@@ -1,0 +1,44 @@
+{
+  "run": 2,
+  "of": 3,
+  "label": "wsl-2-cores-before",
+  "startedAt": "2026-12-09T05:11:30.503Z",
+  "endedAt": "2026-12-09T06:10:31.716Z",
+  "durationMs": 3541213,
+  "exitCode": 0,
+  "timedOut": false,
+  "load": {
+    "generator": "busy loops in worker threads, normal priority, started by this harness",
+    "busyThreads": 1,
+    "logicalCpus": 2,
+    "machineCpuPercent": {
+      "samples": 707,
+      "median": 66.3,
+      "min": 50,
+      "max": 99.9
+    },
+    "sampleMs": 5000
+  },
+  "counts": {
+    "tests": 1180,
+    "pass": 1178,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 2
+  },
+  "failures": [],
+  "skips": [
+    "﹣ on Windows, a run's store that differs from the suite's folder only in case is the same folder (0.374837ms) # Windows paths only: elsewhere a folder's case is part of its name",
+    "﹣ the call through the Windows shell (a .cmd claude): the empty --tools value still arrives (TFP-202) (0.18307ms) # Windows only"
+  ],
+  "env": {
+    "localAppData": "a new temporary folder, removed after the run",
+    "browsers": "/home/testforge/pw-wrapped",
+    "docker": "29.4.0 12"
+  },
+  "commit": {
+    "head": "17599f9715cf926418eac95631d5fc2400e2c5a2",
+    "changed": []
+  },
+  "node": "v24.14.1"
+}
