@@ -1,0 +1,5 @@
+
+> mr-onion@0.5.1 check:old-name
+> node scripts/old-name/check.mjs
+
+old-name: 25738 hits in 1261 files; 25738 allowed by 53 of 53 entries
