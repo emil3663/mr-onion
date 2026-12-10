@@ -1,0 +1,555 @@
+
+> mr-onion@0.5.1 test:regression
+> npm run build:self-test && dotenv -e .env.development -o -- playwright test -c playwright.regression.config.ts
+
+
+> mr-onion@0.5.1 build:self-test
+> dotenv -e .env.development -- next build
+
+Ôû▓ Next.js 16.4.6 (Turbopack)
+- Environments: .env.local
+Ô£ô Running next.config.ts took 564ms
+
+  Creating an optimized production build ...
+Ô£ô Compiled successfully in 3.8min
+  Running TypeScript ...
+  Finished TypeScript in 43s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/16) ...
+  Generating static pages using 11 workers (4/16) 
+  Generating static pages using 11 workers (8/16) 
+  Generating static pages using 11 workers (12/16) 
+Ô£ô Generating static pages using 11 workers (16/16) in 2.4s
+node.exe : Turbopack build encountered 14 warnings:
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Turbopack build encountered 14 warnings::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+./src/lib/run/persistence.ts:85:7
+Warning: The file pattern '/ROOT/runs' matches 22155 files in [project]/
+  [90m83 |[0m [36mexport[0m [36mconst[0m [33mRUNS_ROOT[0m = [33mCONFIGURED_RUNS_ROOT[0m
+  [90m84 |[0m     ? resolve([33mCONFIGURED_RUNS_ROOT[0m)
+[33m[1m>[0m [90m85 |[0m     : join(process.cwd(), [32m"runs"[0m);
+  [90m   |[0m       [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m86 |[0m
+  [90m87 |[0m [36mconst[0m [33mRUN_ID_PATTERN[0m = 
+[35m/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i[0m;
+  [90m88 |[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/app/api/runs/route.ts
+
+  #2 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/run/persistence.ts:246:26
+Warning: The file pattern '/ROOT/runs' matches 22155 files in [project]/
+  [90m244 |[0m [36masync[0m [36mfunction[0m savedRunNeedsFolder(runId: string, dir: string) {
+  [90m245 |[0m     [90m// Tests point RUNS_ROOT at a scratch folder but share the real .playwright-runs, who...[0m
+[33m[1m>[0m [90m246 |[0m     [36mconst[0m realRunsRoot = join(process.cwd(), [32m"runs"[0m);
+  [90m    |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m247 |[0m     [36mif[0m ([33mRUNS_ROOT[0m !== realRunsRoot && ([36mawait[0m pathExists(join(realRunsRoot, 
+runId)))) [36mretu..[0m.
+  [90m248 |[0m     [36mconst[0m record = [36mawait[0m loadRunRecord(runId);
+  [90m249 |[0m     [90m// A saved run whose record can't be read might point here: keep the folder.[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/app/api/runs/route.ts
+
+  #2 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/run/persistence.ts:247:57
+Warning: The file pattern ('/ROOT/runs/' <dynamic> | '/ROOT/runs' <dynamic>) matches 44310 files in [project]/
+  [90m245 |[0m ...[90mOOT at a scratch folder but share the real .playwright-runs, whose saved runs they can...[0m
+  [90m246 |[0m ...join(process.cwd(), [32m"runs"[0m);
+[33m[1m>[0m [90m247 |[0m ...lRunsRoot && ([36mawait[0m pathExists(join(realRunsRoot, runId)))) [36mreturn[0m 
+[36mtrue[0m;
+  [90m    |[0m                                   [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m248 |[0m ...loadRunRecord(runId);
+  [90m249 |[0m ...[90mrecord can't be read might point here: keep the folder.[0m
+  [90m250 |[0m ...athExists(runDir(runId));
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/app/api/runs/route.ts
+
+  #2 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/run/persistence.ts:117:12
+Warning: The file pattern (<dynamic> '/' <dynamic> '/evidence' | <dynamic> '/evidence' | <dynamic> '/' <dynamic> 
+'evidence' | <dynamic> 'evidence') matches 14760 files in [project]/
+  [90m115 |[0m
+  [90m116 |[0m [36mexport[0m [36mfunction[0m runEvidenceDir(runId: string) {
+[33m[1m>[0m [90m117 |[0m     [36mreturn[0m join(runDir(runId), [32m"evidence"[0m);
+  [90m    |[0m            [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m118 |[0m }
+  [90m119 |[0m
+  [90m120 |[0m [35m/** TFP-198: written whole to run.json.tmp, then renamed over run.json, so a failed write...[0m
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/app/api/runs/route.ts
+
+  #2 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/run/persistence.ts:176:25
+Warning: The file pattern (<dynamic> '/' <dynamic> '/evidence/' <dynamic> | <dynamic> '/evidence/' <dynamic> | 
+<dynamic> '/' <dynamic> 'evidence/' <dynamic> | <dynamic> 'evidence/' <dynamic> | <dynamic> '/' <dynamic> '/evidence' 
+<dynamic> | <dynamic> '/evidence' <dynamic> | <dynamic> '/' <dynamic> 'evidence' <dynamic> | <dynamic> 'evidence' 
+<dynamic>) matches 29525 files in [project]/
+  [90m174 |[0m             ? oldPath.slice(oldArtifactRoot.length).replace([35m/^[\\/]+/[0m, [32m""[0m)
+  [90m175 |[0m             : artifact.fileName;
+[33m[1m>[0m [90m176 |[0m         [36mconst[0m newPath = join(evidenceDir, relativePath);
+  [90m    |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m177 |[0m
+  [90m178 |[0m         [36mawait[0m mkdir(dirname(newPath), { recursive: [36mtrue[0m });
+  [90m179 |[0m         [36mconst[0m filePath = settledPaths.get(oldPath) ?? [36mawait[0m rename(oldPath, 
+newPath).then...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/app/api/runs/route.ts
+
+  #2 [App Route]:
+    ./src/lib/run/persistence.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/candidates/promotion.ts:191:43
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/ROOT/src/lib/library/promoted/' <dynamic> | <dynamic> | 
+'/ROOT/src/lib/library/promoted' <dynamic>) matches 30754 files in [project]/
+  [90m189 |[0m ... [36mof[0m names) {
+  [90m190 |[0m ...
+[33m[1m>[0m [90m191 |[0m ....push([33mJSON[0m.parse([36mawait[0m readFile(join(libraryDir, name), 
+[32m"utf8"[0m)) [36mas[0m [33mPromotedEntry[0m);
+  [90m    |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m192 |[0m ...
+  [90m193 |[0m ...[90man entry.[0m
+  [90m194 |[0m ...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/candidates/promotion.ts:191:52
+Warning: The file pattern (<dynamic> '/' <dynamic> | '/ROOT/src/lib/library/promoted/' <dynamic> | <dynamic> | 
+'/ROOT/src/lib/library/promoted' <dynamic>) matches 61482 files in [project]/
+  [90m189 |[0m ... [36mof[0m names) {
+  [90m190 |[0m ...
+[33m[1m>[0m [90m191 |[0m ....push([33mJSON[0m.parse([36mawait[0m readFile(join(libraryDir, name), 
+[32m"utf8"[0m)) [36mas[0m [33mPromotedEntry[0m);
+  [90m    |[0m                                    [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m192 |[0m ...
+  [90m193 |[0m ...[90man entry.[0m
+  [90m194 |[0m ...
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/version.ts:35:21
+Warning: The file pattern (<dynamic> '/.git' | <dynamic> '.git') matches 12784 files in [project]/
+  [90m33 |[0m
+  [90m34 |[0m [36mfunction[0m gitCommit(root: string) {
+[33m[1m>[0m [90m35 |[0m     [36mif[0m (!existsSync(join(root, [32m".git"[0m))) [36mreturn[0m [36mnull[0m;
+  [90m   |[0m                     [33m[1m^^^^^^^^^^^^^^^^^^[0m
+  [90m36 |[0m     [36mtry[0m {
+  [90m37 |[0m         [36mreturn[0m execFileSync([32m"git"[0m, [[32m"rev-parse"[0m, [32m"--short"[0m, 
+[32m"HEAD"[0m], { cwd: root, encoding..[32m.[0m
+  [90m38 |[0m     } [36mcatch[0m {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/version.ts
+    ./src/app/api/health/route.ts
+
+  #2 [App Route]:
+    ./src/lib/version.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/report/artifacts.ts:87:26
+Warning: The file pattern (<dynamic> | '') matches 30753 files in [project]/
+  [90m85 |[0m         [90m// TFP-243: Playwright attaches a failed test's error-context.md again when an aft...[0m
+  [90m86 |[0m         .filter((attachment) => {
+  Finalizing page optimization ...
+[33m[1m>[0m [90m87 |[0m             [36mconst[0m path = resolve(attachment.path ?? [32m""[0m);
+  [90m   |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m88 |[0m             [36mif[0m (seenPaths.has(path)) {
+  [90m89 |[0m                 [36mreturn[0m [36mfalse[0m;
+  [90m90 |[0m             }
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/report/artifacts.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+  #2 [App Route]:
+    ./src/lib/report/artifacts.ts
+    ./src/lib/report/execution.ts
+    ./src/lib/run/jobs.ts
+    ./src/app/api/run/route.ts
+
+
+./src/lib/candidates/promotion.ts:187:26
+Warning: The file pattern (<dynamic> | '/ROOT/src/lib/library/promoted') matches 30754 files in [project]/
+  [90m185 |[0m  */
+  [90m186 |[0m [36mexport[0m [36masync[0m [36mfunction[0m loadPromotedEntries(libraryDir: string = 
+setting([32m"LIBRARY_PROMOTED_...[0m
+[33m[1m>[0m [90m187 |[0m     [36mconst[0m names = ([36mawait[0m readdir(libraryDir).[36mcatch[0m(() => [] 
+[36mas[0m string[])).filter((name) =...
+  [90m    |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^[0m
+  [90m188 |[0m     [36mconst[0m entries: [33mPromotedEntry[0m[] = [];
+  [90m189 |[0m     [36mfor[0m ([36mconst[0m name [36mof[0m names) {
+  [90m190 |[0m         [36mtry[0m {
+
+Overly broad patterns can lead to build performance issues and over bundling.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/candidates/promotion.ts:191:43
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m189 |[0m ... [36mof[0m names) {
+  [90m190 |[0m ...
+[33m[1m>[0m [90m191 |[0m ....push([33mJSON[0m.parse([36mawait[0m readFile(join(libraryDir, name), 
+[32m"utf8"[0m)) [36mas[0m [33mPromotedEntry[0m);
+  [90m    |[0m                           [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m192 |[0m ...
+  [90m193 |[0m ...[90man entry.[0m
+  [90m194 |[0m ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/candidates/promotion.ts:187:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m185 |[0m  */
+  [90m186 |[0m [36mexport[0m [36masync[0m [36mfunction[0m loadPromotedEntries(libraryDir: string = 
+setting([32m"LIBRARY_PROMOTED_...[0m
+[33m[1m>[0m [90m187 |[0m     [36mconst[0m names = ([36mawait[0m readdir(libraryDir).[36mcatch[0m(() => [] 
+[36mas[0m string[])).filter((name) =...
+  [90m    |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^[0m
+  [90m188 |[0m     [36mconst[0m entries: [33mPromotedEntry[0m[] = [];
+  [90m189 |[0m     [36mfor[0m ([36mconst[0m name [36mof[0m names) {
+  [90m190 |[0m         [36mtry[0m {
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readdir(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/candidates/promotion.ts:191:52
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m189 |[0m ... [36mof[0m names) {
+  [90m190 |[0m ...
+[33m[1m>[0m [90m191 |[0m ....push([33mJSON[0m.parse([36mawait[0m readFile(join(libraryDir, name), 
+[32m"utf8"[0m)) [36mas[0m [33mPromotedEntry[0m);
+  [90m    |[0m                                    [33m[1m^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m192 |[0m ...
+  [90m193 |[0m ...[90man entry.[0m
+  [90m194 |[0m ...
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import trace:
+  App Route:
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+
+./src/lib/report/artifacts.ts:87:26
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m85 |[0m         [90m// TFP-243: Playwright attaches a failed test's error-context.md again when an aft...[0m
+  [90m86 |[0m         .filter((attachment) => {
+[33m[1m>[0m [90m87 |[0m             [36mconst[0m path = resolve(attachment.path ?? [32m""[0m);
+  [90m   |[0m                          [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m88 |[0m             [36mif[0m (seenPaths.has(path)) {
+  [90m89 |[0m                 [36mreturn[0m [36mfalse[0m;
+  [90m90 |[0m             }
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.resolve(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  #1 [App Route]:
+    ./src/lib/report/artifacts.ts
+    ./src/lib/candidates/promotion.ts
+    ./src/app/api/candidates/route.ts
+
+  #2 [App Route]:
+    ./src/lib/report/artifacts.ts
+    ./src/lib/report/execution.ts
+    ./src/lib/run/jobs.ts
+    ./src/app/api/run/route.ts
+
+
+
+Route (app)
+Ôöî Ôùï /
+Ôö£ Ôùï /_not-found
+Ôö£ ãÆ /api/candidates
+Ôö£ ãÆ /api/crawl
+Ôö£ ãÆ /api/generate
+Ôö£ ãÆ /api/health
+Ôö£ ãÆ /api/introspect
+Ôö£ ãÆ /api/run
+Ôö£ ãÆ /api/runs
+Ôö£ ãÆ /api/runs/diff
+Ôö£ ãÆ /api/save-suite
+Ôö£ ãÆ /api/site-ownership
+Ôö£ ãÆ /api/site-ownership/withdraw
+Ôö£ ãÆ /api/site-settings
+Ôö£ ãÆ /api/site-suites
+Ôö£ Ôùï /candidates
+Ôö£ Ôùï /manifest.webmanifest
+Ôö£ Ôùï /robots.txt
+Ôö£ Ôùï /sitemap.xml
+Ôöö ãÆ /sites
+
+
+ãÆ Proxy (Middleware)
+
+Ôùï  (Static)   prerendered as static content
+ãÆ  (Dynamic)  server-rendered on demand
+
+
+Running 141 tests using 1 worker
+
+[1/141] tests\regression\mr-onion.active-switch-ui.spec.ts:82:5 ÔÇ║ TFP-235: on a remote host the switch is disabled for each of Phase 43's five reasons, available once covered, and the run asks
+[2/141] tests\regression\mr-onion.active-switch-ui.spec.ts:146:5 ÔÇ║ TFP-235: a suite generated again without an active test doesn't ask, though the switch was left on
+[3/141] tests\regression\mr-onion.active-switch-ui.spec.ts:168:5 ÔÇ║ TFP-235: on a local host the switch is available with no confirmation at all
+[4/141] tests\regression\mr-onion.active-switch-ui.spec.ts:176:5 ÔÇ║ TFP-235: a suite with no active test has no active switch
+[5/141] tests\regression\mr-onion.auth.spec.ts:91:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ with a login configured, every test in the run starts signed in - and the same tests fail without it
+[6/141] tests\regression\mr-onion.auth.spec.ts:112:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ the per-run login state is gone once the run ends
+[7/141] tests\regression\mr-onion.auth.spec.ts:121:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ a wrong credential is a named run-level error, and no run starts
+[8/141] tests\regression\mr-onion.auth.spec.ts:133:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ a bad selector is a named run-level error that names the selector
+[9/141] tests\regression\mr-onion.auth.spec.ts:142:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ a credential environment variable that is not set is a named error
+[10/141] tests\regression\mr-onion.auth.spec.ts:151:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ an invalid login config is rejected before anything runs; inline credentials are never accepted
+[11/141] tests\regression\mr-onion.auth.spec.ts:165:9 ÔÇ║ Config-driven login (TFP-092) ÔÇ║ a credential pasted where a variable name belongs is refused before it is looked up, and never echoed back
+[12/141] tests\regression\mr-onion.auth.spec.ts:212:9 ÔÇ║ Nothing leaks from an authenticated run (TFP-094) ÔÇ║ a run that deliberately tries to leak its credentials and session hands back none of them
+[13/141] tests\regression\mr-onion.auth.spec.ts:327:9 ÔÇ║ Credentials are referenced by name, never inlined (TFP-093) ÔÇ║ the literal credentials appear in no generated code, persisted run config, or API response
+[14/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:67:5 ÔÇ║ TFP-233: opened from the run form, the host field is empty, 90 days preselected, the picker stops at 1 year, the ticks off
+[15/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:132:5 ÔÇ║ R2: each required control is marked with an asterisk and "(required)" and is required; the optional ones aren't
+[16/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:156:5 ÔÇ║ R2: a required field left empty is stopped by the browser's required check, focused, and nothing is sent
+[17/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:173:5 ÔÇ║ R2: the API's refusals are shown beside their field and in a summary above the save button, focus on the first
+[18/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:203:5 ÔÇ║ R2: a refusal about no field is in the summary only, and the summary is focused
+[19/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:214:5 ÔÇ║ R3: each label the API's field names are shown as is one the form shows
+[20/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:224:5 ÔÇ║ R6: the hosts, the name and the contact email have autofill off
+[21/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:231:5 ÔÇ║ R2: the save button's hint names only what is still missing
+[22/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:245:5 ÔÇ║ TFP-233: a wildcard host, an invalid email and an expiry past 1 year are each refused with the API's reason
+[23/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:266:5 ÔÇ║ TFP-233: a host the site doesn't use yet is refused, and the form says a Standard run records it
+[24/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:274:5 ÔÇ║ TFP-233: a confirmation is created and renewed through the API, shown in place and after a reload
+[25/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:324:5 ÔÇ║ TFP-295: an expired confirmation is changed or renewed from what it was, and the renewal makes it valid again
+[26/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:351:5 ÔÇ║ TFP-295: a withdrawn confirmation is confirmed again from what it was, the statement and email retyped
+[27/141] tests\regression\mr-onion.confirmation-form-ui.spec.ts:377:5 ÔÇ║ TFP-233: the expiry left at its default is the API's own 90 days from the moment confirmed
+[28/141] tests\regression\mr-onion.header-ui.spec.ts:40:9 ÔÇ║ TFP-294: / has the one header, with Run marked as the current page
+[29/141] tests\regression\mr-onion.header-ui.spec.ts:40:9 ÔÇ║ TFP-294: /sites has the one header, with Site lookup marked as the current page
+[30/141] tests\regression\mr-onion.header-ui.spec.ts:40:9 ÔÇ║ TFP-294: /candidates has the one header, with Candidate tests marked as the current page
+[31/141] tests\regression\mr-onion.header-ui.spec.ts:52:5 ÔÇ║ TFP-294: from the run form, the site lookup opens as a modal searched for the Base URL, and closing it leaves the form as it was
+[32/141] tests\regression\mr-onion.header-ui.spec.ts:67:5 ÔÇ║ R6: the Base URL and the Site URL have autofill off
+[33/141] tests\regression\mr-onion.header-ui.spec.ts:88:5 ÔÇ║ R1: the site lookup modal is centred in the window
+[34/141] tests\regression\mr-onion.header-ui.spec.ts:104:5 ÔÇ║ R1: with content taller than the window, the modal fits it and scrolls inside, its title and Close in view
+[35/141] tests\regression\mr-onion.header-ui.spec.ts:167:5 ÔÇ║ TFP-294: a confirmation made while the switch's lookup modal is open shows on the switch once it closes
+[36/141] tests\regression\mr-onion.header-ui.spec.ts:183:5 ÔÇ║ TFP-294: the generated suite, the form and Run are kept for the session, away to another page and back
+[37/141] tests\regression\mr-onion.header-ui.spec.ts:210:5 ÔÇ║ TFP-294: a page left during a run, and come back to, follows that run to its report rather than offering Run
+[38/141] tests\regression\mr-onion.header-ui.spec.ts:224:5 ÔÇ║ TFP-294: Escape doesn't close the lookup's modal while a confirmation form is open in it; Close does
+[39/141] tests\regression\mr-onion.header-ui.spec.ts:238:5 ÔÇ║ TFP-294: an empty entry names its port, the default one included
+[40/141] tests\regression\mr-onion.journeys.spec.ts:133:9 ÔÇ║ Journey tests (TFP-091) ÔÇ║ journey tests are skipped by default and reported as not covered, with their own reason
+[41/141] tests\regression\mr-onion.journeys.spec.ts:149:9 ÔÇ║ Journey tests (TFP-091) ÔÇ║ with interactive tests enabled a real journey walks every step and a named flow's exit is verified for real
+[42/141] tests\regression\mr-onion.journeys.spec.ts:167:9 ÔÇ║ Journey tests (TFP-091) ÔÇ║ the run option appears only for a suite with journey tests, and its state reaches /api/run
+[43/141] tests\regression\mr-onion.journeys.spec.ts:198:9 ÔÇ║ A selected journey with no test (TFP-271) ÔÇ║ a selected journey the generation drops is named under the suite with why; a usual selection shows nothing extra
+[44/141] tests\regression\mr-onion.journeys.spec.ts:225:9 ÔÇ║ Named-flow entry (TFP-096) ÔÇ║ a named flow entered in the UI produces the same ranked candidates as the same flow sent to the API, and shows on the review screen
+[45/141] tests\regression\mr-onion.journeys.spec.ts:267:9 ÔÇ║ Named-flow entry (TFP-096) ÔÇ║ a line that is not a flow is reported, not silently ignored
+[46/141] tests\regression\mr-onion.journeys.spec.ts:282:9 ÔÇ║ Coverage matching against a real run ÔÇ║ a real run's passing element checks are matched to their discovered elements
+[47/141] tests\regression\mr-onion.journeys.spec.ts:325:9 ÔÇ║ Candidate journey review (TFP-090) ÔÇ║ lists real candidates unselected, and 'Generate selected' carries exactly the selection into run config
+[48/141] tests\regression\mr-onion.journeys.spec.ts:373:9 ÔÇ║ Candidate journey review (TFP-090) ÔÇ║ changing the selection after generating blocks running until regenerated
+[49/141] tests\regression\mr-onion.login-ui.spec.ts:106:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ a login entered in the UI authenticates a real run exactly as the equivalent /api/run request body does
+[50/141] tests\regression\mr-onion.login-ui.spec.ts:142:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ with nothing typed the run carries no login, and is signed out
+[51/141] tests\regression\mr-onion.login-ui.spec.ts:162:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ a credential typed where a variable name belongs blocks the run and is never sent
+[52/141] tests\regression\mr-onion.login-ui.spec.ts:187:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ a variable name without MRONION_LOGIN_ is refused under its field, and no run starts
+[53/141] tests\regression\mr-onion.login-ui.spec.ts:217:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ each login field with a help line has it as its accessible description
+[54/141] tests\regression\mr-onion.login-ui.spec.ts:235:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ an incomplete login is not run signed out: the server's named error reaches the user and no run starts
+[55/141] tests\regression\mr-onion.login-ui.spec.ts:246:9 ÔÇ║ Login config in the UI (TFP-097) ÔÇ║ the section has no field that takes a password, and says so
+[56/141] tests\regression\mr-onion.page-types.spec.ts:53:9 ÔÇ║ Page types in the run report (TFP-173) ÔÇ║ a crawl selects one page per type up to 8; the report names the types found, covered and skipped, and ends with the covered and skipped lists; pasted back, the list runs the same pages (TFP-174)
+[57/141] tests\regression\mr-onion.page-types.spec.ts:101:9 ÔÇ║ Page types in the run report (TFP-173) ÔÇ║ a list with a page on another origin is rejected before the run, naming it (TFP-174)
+[58/141] tests\regression\mr-onion.page-types.spec.ts:110:9 ÔÇ║ Page types in the run report (TFP-173) ÔÇ║ R11: one line that isn't an http or https address is refused before any request, as the Base URL
+[59/141] tests\regression\mr-onion.page-types.spec.ts:121:9 ÔÇ║ Page types in the run report (TFP-173) ÔÇ║ pages chosen by hand are recorded as an override, and 'Select by page type' returns to the type selection
+[60/141] tests\regression\mr-onion.promotion-ui.spec.ts:71:5 ÔÇ║ TFP-234: only a candidate that meets the rule is offered, with its pattern, code, evidence and every site by host
+[61/141] tests\regression\mr-onion.promotion-ui.spec.ts:100:5 ÔÇ║ TFP-234: a rejection without a reason is refused, and the candidate stays offered
+[62/141] tests\regression\mr-onion.promotion-ui.spec.ts:117:5 ÔÇ║ TFP-234: an approval moves the candidate to waiting to be committed, with the pointer, and writes nothing into the repo
+[63/141] tests\regression\mr-onion.promotion-ui.spec.ts:136:5 ÔÇ║ R5: the approver's name is asked once at the top, then reads "Approving as <name> (change)"
+[64/141] tests\regression\mr-onion.promotion-ui.spec.ts:162:5 ÔÇ║ R5: each candidate has its Approve, which approves as the name at the top
+[65/141] tests\regression\mr-onion.promotion-ui.spec.ts:173:5 ÔÇ║ R5: an Approve after the name is changed approves as the new name, and the line shows it
+[66/141] tests\regression\mr-onion.promotion-ui.spec.ts:185:38 ÔÇ║ R5: "Reason to reject" is beside Reject only, apart from Approve, at 1280 px
+[67/141] tests\regression\mr-onion.promotion-ui.spec.ts:185:38 ÔÇ║ R5: "Reason to reject" is beside Reject only, apart from Approve, at 390 px
+[68/141] tests\regression\mr-onion.promotion-ui.spec.ts:204:5 ÔÇ║ TFP-234: a decision the server can't answer in JSON, or that never reaches it, is said so, and nothing is decided
+[69/141] tests\regression\mr-onion.promotion-ui.spec.ts:218:5 ÔÇ║ TFP-234: while one decision is with the API, every Approve and Reject is disabled
+[70/141] tests\regression\mr-onion.promotion-ui.spec.ts:237:5 ÔÇ║ TFP-234: a candidate decided elsewhere shows the API's refusal, and the list is read again
+[71/141] tests\regression\mr-onion.promotion-ui.spec.ts:248:5 ÔÇ║ TFP-234: an approval without a name is refused by the API, as shown
+[72/141] tests\regression\mr-onion.promotion-ui.spec.ts:258:5 ÔÇ║ TFP-298: a candidate whose id isn't the one its pattern gives isn't offered; it's reported, with why
+[73/141] tests\regression\mr-onion.promotion-ui.spec.ts:273:5 ÔÇ║ R9: a withdrawn candidate below the rule now is still shown, with its withdrawal, under Offered
+[74/141] tests\regression\mr-onion.promotion-ui.spec.ts:291:5 ÔÇ║ R6: both reason fields have autofill off
+[75/141] tests\regression\mr-onion.promotion-ui.spec.ts:299:5 ÔÇ║ TFP-298: an approval is withdrawn from the waiting list with a reason, through the API's reject
+[76/141] tests\regression\mr-onion.report-notes-ui.spec.ts:81:5 ÔÇ║ TFP-289: a Standard run's payload test shows the guard's note in full on its row in the Execution tab; a test with none shows nothing extra
+[77/141] tests\regression\mr-onion.report-notes-ui.spec.ts:118:5 ÔÇ║ TFP-289: a Comprehensive run's view shows a test's notes with their test, only the noted one, before what it didn't test
+[78/141] tests\regression\mr-onion.report-notes-ui.spec.ts:167:5 ÔÇ║ TFP-297: a stopped read from a host the site's saved crawl recorded says to add it to the confirmation
+[79/141] tests\regression\mr-onion.request-guard.spec.ts:58:9 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ the 2026-10-27 request (another site's Origin, text/plain) and a same-origin text/plain one get 403 and run nothing; the same suite sent as the UI sends it gets 202 and runs
+[80/141] tests\regression\mr-onion.request-guard.spec.ts:79:9 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ a request naming another host (DNS rebinding) is refused with 403
+[81/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs.rsc gets 403, not the API's answer
+[82/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs/.rsc gets 403, not the API's answer
+[83/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs.segments/_tree.segment.rsc gets 403, not the API's answer
+[84/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs.segments/$c$runs/__PAGE__.segment.rsc gets 403, not the API's answer
+[85/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs?_rsc=1 gets 403, not the API's answer
+[86/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs/diff?nxtPa=b&nxtPid=b gets 403, not the API's answer
+[87/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /%61pi/runs gets 403, not the API's answer
+[88/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api%2Fruns gets 403, not the API's answer
+[89/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api/runs/ gets 308, not the API's answer
+[90/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /api//runs gets 308, not the API's answer
+[91/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, //api/runs gets 308, not the API's answer
+[92/141] tests\regression\mr-onion.request-guard.spec.ts:107:13 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ from another host, /API/runs gets 404, not the API's answer
+[93/141] tests\regression\mr-onion.request-guard.spec.ts:116:9 ÔÇ║ TFP-261: the API answers only the tester's own pages on this machine ÔÇ║ a POST to /api/run's .rsc variant, from another site, starts nothing
+[94/141] tests\regression\mr-onion.run-progress-ui.spec.ts:36:5 ÔÇ║ TFP-296: through a two-pass run the planned list's total is the progress's at every reading
+[95/141] tests\regression\mr-onion.run-progress-ui.spec.ts:87:5 ÔÇ║ TFP-296: the projected remaining time counts down by the second between estimates
+[96/141] tests\regression\mr-onion.run-progress-ui.spec.ts:141:5 ÔÇ║ R10 (a): every test running is shown, and the last finished, not only the first running one
+[97/141] tests\regression\mr-onion.run-progress-ui.spec.ts:163:5 ÔÇ║ R10 (a): the last finished is the test the server names, when two share a title
+[98/141] tests\regression\mr-onion.run-progress-ui.spec.ts:178:5 ÔÇ║ R10 (b): once the projection reaches zero it stays Finishing, naming what's still running, through later finishes
+[99/141] tests\regression\mr-onion.run-progress-ui.spec.ts:219:5 ÔÇ║ TFP-301: while a run is shown, nothing on the page has a backdrop filter, and the page behind is dimmed
+[100/141] tests\regression\mr-onion.run-progress-ui.spec.ts:242:5 ÔÇ║ TFP-230: a sandboxed test's title from its progress lines is shown as text on the run page, never as HTML
+[101/141] tests\regression\mr-onion.sections.spec.ts:49:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ reports health and observability metadata
+[102/141] tests\regression\mr-onion.sections.spec.ts:83:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ executes generate, run, crawl, introspect, and save-suite without an external backend configured
+[103/141] tests\regression\mr-onion.sections.spec.ts:160:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ introspect reports isVisible on every discovered actionable element
+[104/141] tests\regression\mr-onion.sections.spec.ts:187:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ introspect reports ARIA state and toggle-group membership on actionable elements
+[105/141] tests\regression\mr-onion.sections.spec.ts:231:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ introspect reports dragDropTargets as a well-shaped array
+[106/141] tests\regression\mr-onion.sections.spec.ts:265:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ formats defect backlog and usability findings in plain language
+[107/141] tests\regression\mr-onion.sections.spec.ts:328:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ captures session evidence artifacts for failed generated runs
+[108/141] tests\regression\mr-onion.sections.spec.ts:380:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ links defects, usability findings, and captured artifacts to the same failed test
+[109/141] tests\regression\mr-onion.sections.spec.ts:462:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ groups SEO checks by page when multiple pages are under test
+[110/141] tests\regression\mr-onion.sections.spec.ts:516:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ summarizes SEO findings in plain language instead of raw matcher errors
+[111/141] tests\regression\mr-onion.sections.spec.ts:565:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ lists the specific broken links in observed outcomes for broken-link failures
+[112/141] tests\regression\mr-onion.sections.spec.ts:611:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ a suite that declares no test ends as empty, keeping its report, and says there was nothing to run
+[113/141] tests\regression\mr-onion.sections.spec.ts:652:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ preserves planned, interrupted, and not-run test states when a run is stopped
+[114/141] tests\regression\mr-onion.sections.spec.ts:734:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ runs only the selected failed test titles when includeTestTitles is provided
+[115/141] tests\regression\mr-onion.sections.spec.ts:793:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers SEO metadata and crawler-facing files
+[116/141] tests\regression\mr-onion.sections.spec.ts:818:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers the creation inputs, generation mode, and inferred best-practice state
+[117/141] tests\regression\mr-onion.sections.spec.ts:840:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers the discovered site pages section, crawl lifecycle, and page selection controls
+[118/141] tests\regression\mr-onion.sections.spec.ts:868:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers the content rules section and content-aware generation state
+[119/141] tests\regression\mr-onion.sections.spec.ts:891:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers the generated suite section actions for editing and saving
+[120/141] tests\regression\mr-onion.sections.spec.ts:911:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ does not generate SEO coverage when Functional is explicitly selected
+[121/141] tests\regression\mr-onion.sections.spec.ts:937:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ does not assert unconditional visibility for an element hidden at introspection time
+[122/141] tests\regression\mr-onion.sections.spec.ts:999:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ generates a toggle-group ARIA assertion for a detected selection group
+[123/141] tests\regression\mr-onion.sections.spec.ts:1063:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ generates per-element accessible-name and role checks, skipping hidden elements
+[124/141] tests\regression\mr-onion.sections.spec.ts:1148:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ checks real discovered elements across viewports and adds a touch smoke test
+[125/141] tests\regression\mr-onion.sections.spec.ts:1200:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ replaces the usability interactive-count check with content-specific assertions
+[126/141] tests\regression\mr-onion.sections.spec.ts:1271:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ generates a negative-assertion test for a detected action pair, and only for it
+[127/141] tests\regression\mr-onion.sections.spec.ts:1329:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ generates valid- and invalid-content drag-and-drop tests for a detected drop target
+[128/141] tests\regression\mr-onion.sections.spec.ts:1390:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ does not generate content-profile SEO checks when Functional is explicitly selected
+[129/141] tests\regression\mr-onion.sections.spec.ts:1434:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ requires regeneration before running when selected best-practice areas change
+[130/141] tests\regression\mr-onion.sections.spec.ts:1448:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ covers the report tabs, HTML export, and page-scoped SEO drilldown after running a generated suite
+[131/141] tests\regression\mr-onion.sections.spec.ts:1501:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ opens a fallback report page for runs without structured report data
+[132/141] tests\regression\mr-onion.sections.spec.ts:1535:9 ÔÇ║ Mr Onion regression coverage ÔÇ║ reruns the selected failed test from the execution report
+[133/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:58:5 ÔÇ║ TFP-232: the site's URL in any form finds its entry, with the contact email masked and never in the page
+[134/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:85:5 ÔÇ║ TFP-232: exact match only: a partial host, another port or another site's path finds nothing of this site's
+[135/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:113:5 ÔÇ║ TFP-232: withdrawing needs a second click, and the withdrawal is written in place and kept after a reload
+[136/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:151:5 ÔÇ║ R4: an expired confirmation's entry still reads "Allows"
+[137/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:160:5 ÔÇ║ TFP-232: the gap writer is set through the API, written in place and kept after a reload
+[138/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:185:9 ÔÇ║ R3: the lookup shows the route's "baseUrl" refusal with its label, "Site URL"
+[139/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:185:9 ÔÇ║ R3: the lookup shows the route's "gapWriter" refusal with its label, "Who writes gap tests"
+[140/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:201:5 ÔÇ║ R3: a site that can't be looked up shows the route's refusal with the lookup's label
+[141/141] tests\regression\mr-onion.site-lookup-ui.spec.ts:210:5 ÔÇ║ TFP-232: after a real run, the run form's link opens the lookup on its site, with the saved suite and that run as its last
+  141 passed (12.4m)

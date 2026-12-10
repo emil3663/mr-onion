@@ -1,0 +1,7 @@
+﻿
+> mr-onion@0.5.1 check:template-unchanged
+> node scripts/check-template-unchanged.mjs main
+
+template-unchanged: 334bf45 -> worktree: 172 inputs, 172 identical, 0 different
+outputs kept in <home>\source\repos\testforge\comparisons\template-unchanged\334bf45-worktree
+exit 0

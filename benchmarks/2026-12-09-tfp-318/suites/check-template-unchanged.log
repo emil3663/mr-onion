@@ -1,0 +1,12 @@
+
+> mr-onion@0.5.1 check:template-unchanged
+> node scripts/check-template-unchanged.mjs
+
+node.exe : template-unchanged: could not run: usage: npm run check:template-unchanged -- <base-ref> [<head-ref>] 
+[--rename-map <file>]
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (template-unchan...ame-map <file>]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
