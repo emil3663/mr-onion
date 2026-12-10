@@ -14,7 +14,9 @@ export function readSuite(text) {
             const at = lines[i].match(/^test at (.+)$/);
             if (!at) continue;
             const title = (lines[i + 1] ?? "").match(/^\s*✖ (.*?)(?: \([\d.]+m?s\))?$/)?.[1] ?? lines[i + 1] ?? "";
-            const error = lines.slice(i + 2).find((line) => line.trim() && !/^\s*[+-] ?(actual|expected)/.test(line))?.trim() ?? "";
+            // Only this failure's own block: up to the next "test at" line.
+            const next = lines.findIndex((line, index) => index > i && line.startsWith("test at "));
+            const error = lines.slice(i + 2, next === -1 ? lines.length : next).find((line) => line.trim() && !/^\s*[+-] ?(actual|expected)/.test(line))?.trim() ?? "";
             failures.push({ at: at[1].replace(/\\/g, "/"), title, error });
         }
     }
