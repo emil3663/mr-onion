@@ -105,9 +105,12 @@ const spread = (values) => {
 
 function runSuite(log, env) {
     return new Promise((resolveRun) => {
+        // Outside Windows, the run is its own process group, so the limit can stop all of it: killing only the shell
+        // or npm left node --test holding the log's pipes, and the harness waited on them for good (TFP-318 review).
+        const options = { cwd: ROOT, env, windowsHide: true, detached: process.platform !== "win32" };
         const child = testFile
-            ? spawn(process.execPath, ["--import", "./scripts/register-node-test-ts-resolver.mjs", "--experimental-strip-types", "--test", ...(namePattern ? [`--test-name-pattern=${namePattern}`] : []), testFile], { cwd: ROOT, env, windowsHide: true })
-            : spawn("npm run test:unit", { cwd: ROOT, env, shell: true, windowsHide: true });
+            ? spawn(process.execPath, ["--import", "./scripts/register-node-test-ts-resolver.mjs", "--experimental-strip-types", "--test", ...(namePattern ? [`--test-name-pattern=${namePattern}`] : []), testFile], options)
+            : spawn("npm run test:unit", { ...options, shell: true });
         const stream = createWriteStream(log);
         child.stdout.pipe(stream, { end: false });
         child.stderr.pipe(stream, { end: false });
@@ -116,7 +119,7 @@ function runSuite(log, env) {
             timedOut = true;
             // The whole tree: npm, node --test and every browser or server a test started.
             if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true });
-            else child.kill("SIGKILL");
+            else process.kill(-child.pid, "SIGKILL");
         }, RUN_LIMIT_MS);
         child.on("close", (code) => {
             clearTimeout(limit);
