@@ -83,25 +83,30 @@ async function squat(port: number) {
     const sockets = new Set<import("node:net").Socket>();
     const squatter = createNetServer((socket) => {
         sockets.add(socket);
+        socket.on("error", () => {});
         socket.end("not http\r\n\r\n");
     });
+    // Kept after listening too: a later error on the server is the squatter's, never the test process's end.
+    squatter.on("error", () => {});
     await new Promise<void>((resolve) => {
         squatter.once("error", () => resolve());
         squatter.listen(port, "127.0.0.1", () => resolve());
     });
-    return () => new Promise<void>((resolve) => {
+    const release = () => new Promise<void>((resolve) => {
         // close() waits for every connection, and the browser may hold its own open.
         for (const socket of sockets) socket.destroy();
         if (squatter.listening) squatter.close(() => resolve());
         else resolve();
     });
+    return { connections: () => sockets.size, release };
 }
 
 test("inspection fails: today's output without page data, plus the reason - generation is never blocked", { skip: needsChromium }, async () => {
     const closed = `http://127.0.0.1:${REFUSED_PORT}`;
     // Even with a server listening there (where the OS lets one), the browser never connects.
-    const release = await squat(REFUSED_PORT);
-    const body = await generate({ baseUrl: closed, description: "Check that notes are saved.", selectedPractices: ["database"] }).finally(release);
+    const squatter = await squat(REFUSED_PORT);
+    const body = await generate({ baseUrl: closed, description: "Check that notes are saved.", selectedPractices: ["database"] }).finally(squatter.release);
+    assert.equal(squatter.connections(), 0, "the browser connected to the port it should refuse");
     assert.deepEqual(Object.keys(body).sort(), ["code", "generatedBy", "pageInspection", "siteSuite"]);
     assert.equal(body.code, withoutPageData(closed, ["database"]));
     assert.equal(body.pageInspection.status, "failed");
