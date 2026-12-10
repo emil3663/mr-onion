@@ -5,11 +5,16 @@
  * measured once, in a lab.
  *
  * Runs the generated performance suite on the comparison fixture for the
- * clean site and its four TFP-149 defects: an LCP just over 2.6 s (finding) and
- * 5 s (failure), and a CLS of about 0.15 (finding) and 0.3 (failure).
+ * clean site and three TFP-149 defects: the hero image held 5 s (LCP), and a
+ * CLS of about 0.15 (finding) and 0.3 (failure).
+ *
+ * TFP-318: LCP's band isn't judged in a browser: under load it lands in any
+ * band. The LCP bands and their words are proven from fixed numbers in
+ * performance-checks.test.ts; here, that LCP is measured, from the largest
+ * element, and labelled a lab measurement.
  *
  * ISTQB technique: boundary value analysis - one value inside each band on
- * either side of the "good" and "poor" lines, for LCP and for CLS.
+ * either side of the "good" and "poor" lines, for CLS.
  *
  * Run via:
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/generate/mock/performance-bands.test.ts
@@ -42,7 +47,7 @@ const CLS = "cumulative layout shift";
 const TBT = "total blocking time";
 const value = (pattern: RegExp, text: string) => Number((pattern.exec(text) ?? [])[1]);
 
-test("in a real browser: LCP and CLS fall in Core Web Vitals' bands - a finding for needs improvement, a failure for poor; TBT is recorded, not judged; every finding and failure says it is a lab measurement", { skip: needsChromium }, async () => {
+test("in a real browser: LCP is measured, from the largest element, and labelled a lab measurement; CLS falls in Core Web Vitals' bands - a finding for needs improvement, a failure for poor; TBT is recorded, not judged; every finding and failure says it is a lab measurement", { skip: needsChromium }, async () => {
     const fixture = await startRecordedFixture();
     try {
         const run = async (defect: string) => {
@@ -52,32 +57,25 @@ test("in a real browser: LCP and CLS fall in Core Web Vitals' bands - a finding 
         const evidence: Record<string, unknown> = {};
 
         const clean = await run("none");
-        evidence.clean = clean.map((record) => [record.title, record.status, record.findings, record.measurements]);
-        for (const title of [LCP, CLS]) {
-            assert.equal(check(clean, title).status, "Passed", JSON.stringify(evidence));
-            assert.deepEqual(check(clean, title).findings, [], `${title} on the clean site: ${JSON.stringify(evidence)}`);
-        }
+        evidence.clean = clean.map((record) => [record.title, record.status, record.findings, record.measurements, record.rawMessage.split("\n")[0]]);
+        assert.equal(check(clean, CLS).status, "Passed", JSON.stringify(evidence));
+        assert.deepEqual(check(clean, CLS).findings, [], `${CLS} on the clean site: ${JSON.stringify(evidence)}`);
         const tbt = check(clean, TBT);
         assert.equal(tbt.status, "Passed", "TBT is never judged");
         assert.deepEqual(tbt.findings, []);
         assert.match(tbt.measurements?.[0] ?? "", /^TBT \d+ ms on \/ \(\d+ long task\(s\) after the first contentful paint, up to 1\.5 s after load\): recorded, not judged/);
         assert.ok(tbt.remarks.includes("Measured: TBT "), tbt.remarks);
 
-        // LCP just over 2.6 s: needs improvement, a finding. TFP-318: the image is held 2.6 s, not 3, so a busy
-        // machine has 1.4 s, not 1, before this crosses 4 s; it can't land under 2.5 s, as it can't paint before the image.
-        const lcp3 = check(await run("performance-lcp-3s"), LCP);
-        evidence.lcp3 = [lcp3.status, lcp3.findings];
-        assert.equal(lcp3.status, "Passed", JSON.stringify(evidence));
-        assert.equal(lcp3.findings?.length, 1, JSON.stringify(evidence));
-        const lcp3s = value(/^LCP (\d+\.\d+) s/, lcp3.findings![0]);
-        assert.ok(lcp3s > 2.5 && lcp3s <= 4, `LCP ${lcp3s} s: ${JSON.stringify(evidence)}`);
-        assert.match(lcp3.findings![0], /Core Web Vitals "needs improvement" \(over 2\.5 s, up to 4\.0 s\)\. Largest element: img/);
-
-        // LCP about 5 s: poor, a failure.
-        const lcp5 = check(await run("performance-lcp-5s"), LCP);
-        evidence.lcp5 = [lcp5.status, lcp5.rawMessage.split("\n")[0]];
-        assert.equal(lcp5.status, "Failed", JSON.stringify(evidence));
-        assert.ok(value(/LCP (\d+\.\d+) s, budget 4\.0 s/, lcp5.rawMessage) > 4, lcp5.rawMessage);
+        // TFP-318: LCP's band is not judged here. Under load a real browser's LCP lands in any band (in 20 full
+        // unit-suite runs, the clean site's heading painted at 3.56 s once, and the 2.6 s image's LCP failed once);
+        // the bands and their words are proven from fixed numbers in performance-checks.test.ts. What only a browser
+        // shows: the LCP is measured, from the largest element, and says it was measured in a lab. The hero image is
+        // held 5 s, so its LCP can't come before 5 s, and whichever band it lands in, the result names it in words.
+        const lcp = check(await run("performance-lcp-5s"), LCP);
+        const lcpText = lcp.findings?.[0] ?? lcp.rawMessage.split("\n")[0];
+        evidence.lcp = [lcp.status, lcp.findings, lcp.rawMessage.split("\n")[0]];
+        assert.ok(value(/\bLCP (\d+\.\d+) s/, lcpText) >= 5, `LCP measured from the 5 s image: ${JSON.stringify(evidence)}`);
+        assert.match(lcpText, /Largest element: img\. /, `the hero image, not the heading: ${JSON.stringify(evidence)}`);
 
         // CLS about 0.15: needs improvement, a finding.
         const cls15 = check(await run("performance-shift-0.15"), CLS);
@@ -95,7 +93,7 @@ test("in a real browser: LCP and CLS fall in Core Web Vitals' bands - a finding 
         assert.ok(value(/CLS (\d+\.\d+) on \/, budget 0\.25/, cls30.rawMessage) > 0.25, cls30.rawMessage);
 
         // The lab wording, on every finding and failure seen here.
-        for (const text of [lcp3.findings![0], lcp5.rawMessage, cls15.findings![0], cls30.rawMessage, tbt.measurements![0]]) {
+        for (const text of [lcpText, cls15.findings![0], cls30.rawMessage, tbt.measurements![0]]) {
             assert.ok(text.includes(LAB_NOTE), `no lab wording in: ${text}`);
         }
         console.log(JSON.stringify(evidence));
