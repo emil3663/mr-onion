@@ -9,7 +9,7 @@
 import assert from "node:assert";
 import { test } from "node:test";
 
-const { buildPerformanceChecks, LCP_BUDGET_MS, NAVIGATION_BUDGET_MS, PAGE_WEIGHT_BUDGET_BYTES } = await import("./performance-checks.ts");
+const { buildPerformanceChecks, LAB_NOTE, LCP_BUDGET_MS, NAVIGATION_BUDGET_MS, PAGE_WEIGHT_BUDGET_BYTES } = await import("./performance-checks.ts");
 const { findTypeErrors, findUnawaitedAssertions } = await import("../validate.ts");
 
 function asSuite(tests: string[]) {
@@ -62,8 +62,11 @@ test("performance checks: no LCP at all is recorded as a finding, not a failure"
     assert.match(lcp, /annotations\.push\(\{ type: 'finding'/);
 });
 
-/** Runs a generated check with a stub page whose evaluate() returns `measured`, and Playwright's own expect. */
-async function runWithMeasurement(code: string, measured: unknown) {
+/**
+ * Runs a generated check with a stub page whose evaluate() returns `measured`, and Playwright's own expect.
+ * Returns each finding's text and, when it fails, the failure's message.
+ */
+async function runChecked(code: string, measured: unknown) {
     const ts = await import("typescript");
     const { expect } = await import("@playwright/test");
     const js = ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -71,14 +74,18 @@ async function runWithMeasurement(code: string, measured: unknown) {
     const annotations: Array<{ type: string; description?: string }> = [];
     const fakeTest = Object.assign((_title: string, fn: typeof body) => { body = fn; }, { info: () => ({ annotations }) });
     new Function("test", "expect", js)(fakeTest, expect);
-    const page = { goto: async () => null, evaluate: async () => measured };
-    const findings = () => annotations.filter((a) => a.type === "finding").length;
+    let failure: string | null = null;
     try {
-        await body!({ page });
-        return { outcome: "passed", findings: findings() };
-    } catch {
-        return { outcome: "failed", findings: findings() };
+        await body!({ page: { goto: async () => null, evaluate: async () => measured } });
+    } catch (error) {
+        failure = String((error as Error).message);
     }
+    return { findings: annotations.filter((a) => a.type === "finding").map((a) => a.description ?? ""), failure };
+}
+
+async function runWithMeasurement(code: string, measured: unknown) {
+    const { findings, failure } = await runChecked(code, measured);
+    return { outcome: failure === null ? "passed" : "failed", findings: findings.length };
 }
 
 test("performance checks: LCP and CLS at and either side of each band's lines (boundary value analysis; 'poor' is over the line, as web.dev says)", async () => {
@@ -95,6 +102,30 @@ test("performance checks: LCP and CLS at and either side of each band's lines (b
     assert.deepEqual(await clsAt(0.101), { outcome: "passed", findings: 1 });
     assert.deepEqual(await clsAt(0.25), { outcome: "passed", findings: 1 });
     assert.deepEqual(await clsAt(0.251), { outcome: "failed", findings: 0 });
+});
+
+// TFP-318: the band's words, from fixed numbers. Under load a real browser's LCP lands in any band (run 12 of
+// 20: the clean site's heading at 3.56 s), so the band each value falls in, and what it says, is proven here.
+test("performance checks: each band's words for LCP and CLS - the value, the band, the element and the lab note; good says nothing", async () => {
+    const element = 'h1 "Acme Notes"';
+    assert.deepEqual(await runChecked(lcp, { time: 2000, element }), { findings: [], failure: null });
+    assert.deepEqual(await runChecked(lcp, { time: 3000, element }), {
+        findings: [`LCP 3.00 s on /: Core Web Vitals "needs improvement" (over 2.5 s, up to 4.0 s). Largest element: ${element}. ${LAB_NOTE}`],
+        failure: null,
+    });
+    const lcpPoor = await runChecked(lcp, { time: 5000, element });
+    assert.deepEqual(lcpPoor.findings, []);
+    assert.ok(lcpPoor.failure?.includes(`LCP 5.00 s, budget 4.0 s: Core Web Vitals "poor". Largest element: ${element}. ${LAB_NOTE}`), String(lcpPoor.failure));
+
+    const cls = ALL[4];
+    assert.deepEqual(await runChecked(cls, { value: 0.05, sources: "main" }), { findings: [], failure: null });
+    assert.deepEqual(await runChecked(cls, { value: 0.15, sources: "main" }), {
+        findings: [`CLS 0.150 on /: Core Web Vitals "needs improvement" (over 0.1, up to 0.25). Shifted first: main. ${LAB_NOTE}`],
+        failure: null,
+    });
+    const clsPoor = await runChecked(cls, { value: 0.3, sources: "main" });
+    assert.deepEqual(clsPoor.findings, []);
+    assert.ok(clsPoor.failure?.includes(`CLS 0.300 on /, budget 0.25: Core Web Vitals "poor": content moves while the page loads. Shifted first: main. ${LAB_NOTE}`), String(clsPoor.failure));
 });
 
 test("performance checks: includeNavigation false drops only the navigation budget; path is used by every check", () => {

@@ -113,10 +113,10 @@ export const DEFECTS = {
     "hub-down": "the home page cannot be loaded: the connection is dropped",
     // Phase 38 (TFP-149): Core Web Vitals bands. The slow-LCP defects hold
     // the home page's hero image back, so the load event and the largest
-    // contentful paint land about 2.6 s or 5 s in (TFP-318: 2.6 s, not 3,
-    // so the finding's band, over 2.5 s up to 4 s, has 1.4 s of room above
-    // it for a busy machine; the paint can't come before the image, so the
-    // lower line holds by construction); the layout-shift defects
+    // contentful paint land about 2.6 s or 5 s in, on a quiet machine; the
+    // paint can't come before the image (TFP-318: no unit test judges their
+    // LCP band, as under load a browser's LCP lands in any band; the unit
+    // test uses the 5 s image only for when and what was measured); the layout-shift defects
     // push the home page's content down by a banner inserted just after it
     // first renders, sized so CLS comes to about 0.15 or 0.3 (the banner's
     // height over the viewport's longest side, with the shifted content
