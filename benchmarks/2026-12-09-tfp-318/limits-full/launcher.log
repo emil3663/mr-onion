@@ -1,0 +1,4 @@
+﻿2026-12-10 01:05:22 started (pid 8108); HEAD 902f17b; changed:  M src/lib/generate/active-guard.test.ts,  M src/lib/introspect/routes.test.ts, ?? benchmarks/2026-12-09-tfp-318/
+2026-12-10 01:05:22 node scripts/under-load/run.mjs --out <home>\source\repos\testforge\benchmarks\2026-12-09-tfp-318\limits-full --runs 20 --label limits-full; gotos to <home>\source\repos\testforge\benchmarks\2026-12-09-tfp-318\limits-full\gotos.txt
+2026-12-10 08:49:18 harness exit 0
+2026-12-10 08:49:18 finished

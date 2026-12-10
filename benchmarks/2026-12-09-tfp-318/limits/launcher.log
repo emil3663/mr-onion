@@ -1,0 +1,2 @@
+﻿2026-12-09 10:32:05 started (pid 19604); HEAD ea1b3dd; changed:  M scripts/under-load/run.mjs,  M src/lib/generate/active-guard.test.ts,  M src/lib/introspect/routes.test.ts, ?? benchmarks/2026-12-09-tfp-318/
+2026-12-09 10:32:05 active-guard: 20 runs -> <home>\source\repos\testforge\benchmarks\2026-12-09-tfp-318\limits\active-guard

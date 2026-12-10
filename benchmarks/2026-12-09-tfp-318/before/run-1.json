@@ -1,0 +1,46 @@
+{
+  "run": 1,
+  "of": 3,
+  "label": "before",
+  "startedAt": "2026-12-08T22:06:25.371Z",
+  "endedAt": "2026-12-08T22:29:14.559Z",
+  "durationMs": 1369188,
+  "exitCode": 0,
+  "timedOut": false,
+  "load": {
+    "generator": "busy loops in worker threads, normal priority, started by this harness",
+    "busyThreads": 6,
+    "logicalCpus": 12,
+    "machineCpuPercent": {
+      "samples": 272,
+      "median": 100,
+      "min": 57.2,
+      "max": 100
+    },
+    "sampleMs": 5000
+  },
+  "counts": {
+    "tests": 1180,
+    "pass": 1178,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 2
+  },
+  "failures": [],
+  "skips": [
+    "﹣ off Windows, a timeout ends whatever a wrapper command started (review finding 3) (0.4103ms) # POSIX only: on Windows the hang case above covers the shell",
+    "﹣ TFP-228: a symbolic link in the output folder is never followed, absolute or relative (0.328ms) # this machine can't make a symbolic link (EPERM); on Windows that needs Developer Mode"
+  ],
+  "env": {
+    "localAppData": "a new temporary folder, removed after the run",
+    "browsers": "<home>\\AppData\\Local\\ms-playwright",
+    "docker": "29.4.0 12"
+  },
+  "commit": {
+    "head": "7fda6afd848b9b9d8f030800f40ab85df449bbb9",
+    "changed": [
+      "?? benchmarks/2026-12-09-tfp-318/"
+    ]
+  },
+  "node": "v24.14.1"
+}

@@ -1,0 +1,4 @@
+﻿2026-12-09 00:06:24 started (pid 34536); repo <home>\source\repos\testforge; HEAD 7fda6af
+2026-12-09 00:06:24 node scripts/under-load/run.mjs --out <home>\source\repos\testforge\benchmarks\2026-12-09-tfp-318\before --runs 3 --label before
+2026-12-09 01:14:12 harness exit 0
+2026-12-09 01:14:12 finished

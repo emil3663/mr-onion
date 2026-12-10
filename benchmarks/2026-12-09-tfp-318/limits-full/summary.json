@@ -1,0 +1,443 @@
+{
+  "label": "limits-full",
+  "runs": 20,
+  "busyThreads": 6,
+  "logicalCpus": 12,
+  "commit": {
+    "head": "902f17b6c0bdf8e8fcba1bf274c7c5ac746a1a29",
+    "changed": [
+      "M src/lib/generate/active-guard.test.ts",
+      " M src/lib/introspect/routes.test.ts",
+      "?? benchmarks/2026-12-09-tfp-318/"
+    ]
+  },
+  "perRun": [
+    {
+      "run": 1,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1477223,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 294,
+        "median": 100,
+        "min": 53.1,
+        "max": 100
+      }
+    },
+    {
+      "run": 2,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 1421998,
+      "counts": {
+        "tests": 1174,
+        "pass": 1171,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 1,
+      "machineCpuPercent": {
+        "samples": 283,
+        "median": 100,
+        "min": 53,
+        "max": 100
+      }
+    },
+    {
+      "run": 3,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1370483,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 273,
+        "median": 100,
+        "min": 56.2,
+        "max": 100
+      }
+    },
+    {
+      "run": 4,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1405961,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 280,
+        "median": 100,
+        "min": 53.8,
+        "max": 100
+      }
+    },
+    {
+      "run": 5,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1424120,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 283,
+        "median": 100,
+        "min": 57.4,
+        "max": 100
+      }
+    },
+    {
+      "run": 6,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1372108,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 273,
+        "median": 100,
+        "min": 60,
+        "max": 100
+      }
+    },
+    {
+      "run": 7,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1410539,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 281,
+        "median": 100,
+        "min": 58.4,
+        "max": 100
+      }
+    },
+    {
+      "run": 8,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1393723,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 277,
+        "median": 100,
+        "min": 55.9,
+        "max": 100
+      }
+    },
+    {
+      "run": 9,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1400528,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 279,
+        "median": 100,
+        "min": 59.1,
+        "max": 100
+      }
+    },
+    {
+      "run": 10,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1347712,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 268,
+        "median": 100,
+        "min": 59.1,
+        "max": 100
+      }
+    },
+    {
+      "run": 11,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1394399,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 277,
+        "median": 100,
+        "min": 53.8,
+        "max": 100
+      }
+    },
+    {
+      "run": 12,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 1376372,
+      "counts": {
+        "tests": 1181,
+        "pass": 1177,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 2,
+      "machineCpuPercent": {
+        "samples": 274,
+        "median": 100,
+        "min": 58.2,
+        "max": 100
+      }
+    },
+    {
+      "run": 13,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1361877,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 271,
+        "median": 100,
+        "min": 58.5,
+        "max": 100
+      }
+    },
+    {
+      "run": 14,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1395877,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 278,
+        "median": 100,
+        "min": 55.8,
+        "max": 100
+      }
+    },
+    {
+      "run": 15,
+      "exitCode": 1,
+      "timedOut": false,
+      "durationMs": 1391494,
+      "counts": {
+        "tests": 1181,
+        "pass": 1178,
+        "fail": 1,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 1,
+      "machineCpuPercent": {
+        "samples": 277,
+        "median": 100,
+        "min": 54.3,
+        "max": 100
+      }
+    },
+    {
+      "run": 16,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1368017,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 272,
+        "median": 100,
+        "min": 56.7,
+        "max": 100
+      }
+    },
+    {
+      "run": 17,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1388448,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 276,
+        "median": 100,
+        "min": 56.2,
+        "max": 100
+      }
+    },
+    {
+      "run": 18,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1348265,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 268,
+        "median": 100,
+        "min": 61.1,
+        "max": 100
+      }
+    },
+    {
+      "run": 19,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1387518,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 276,
+        "median": 100,
+        "min": 53.7,
+        "max": 100
+      }
+    },
+    {
+      "run": 20,
+      "exitCode": 0,
+      "timedOut": false,
+      "durationMs": 1398128,
+      "counts": {
+        "tests": 1181,
+        "pass": 1179,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 2
+      },
+      "failures": 0,
+      "machineCpuPercent": {
+        "samples": 278,
+        "median": 100,
+        "min": 61.4,
+        "max": 100
+      }
+    }
+  ],
+  "failingTests": [
+    {
+      "at": "src/lib/sandbox/network.test.ts:1:1",
+      "title": "src\\lib\\sandbox\\network.test.ts",
+      "watchedFile": false,
+      "failedInRuns": [
+        2
+      ]
+    },
+    {
+      "at": "src/lib/generate/mock/performance-bands.test.ts:45:1",
+      "title": "in a real browser: LCP and CLS fall in Core Web Vitals' bands - a finding for needs improvement, a failure for poor; TBT is recorded, not judged; every finding and failure says it is a lab measurement",
+      "watchedFile": true,
+      "failedInRuns": [
+        12,
+        15
+      ]
+    },
+    {
+      "at": "src/lib/sandbox/sandbox-network.test.ts:326:1",
+      "title": "TFP-230 (owner, 2026-11-29): a sandboxed test the request cap slowed is Not run as starved, as on the host, not Failed",
+      "watchedFile": false,
+      "failedInRuns": [
+        12
+      ]
+    }
+  ]
+}

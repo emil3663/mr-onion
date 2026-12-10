@@ -1,0 +1,67 @@
+{
+  "run": 1,
+  "of": 20,
+  "label": "active-guard limits",
+  "startedAt": "2026-12-09T08:32:06.224Z",
+  "endedAt": "2026-12-09T08:33:08.247Z",
+  "durationMs": 62023,
+  "exitCode": 0,
+  "timedOut": false,
+  "load": {
+    "generator": "busy loops in worker threads, normal priority, started by this harness",
+    "busyThreads": 6,
+    "logicalCpus": 12,
+    "machineCpuPercent": {
+      "samples": 12,
+      "median": 78,
+      "min": 68.7,
+      "max": 88
+    },
+    "sampleMs": 5000
+  },
+  "counts": {
+    "tests": 3,
+    "pass": 3,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "failures": [],
+  "skips": [],
+  "test": {
+    "file": "src/lib/generate/active-guard.test.ts",
+    "name": null
+  },
+  "tests": [
+    {
+      "title": "in a real browser: an active test's input reaches only the covered host, through a form's action, a redirect, two hops, a saved fetchLater, keepalive or beacon, or a popup; a redirect inside it is followed (TFP-220)",
+      "ms": 28818.9836,
+      "passed": true
+    },
+    {
+      "title": "in a real browser: a read stopped on, or a breach to, one of the site's own hosts (MRONION_SITE_HOSTS) says to add it to the site's confirmation; a third party's stays plain (TFP-297)",
+      "ms": 29078.9433,
+      "passed": true
+    },
+    {
+      "title": "in a real browser: outside a run, with no covered host, the guard sends nothing and fails the test saying why (TFP-220)",
+      "ms": 2901.2158,
+      "passed": true
+    }
+  ],
+  "env": {
+    "localAppData": "a new temporary folder, removed after the run",
+    "browsers": "<home>\\AppData\\Local\\ms-playwright",
+    "docker": "29.4.0 12"
+  },
+  "commit": {
+    "head": "ea1b3dd84ac3957f54bb2ccd314c4d651390aded",
+    "changed": [
+      "M scripts/under-load/run.mjs",
+      " M src/lib/generate/active-guard.test.ts",
+      " M src/lib/introspect/routes.test.ts",
+      "?? benchmarks/2026-12-09-tfp-318/"
+    ]
+  },
+  "node": "v24.14.1"
+}
