@@ -38,6 +38,11 @@ const needsChromium = await chromiumSkipReason();
 
 type Recorded = { method: string; path: string; bodyBytes: number };
 
+// TFP-318: at least 1.5 x each half's slowest time in 20 full unit-suite runs
+// under load on Windows (6 of 12 CPUs busy, 2026-12-10): A 155.5 s, B 98.8 s.
+const LIMIT_A = 240_000;
+const LIMIT_B = 150_000;
+
 async function recordingServer(host: string, respond: (path: string, res: import("node:http").ServerResponse) => void) {
     const recorded: Recorded[] = [];
     const server: Server = createServer((req, res) => {
@@ -71,7 +76,12 @@ const one = (records: ExecutionRecord[], title: string) => {
     return found[0];
 };
 
-test("in a real browser: an active test's input reaches only the covered host, through a form's action, a redirect, two hops, a saved fetchLater, keepalive or beacon, or a popup; a redirect inside it is followed (TFP-220)", { skip: needsChromium, timeout: 300_000 }, async () => {
+/**
+ * The covered host and an uncovered one, each recording what it gets, and the suite both browser tests below run
+ * against them. TFP-318: one test ran two Playwright runs (the covered host; then the site's own hosts named) under one
+ * 300 s limit; each is its own test now, with its own sites and its own measured limit.
+ */
+async function guardSites() {
     const uncovered = await recordingServer("localhost", (path, res) => {
         if (path.startsWith("/pixel")) return res.writeHead(200, { "content-type": "image/gif" }).end(Buffer.from("R0lGODlhAQABAAAAACw=", "base64"));
         res.writeHead(200, { "content-type": "text/html" }).end(html("<h1>Elsewhere</h1>"));
@@ -87,8 +97,7 @@ test("in a real browser: an active test's input reaches only the covered host, t
         const form = (id: string, action: string, extra = "", method = "post") => `<form id="${id}" method="${method}" action="${action}"${extra}><label>Note <input name="note"></label><button type="submit">Save ${id}</button></form>`;
         res.writeHead(200, { "content-type": "text/html" }).end(html(`<h1>Notes</h1>${form("ext", `${elsewhere}/ext`)}${form("search", `${elsewhere}/search`, "", "get")}${form("r307", "/r307")}${form("hop1", "/hop1")}${form("ok", "/ok")}${form("popup", `${elsewhere}/popup`, ' target="_blank"')}<a href="/done">Done</a>`));
     });
-    try {
-        const code = `import { test, expect } from '@playwright/test';
+    const code = `import { test, expect } from '@playwright/test';
 
 test.use({ baseURL: '${covered.origin}' });
 
@@ -214,6 +223,12 @@ test('without the guard, the control', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Elsewhere' })).toBeVisible();
 });
 `;
+    return { covered, uncovered, elsewhere, code, close: async () => { await covered.close(); await uncovered.close(); } };
+}
+
+test("in a real browser: an active test's input reaches only the covered host, through a form's action, a redirect, two hops, a saved fetchLater, keepalive or beacon, or a popup; a redirect inside it is followed (TFP-220)", { skip: needsChromium, timeout: LIMIT_A }, async () => {
+    const { covered, uncovered, elsewhere, code, close } = await guardSites();
+    try {
         assert.deepEqual(findTypeErrors(code), []);
         const { report } = await runPlaywrightSpec(code, "active-guard", ["--timeout=30000", "--workers=1"], { MRONION_ACTIVE_HOSTS: "127.0.0.1" });
         const records = flattenSuites(report.suites);
@@ -269,6 +284,15 @@ test('without the guard, the control', async ({ page }) => {
         assert.ok(notesSection.includes("a script from the uncovered host") && notesSection.includes(escapeReportHtml(scriptNote)), "the HTML report shows the note with its test");
         const imageOnly = guardNotes(report.suites).get("an image from the uncovered host") ?? [];
         assert.ok(imageOnly.every((note) => !note.includes("may not reflect")), "an image alone doesn't say so");
+        assert.equal(one(records, "without the guard, the control").status, "Passed");
+    } finally {
+        await close();
+    }
+});
+
+test("in a real browser: a read stopped on, or a breach to, one of the site's own hosts (MRONION_SITE_HOSTS) says to add it to the site's confirmation; a third party's stays plain (TFP-297)", { skip: needsChromium, timeout: LIMIT_B }, async () => {
+    const { elsewhere, code, close } = await guardSites();
+    try {
         // TFP-297 (Gate B's walkthrough; the D1 ruling): the same stopped read, from one of the site's own hosts (the
         // run passes them as MRONION_SITE_HOSTS: same-site with the target, or a crawled page's host), says the result
         // may not reflect the page and to add the host to the confirmation; a third-party host stays plain.
@@ -295,11 +319,8 @@ test('without the guard, the control', async ({ page }) => {
         const ownRedirect = one(flattenSuites(ownSite.suites), "a 307 to the uncovered host");
         assert.equal(ownRedirect.status, "Failed");
         assert.ok(ownRedirect.rawMessage.includes(`redirected to ${elsewhere}/via307 (307) to localhost`) && ownRedirect.rawMessage.includes("localhost is one of this site's hosts: add localhost to this site's confirmation to test with it"), ownRedirect.rawMessage);
-
-        assert.equal(one(records, "without the guard, the control").status, "Passed");
     } finally {
-        await covered.close();
-        await uncovered.close();
+        await close();
     }
 });
 
