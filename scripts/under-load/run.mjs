@@ -142,7 +142,14 @@ for (let n = 1; n <= runs; n++) {
     const endedAt = new Date();
     const samples = stopSampling();
     await stopLoad();
-    rmSync(localAppData, { recursive: true, force: true, maxRetries: 3 });
+    // A file something the run left behind still holds (Windows: EBUSY, EPERM) is a note, not the end of the harness.
+    let cleanup = "removed";
+    try {
+        rmSync(localAppData, { recursive: true, force: true, maxRetries: 3 });
+    } catch (error) {
+        cleanup = `not removed: ${error.code ?? error.message}; left at ${localAppData}`;
+        console.log(`${new Date().toISOString()} run ${n}: the temporary LOCALAPPDATA ${cleanup}`);
+    }
     const text = readFileSync(log, "utf8");
     const suite = readSuite(text);
     // Top-level tests only: node --test indents subtests and prints the failing ones again at the end.
@@ -155,7 +162,7 @@ for (let n = 1; n <= runs; n++) {
         test: testFile ? { file: testFile, name: namePattern } : "the full unit suite (npm run test:unit)",
         tests,
         failures: suite.failures.map((failure) => ({ ...failure, watchedFile: WATCHED_FILES.some((file) => failure.at.startsWith(file)) })),
-        env: { localAppData: "a new temporary folder, removed after the run", browsers, docker: (docker.stdout ?? "").trim() },
+        env: { localAppData: `a new temporary folder, ${cleanup} after the run`, browsers, docker: (docker.stdout ?? "").trim() },
         commit, node: process.version,
     };
     records.push(record);
