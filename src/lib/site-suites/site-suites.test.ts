@@ -79,6 +79,12 @@ async function generate(paths = PATHS) {
 
 const manifestOf = async (store: string) => JSON.parse(await readFile(join(store, "manifest.json"), "utf8")) as SiteSuiteManifest;
 
+// TFP-319: a suite refused for its .only (forbidOnly) is reported Not run from these units, so a focused test must be one.
+test("TFP-319: parseTestUnits counts test.only inside test.describe.only, so a Not-run report lists the focused test", () => {
+    const units = parseTestUnits("import { test } from '@playwright/test';\ntest.describe.only('d', () => {\n  test.only('a', async () => {});\n});\n");
+    assert.deepEqual(units.map((unit) => ({ describe: unit.describe, title: unit.title })), [{ describe: ["d"], title: "a" }]);
+});
+
 test("an unchanged site: the second run reuses every test and generates none (TFP-190)", { skip: needsChromium }, async () => {
     const folder = freshDataDir();
     await fixture.control("/__fixture/defect?set=none");
