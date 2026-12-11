@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { createRequire } from "node:module";
 import { lstat, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -252,12 +253,31 @@ function isBinaryName(name: string) {
     return BINARY_EXTENSIONS.has(extname(name).toLowerCase());
 }
 
+function holdsASecret(data: Buffer, redactor: Redactor) {
+    return redactor.variantBuffers.some((secret) => data.includes(secret));
+}
+
+/** Whether a file holds a secret's bytes, read in chunks (a video can be large), each overlapping the last by a secret's length. */
+async function fileHoldsASecret(file: string, redactor: Redactor) {
+    const overlap = Math.max(0, ...redactor.variantBuffers.map((secret) => secret.length)) - 1;
+    let tail = Buffer.alloc(0);
+    for await (const chunk of createReadStream(file, { highWaterMark: 1024 * 1024 })) {
+        const window = Buffer.concat([tail, chunk as Buffer]);
+        if (holdsASecret(window, redactor)) return true;
+        tail = window.subarray(Math.max(0, window.length - overlap));
+    }
+    return false;
+}
+
 export async function scrubZipBuffer(buffer: Buffer, redactor: Redactor) {
     const entries = await readZip(buffer);
     let changed = false;
 
     const scrubbed = entries.map((entry) => {
         if (isBinaryName(entry.name)) {
+            // TFP-319 (finding 18): an image, video or PDF can't be scrubbed without corrupting it, but it's still scanned:
+            // one holding a secret takes its zip with it (the caller removes what can't be scrubbed).
+            if (holdsASecret(entry.data, redactor)) throw new Error(`${entry.name} holds a credential or session value and can't be scrubbed`);
             return entry;
         }
 
@@ -323,32 +343,23 @@ async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | 
         return { file, action: "scrubbed" };
     }
 
-    if (BINARY_EXTENSIONS.has(extension)) {
+    // TFP-319 (finding 18): an image, video or PDF, and any type it doesn't know, can't be scrubbed without risking
+    // corrupting it; so if it holds a secret it can't be kept. Before, images, video and PDF weren't scanned at all.
+    if (!TEXT_EXTENSIONS.has(extension)) {
+        if (!(await fileHoldsASecret(file, redactor))) return null;
+        await rm(file, { force: true });
+        return { file, action: "removed", reason: BINARY_EXTENSIONS.has(extension) ? "an image, video, font or PDF that contains a credential or session value" : "an unrecognized file type that contains a credential or session value" };
+    }
+
+    const text = await readFile(file, "utf8");
+    const redacted = redactor.redact(text);
+
+    if (redacted === text) {
         return null;
     }
 
-    const original = await readFile(file);
-
-    if (TEXT_EXTENSIONS.has(extension)) {
-        const text = original.toString("utf8");
-        const redacted = redactor.redact(text);
-
-        if (redacted === text) {
-            return null;
-        }
-
-        await writeFile(file, redacted, "utf8");
-        return { file, action: "scrubbed" };
-    }
-
-    // An unrecognized type: it cannot be scrubbed without risking corrupting
-    // it, so if it holds a secret it cannot be kept.
-    if (redactor.variantBuffers.some((secret) => original.includes(secret))) {
-        await rm(file, { force: true });
-        return { file, action: "removed", reason: "an unrecognized file type that contains a credential or session value" };
-    }
-
-    return null;
+    await writeFile(file, redacted, "utf8");
+    return { file, action: "scrubbed" };
 }
 
 // Scrubs every artifact a run produced, in place, before anything is
