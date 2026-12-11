@@ -239,12 +239,19 @@ test("TFP-301: while a run is shown, nothing on the page has a backdrop filter, 
 
 // Phase 45 (TFP-230, owner decision 2026-11-30, condition 3): a sandboxed suite's progress lines are shown as text,
 // never as HTML. A suite the client wrote runs in the sandbox (decision 1); its test's title holds markup.
+// Both tests need Docker, and fail without it (TFP-319 finding 7): neither skips.
+const needsDocker = "this needs Docker: the title comes only from the sandbox's progress lines";
+const needsDockerForReport = "this needs Docker: the test must run in the sandbox, not be Not run";
+type XssWindow = { __mrOnionXss?: number };
+
 test("TFP-230: a sandboxed test's title from its progress lines is shown as text on the run page, never as HTML", async ({ page, request }) => {
     test.setTimeout(240_000);
+    // The title is written with an escape in the suite's code (\x3c is "<" once the code is read), so the planned list,
+    // which skips a title with an escape, can't seed it: the real title reaches the screen only from a progress line.
     const title = "<img src=x onerror=window.__mrOnionXss=1> waits";
     const accepted = await request.post("/api/run", {
         data: {
-            code: `import { test } from '@playwright/test';\n\ntest.describe('Functional Coverage', () => {\n  test('${title}', async () => {\n    await new Promise((resolve) => setTimeout(resolve, 60_000));\n  });\n});\n`,
+            code: `import { test } from '@playwright/test';\n\ntest.describe('Functional Coverage', () => {\n  test('\\x3cimg src=x onerror=window.__mrOnionXss=1> waits', async () => {\n    await new Promise((resolve) => setTimeout(resolve, 60_000));\n  });\n});\n`,
             selectedPractices: ["functional"],
             auditMode: "fast",
         },
@@ -255,9 +262,43 @@ test("TFP-230: a sandboxed test's title from its progress lines is shown as text
         // The page follows the run its session holds (TFP-294), as when the tester comes back to it.
         await page.addInitScript((id) => window.sessionStorage.setItem("mronion.run.activeRunId", JSON.stringify(id)), runId);
         await page.goto("/");
-        // Running, from the sandbox's progress lines: the title is the text itself.
-        await expect(page.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 120_000 });
-        expect(await page.evaluate(() => (window as unknown as { __mrOnionXss?: number }).__mrOnionXss), "the title's handler never ran").toBeUndefined();
+        // Running, from the sandbox's progress lines: the title is the text itself, and the run hasn't finished (the test
+        // waits 60 s), so it isn't the finished report's. Without Docker the run ends at once, the test Not run.
+        await expect(page.getByText(title, { exact: true }).first(), needsDocker).toBeVisible({ timeout: 120_000 });
+        const status = (await (await request.get(`/api/run?runId=${runId}`)).json()) as { runStatus: string };
+        expect(status.runStatus, `the title was shown while the run was running; ${needsDocker}`).toBe("running");
+        expect(await page.evaluate(() => (window as unknown as XssWindow).__mrOnionXss), "the title's handler never ran").toBeUndefined();
+        expect(await page.locator("img[src='x']").count(), "no element was made from the title").toBe(0);
+    } finally {
+        await request.delete("/api/run", { data: { runId } });
+    }
+});
+
+// The same in the report view: a sandboxed test that passes, its title in the finished run's Execution tab.
+test("TFP-230: a sandboxed test's title in the finished report is shown as text, never as HTML", async ({ page, request }) => {
+    test.setTimeout(240_000);
+    const title = "<img src=x onerror=window.__mrOnionXss=2> passes";
+    const accepted = await request.post("/api/run", {
+        data: {
+            code: `import { test } from '@playwright/test';\n\ntest.describe('Functional Coverage', () => {\n  test('${title}', async () => {});\n});\n`,
+            selectedPractices: ["functional"],
+            auditMode: "fast",
+        },
+    });
+    expect(accepted.status()).toBe(202);
+    const { runId } = (await accepted.json()) as { runId: string };
+    try {
+        await page.addInitScript((id) => window.sessionStorage.setItem("mronion.run.activeRunId", JSON.stringify(id)), runId);
+        await page.goto("/");
+        await expect(page.getByText("Release readiness at a glance")).toBeVisible({ timeout: 180_000 });
+        // The record came from the sandbox and the test passed there: not a Not run.
+        const finished = (await (await request.get(`/api/run?runId=${runId}`)).json()) as { result: { output: string; report: { execution: Array<{ title: string; status: string }> } } };
+        expect(finished.result.output, `the run's output says it ran in the sandbox; ${needsDockerForReport}`).toContain("the model-written tests ran in the Docker sandbox");
+        expect(finished.result.report.execution.find((record) => record.title === title)?.status, `the test passed in the sandbox; ${needsDockerForReport}`).toBe("Passed");
+        await page.getByRole("button", { name: "Execution", exact: true }).click();
+        const row = page.getByText(title, { exact: true }).first();
+        await expect(row, "the report's title is the text itself").toBeVisible();
+        expect(await page.evaluate(() => (window as unknown as XssWindow).__mrOnionXss), "the title's handler never ran").toBeUndefined();
         expect(await page.locator("img[src='x']").count(), "no element was made from the title").toBe(0);
     } finally {
         await request.delete("/api/run", { data: { runId } });
