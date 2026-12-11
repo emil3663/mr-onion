@@ -24,8 +24,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { addressRefusal } from "../../../sandbox/addresses.mjs";
-import { startProxy } from "../../../sandbox/proxy.mjs";
-import { describeRefusal, mrOnionOwnPorts, parseRefusalLine, readRefusals, REFUSAL_LOG, sandboxAllowList } from "./network.ts";
+import { HOST_NAME as PROXY_HOST_NAME, startProxy } from "../../../sandbox/proxy.mjs";
+import { describeRefusal, HOST_NAME, mrOnionOwnPorts, parseRefusalLine, readRefusals, REFUSAL_LOG, sandboxAllowList } from "./network.ts";
 import { isOwnAddress, startRelays } from "./relay.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-network-test-"));
@@ -322,6 +322,10 @@ test("TFP-319 (finding 4): a flood of hosts that escape to many bytes each can't
     const read = await readRefusals(out);
     assert.equal(read.problem, null, `the log is read: ${read.problem}`);
     assert.ok(read.refused.some((refusal) => refusal.host === "exfil.example"), `exfil.example is named: ${read.refused.length} named, ${read.unreadable} unreadable`);
+});
+
+test("TFP-319 (finding 4, Ponytail): the proxy lets through the same host shape its log's reader shows, so its lines stay under the reader's limit", () => {
+    assert.equal(PROXY_HOST_NAME.source, HOST_NAME.source);
 });
 
 test("TFP-229: a local pair this Docker engine has no route for is refused as such, not as outside the allowed set", async () => {
