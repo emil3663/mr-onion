@@ -231,13 +231,14 @@ test("Mr Onion's own server", async ({ page }) => {
     }
 });
 
+// Runs on a developer's machine only: nightly skips it, by design (TFP-319 finding 37).
 // Acceptance Criteria 3's second half, on the local with-bugs Toolshop (D26, in WSL): started with
 // scripts/toolshop-local/start-toolshop.ps1 -Sprint sprint5-with-bugs. Skips with that reason when it isn't answering.
 // In this process, each answer read to its end: a child process that exits with fetches still open trips a libuv
 // assertion on Windows (exit 3221226505), which made an earlier probe skip with the Toolshop running.
 const toolshopSkip = await Promise.all([4200, 8091].map((port) => fetch(`http://localhost:${port}/`, { signal: AbortSignal.timeout(5000) }).then((answer) => answer.arrayBuffer()))).then(
     () => false as const,
-    () => "needs the local with-bugs Toolshop on localhost:4200 and localhost:8091 (scripts/toolshop-local/start-toolshop.ps1 -Sprint sprint5-with-bugs)",
+    () => "needs the local with-bugs Toolshop on localhost:4200 and localhost:8091 (scripts/toolshop-local/start-toolshop.ps1 -Sprint sprint5-with-bugs); it runs only on a developer's machine, never in CI (nightly has no Toolshop), so AC3's Toolshop half is local evidence only",
 );
 
 test("TFP-229: on the local with-bugs Toolshop, a sandboxed test reaches the app and its calls to localhost:8091, and passes as the same test does on the host", { skip: needsDocker || toolshopSkip, timeout: 25 * 60_000 }, async () => {
