@@ -212,7 +212,10 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         const local = await generateLocalSuite(localModel, buildGenerationMessages(requestContext, area), area);
         if (!local.ok) return respond({ code: suite, generatedBy: "fallback", fallbackReason: local.reason, ...(local.model ? { model: local.model } : {}), ...scope, gates: local.gates });
         const placed = placeInBlock(() => mergeComprehensiveScenarios(suite, local.code, local.model, normalizedRunMode));
-        if (placed.merged === null) return respond({ code: suite, generatedBy: "fallback", fallbackReason: "invalid_output", model: local.model, ...scope, gates: [...local.gates, placed.gate] });
+        if (placed.merged === null) {
+            console.error(`[api/generate] ${local.model}'s scenarios could leave their block, or run outside its tests, once appended to the Comprehensive suite, using it alone: ${placed.gate.evidence[0]}`);
+            return respond({ code: suite, generatedBy: "fallback", fallbackReason: "invalid_output", model: local.model, ...scope, gates: [...local.gates, placed.gate] });
+        }
         const merged = placed.merged;
         let mergeErrors: string[];
         try {
@@ -258,7 +261,7 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         // standalone check accepted (another import, a clashing name).
         const placed = placeInBlock(() => mergeLocalSuite(generated.code, local.code, local.model, gapAreas));
         if (placed.merged === null) {
-            console.error(`[api/generate] ${local.model}'s tests could leave their block once appended to the template suite, using template alone: ${placed.gate.evidence[0]}`);
+            console.error(`[api/generate] ${local.model}'s tests could leave their block, or run outside its tests, once appended to the template suite, using template alone: ${placed.gate.evidence[0]}`);
             return respond(gapFillFallback(generated.code, "invalid_output", gapAreas, notApplicableAreas, [...local.gates, placed.gate], local.model));
         }
         const merged = placed.merged;

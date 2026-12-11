@@ -1,5 +1,5 @@
 import { routeAddedVisits, routePageVisits } from "./page-visits";
-import { outsideOneFunctionBody } from "@/lib/gap-writer/code-check";
+import { outsideOneFunctionBody, runsAtLoad } from "@/lib/gap-writer/code-check";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { gateDetails, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
 import { escapeForSingleQuotedString } from "./mock/format";
@@ -105,7 +105,8 @@ export class ModelCodeOutsideBlock extends Error {}
  * tests off. Placed code that is exactly one function body stays inside.
  */
 export function assertInsideBlock(placed: string) {
-    const why = outsideOneFunctionBody(placed);
+    // Inside the block, the skip still reaches only its tests: what the block runs as the file loads is refused too.
+    const why = outsideOneFunctionBody(placed) ?? runsAtLoad(placed);
     if (why) throw new ModelCodeOutsideBlock(why);
 }
 

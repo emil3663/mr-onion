@@ -400,8 +400,10 @@ test("Option B: code that passes on its own but breaks once appended is dropped 
     fakeOpenAi([CATALOG_ID], (_req, res) => json(res, 200, completion(withImport)));
     useOllama();
     const body = await expectFallback("invalid_output");
-    const merged = body.gates.find((g: { gate: string }) => g.gate === "merged suite type check");
-    assert.equal(merged.verdict, "rejected");
+    // TFP-319 (GEN-113): an import can't sit in the block, so the block's gate names it before the merged type check runs.
+    const block = body.gates.find((g: { gate: string }) => g.gate === "model code in its block");
+    assert.equal(block.verdict, "rejected");
+    assert.match(block.evidence[0], /^code that runs when the file loads, outside any test: import \{ readFileSync \}/);
     assert.equal(body.gates.find((g: { gate: string }) => g.gate === "type check").verdict, "kept");
 });
 
