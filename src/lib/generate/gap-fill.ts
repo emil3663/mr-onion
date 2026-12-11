@@ -1,7 +1,7 @@
 import { routeAddedVisits, routePageVisits } from "./page-visits";
 import { outsideOneFunctionBody, runsAtLoad } from "@/lib/gap-writer/code-check";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
-import { gateDetails, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
+import { gateDetails, MODEL_ACTIVE_REASON, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
 import { escapeForSingleQuotedString } from "./mock/format";
 import { SUITE_TITLES } from "./mock/suite";
 import type { BestPracticeArea } from "./mock/types";
@@ -59,6 +59,20 @@ export function openAiGate(areas: readonly string[]): TestGate {
 
 export function openAiSkipReason(model: string) {
     return `test written by OpenAI (${model}): it may submit forms on the live site, so it only runs when ${INTERACTIVE_ENV_VAR}=1 is set for the run`;
+}
+
+/**
+ * TFP-319 (planning session, 2026-12-11): a suite OpenAI wrote runs whole in the sandbox, and Playwright runs what its
+ * describe holds outside its tests as it loads the file, which the describe's test.skip doesn't reach. So when its gate
+ * is closed for the run it isn't loaded at all: each test is Not run with the gate's reason. `gates` is openAiGates'
+ * reading of the suite; the server writes exactly one, and a suite OpenAI wrote with none isn't loaded either. Null
+ * when it may load: its gates all open.
+ */
+export function openAiSuiteNotLoaded(gates: readonly string[], interactiveOn: boolean, model: string): { reason: string; why: string } | null {
+    if (gates.length === 0) return { reason: "a suite OpenAI wrote carries no gate: it isn't loaded", why: "a suite OpenAI wrote carries no gate" };
+    if (gates.includes("active")) return { reason: MODEL_ACTIVE_REASON, why: "the suite OpenAI wrote is at the active gate, closed for this run (Decision 11)" };
+    if (gates.includes("interactive") && !interactiveOn) return { reason: openAiSkipReason(model), why: "the suite OpenAI wrote is at the interactive gate, closed for this run" };
+    return null;
 }
 
 const IMPORT_START = /^import\b/;

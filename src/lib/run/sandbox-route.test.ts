@@ -151,18 +151,20 @@ test.describe('Gap tests', () => {
 });
 
 test("TFP-230 (review item 3): a suite OpenAI wrote runs in the sandbox whole, though none of its tests is marked model-written", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const { gateOpenAiSuite } = await import("../generate/gap-fill.ts");
     const marker = join(tmpdir(), `mr-onion-tfp230-openai-${randomBytes(4).toString("hex")}`);
-    // Top-level code too, which Playwright runs when it loads the file: it must never load on the host.
-    const suite = `import { test, expect } from '@playwright/test';
+    // Top-level code too, which Playwright runs when it loads the file: it must never load on the host. As the server
+    // writes it (gateOpenAiSuite), at its gate; TFP-319: with interactive tests on, so the gate is open and it loads.
+    const suite = gateOpenAiSuite(`import { test, expect } from '@playwright/test';
 try { process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(marker)}, 'loaded'); } catch {}
 test.use({ baseURL: '${origin}' });
 test('TFFN-001: the home page answers', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('h1')).toHaveText('Route');
 });
-`;
+`, "gpt-test", "interactive");
     try {
-        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, false, null, { generatedBy: "openai", model: "gpt-test" } as never);
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, true, null, { generatedBy: "openai", model: "gpt-test" } as never);
         const job = await finished(snapshot.runId, 20 * 60_000);
         const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
         assert.equal(existsSync(marker), false, "the suite never loaded on the host");
@@ -171,6 +173,38 @@ test('TFFN-001: the home page answers', async ({ page }) => {
         assert.match(job.outputChunks.join(""), /The model-written tests run after them, in the Docker sandbox only/);
     } finally {
         rmSync(marker, { force: true });
+    }
+});
+
+test("TFP-319 (planning session, 2026-12-11): a suite OpenAI wrote whose gate is closed for the run, or that carries no gate, isn't loaded at all: every test is Not run with the gate's reason", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+    const { gateOpenAiSuite, openAiSkipReason } = await import("../generate/gap-fill.ts");
+    const { MODEL_ACTIVE_REASON } = await import("./test-gates.ts");
+    // Code its describe runs as Playwright loads the file, which its test.skip doesn't reach: loaded, it fails the load.
+    const reply = `import { test, expect } from '@playwright/test';
+test.use({ baseURL: '${origin}' });
+throw new Error('MR-ONION-LOADED');
+test('TFFN-001: the home page answers', async ({ page }) => { await page.goto('/'); });
+test('TFFN-002: the heading reads', async ({ page }) => { await page.goto('/'); });
+`;
+    const cases = [
+        { name: "its interactive gate, with interactive tests off", suite: gateOpenAiSuite(reply, "gpt-test", "interactive"), reason: openAiSkipReason("gpt-test"), note: /not loaded: the suite OpenAI wrote is at the interactive gate, closed for this run/ },
+        { name: "its active gate", suite: gateOpenAiSuite(reply, "gpt-test", "active"), reason: MODEL_ACTIVE_REASON, note: /not loaded: the suite OpenAI wrote is at the active gate, closed for this run/ },
+        { name: "no gate", suite: reply, reason: "a suite OpenAI wrote carries no gate: it isn't loaded", note: /not loaded: a suite OpenAI wrote carries no gate/ },
+    ];
+    for (const { name, suite, reason, note } of cases) {
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, false, null, { generatedBy: "openai", model: "gpt-test" } as never);
+        const job = await finished(snapshot.runId, 20 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        const output = job.outputChunks.join("");
+        const shown = `${name}: ${records.map((record) => `${record.title}: ${record.status} (${record.skipReason ?? ""})`).join(" | ")} | ${output.slice(-800)}`;
+        // A record's title is the test's without its TFxx-NNN id.
+        for (const title of ["the home page answers", "the heading reads"]) {
+            const record = records.find((entry) => entry.title.includes(title));
+            assert.equal(record?.status, "Not run", shown);
+            assert.equal(record?.skipReason, reason, shown);
+        }
+        assert.match(output, note, shown);
+        assert.doesNotMatch(output, /MR-ONION-LOADED|ran in the Docker sandbox/, shown);
     }
 });
 

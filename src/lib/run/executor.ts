@@ -22,7 +22,8 @@ import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing
 import { underBothNames } from "@/lib/settings";
 import type { RawTiming } from "@/lib/run/timing";
 import { STANDARD_RUN } from "@/lib/comprehensive/run-mode";
-import { hostUnitRefusal, splitSuite } from "@/lib/run/split";
+import { hostUnitRefusal, openAiGates, splitSuite } from "@/lib/run/split";
+import { openAiSuiteNotLoaded } from "@/lib/generate/gap-fill";
 import { trustedParts } from "@/lib/run/provenance";
 import { startSandboxPass } from "@/lib/sandbox/run-pass";
 import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
@@ -124,6 +125,10 @@ export async function startRunJob(
     // the sandbox. The generation record isn't trusted for that: it comes from the client too.
     const trusted = await trustedParts(baseUrl);
     const units = splitSuite(code, { wholeSuiteModelWritten: generation?.generatedBy === "openai", trusted });
+    // TFP-319 (planning session, 2026-12-11): a suite OpenAI wrote, by its record or by its describe, isn't loaded when
+    // its gate is closed for the run: its describe's own code runs as the file loads, past its test.skip.
+    const gatesOfOpenAi = openAiGates(code);
+    const openAiNotLoaded = generation?.generatedBy === "openai" || gatesOfOpenAi.length > 0 ? openAiSuiteNotLoaded(gatesOfOpenAi, enableInteractive, generation?.model ?? "unknown model") : null;
     // TFP-220 (Decision 3): the site's confirmation, read once as the run starts, gives both the host's row (the caps are
     // lifted on a host it covers while it is valid, replacing TFP-157's stub) and, with TFP-219 (Decisions 4, 7 and 8),
     // the active gate. The run keeps that copy (Decision 1). A closed gate never stops the run.
@@ -409,7 +414,7 @@ export async function startRunJob(
                     const capEnv = requestCapEnv(requestCap, hostLimits.siteDomain);
                     return { url: requestCap.url, token: requestCap.token, perSecond: requestCap.stats().perSecond, siteDomain: hostLimits.siteDomain, notJudgedTitles: capEnv.MRONION_NOT_JUDGED_TITLES, notJudgedReason: capEnv.MRONION_NOT_JUDGED_REASON };
                 })() } : {}),
-            });
+            }, openAiNotLoaded);
         void sandboxPass.then((extra) => mergePasses([...passes.map((pass) => pass.report), ...extra], jsonReportFile, [...passes.map((pass) => pass.timing), ...(extra.length > 0 ? [sandboxTiming] : [])], timingFile))
             .then(markStarved)
             // Phase 42 (TFP-191): failing reused tests on a page that changed are regenerated and re-run
