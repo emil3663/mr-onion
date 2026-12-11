@@ -363,7 +363,7 @@ test.describe('Functional Coverage', () => {
         const snapshot = await startRunJob(suite, ["functional"], "fast", unrecorded);
         const job = await finished(snapshot.runId, 5 * 60_000);
         const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
-        const template = records.find((record) => record.title.includes("the home page answers"));
+        const template = records.find((record) => record.title.includes("TFFN-001: the home page answers"));
         assert.equal(template?.status, "Not run", records.map((record) => `${record.title}: ${record.status}`).join(" | "));
         assert.match(template?.skipReason ?? "", /^sandbox unavailable: start Docker Desktop; Mr Onion has no record of generating this suite's top-level code/, template?.skipReason);
         assert.match(template?.skipReason ?? "", /generate it again/);

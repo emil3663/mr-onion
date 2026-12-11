@@ -104,7 +104,7 @@ function selected(path: string, selection?: { grep?: string | null; grepInvert?:
 
 /**
  * A report with every test of the unit the run kept Not run, with the reason; built from the unit's parsed titles,
- * never run. A test the run's selection leaves out isn't listed, as it wouldn't be had it run.
+ * never run, each as Playwright reports it, its id kept (TFP-319 part 4). A test the run's selection leaves out isn't listed, as it wouldn't be had it run.
  */
 export function notRunReport(code: string, reason: string, selection?: { grep?: string | null; grepInvert?: string | null }, finished?: FinishedBeforeStop): JsonReport {
     const root: JsonSuite = { title: "sandbox.spec.ts", specs: [], suites: [] };
@@ -127,11 +127,11 @@ export function notRunReport(code: string, reason: string, selection?: { grep?: 
             const passed = ended.status === "passed";
             stats[passed ? "expected" : "unexpected"]++;
             const errors = passed ? [] : [{ message: `${ended.status === "timedOut" ? "Timed out" : "Failed"} in the sandbox before the run was stopped (from its progress lines: no report came back)` }];
-            suite.specs.push({ title: unit.title, id: unit.key, tests: [{ projectName: "chromium", status: passed ? "expected" : "unexpected", annotations: [{ type: "progress-lines", description: FROM_PROGRESS_LINES }], results: [{ status: ended.status, duration: ended.duration, retry: 0, errors }] }] });
+            suite.specs.push({ title: playwrightTitle(unit), id: unit.key, tests: [{ projectName: "chromium", status: passed ? "expected" : "unexpected", annotations: [{ type: "progress-lines", description: FROM_PROGRESS_LINES }], results: [{ status: ended.status, duration: ended.duration, retry: 0, errors }] }] });
             continue;
         }
         stats.skipped++;
-        suite.specs.push({ title: unit.title, id: unit.key, tests: [{ projectName: "chromium", status: "skipped", annotations: [{ type: "skip", description: reason }], results: [{ status: "skipped", duration: 0, retry: 0, errors: [] }] }] });
+        suite.specs.push({ title: playwrightTitle(unit), id: unit.key, tests: [{ projectName: "chromium", status: "skipped", annotations: [{ type: "skip", description: reason }], results: [{ status: "skipped", duration: 0, retry: 0, errors: [] }] }] });
     }
     return { suites: [root], errors: [], stats };
 }
