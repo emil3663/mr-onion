@@ -339,3 +339,38 @@ test.describe('Functional Coverage', () => {
         for (const path of Object.values(markers)) rmSync(path, { force: true });
     }
 });
+
+// TFP-319 (finding 31): a suite the server has no record of (pushed out of its last generations, saved before this
+// release, re-run from a saved run) runs in the sandbox whole, template tests and all. With Docker stopped those are
+// Not run too, which AC5's "the rest run as before" doesn't cover, so their reason must say why, not only Docker's.
+test("TFP-319 (finding 31): with Docker not answering, a template suite the server has no record of is Not run with a reason that says so, not only Decision 5's", { skip: needsChromium, timeout: 10 * 60_000 }, async () => {
+    // Its own address, so nothing recorded for the other tests' site counts: as for a suite the record no longer holds.
+    const unrecorded = `http://localhost:${(site.address() as AddressInfo).port}`;
+    const suite = `import { test, expect } from '@playwright/test';
+
+test.use({ baseURL: '${unrecorded}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+  });
+});
+`;
+    const saved = { DOCKER_HOST: process.env.DOCKER_HOST, DOCKER_CONTEXT: process.env.DOCKER_CONTEXT };
+    process.env.DOCKER_HOST = "tcp://127.0.0.1:9";
+    process.env.DOCKER_CONTEXT = "";
+    try {
+        const snapshot = await startRunJob(suite, ["functional"], "fast", unrecorded);
+        const job = await finished(snapshot.runId, 5 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        const template = records.find((record) => record.title.includes("the home page answers"));
+        assert.equal(template?.status, "Not run", records.map((record) => `${record.title}: ${record.status}`).join(" | "));
+        assert.match(template?.skipReason ?? "", /^sandbox unavailable: start Docker Desktop; Mr Onion has no record of generating this suite's top-level code/, template?.skipReason);
+        assert.match(template?.skipReason ?? "", /generate it again/);
+    } finally {
+        for (const [name, value] of Object.entries(saved)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
+});
