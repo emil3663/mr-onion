@@ -2748,6 +2748,16 @@ fixture.
     - The limit is `min(4, max(2, NCPU − 2), NCPU)`, from `docker info`'s
       NCPU, read once per process and read again after a refusal. It is 2
       when Docker reports no count.
+      **Amended 2026-12-11 (TFP-319 part 4, `e55fee0` and `66b68a1`):** the
+      readiness check now also reads whether the engine enforces the
+      memory, swap and process limits (finding 24). When `docker info`
+      can't report them (a failed read, a CLI or engine without the
+      fields, or the zeros Docker's CLI prints when the engine's info
+      fails, count 0 included), the sandbox is refused with "sandbox
+      refused: this Docker engine can't enforce the sandbox's limits",
+      not run at 2 CPUs. The count is kept for the process only while
+      all three limits read true. `sandboxCpus` keeps its 2 for no count,
+      but the readiness check no longer reaches it with the info unread.
     - Readiness stays on `docker version`.
     - A limit Docker refuses reads as `SANDBOX_CPU_REFUSED`, never "start
       Docker Desktop".
@@ -3044,7 +3054,9 @@ fixture.
   3. Zone 3, the network: 4, 14, 36, cap-arrivals, `network.test.ts`'s
      crash, `sandbox-network.test.ts:326`.
   4. 8, 11, 23, 24, 31, and the Not-run report's titles keeping their ids
-     (part 2's code review, item 8); then the test-only fixes 7, 9, 25, 37.
+     (part 2's code review, item 8); then the test-only fixes 7, 9, 25, 37,
+     and `sandbox-network.test.ts:326`'s wait moved away from the starved
+     edge (part 3).
   - Docs (finding 30's AC1 text is done; 15) go with the part they belong
     to.
 - **Who does the work:** Opus itself for parts 1–3 and the first half of
@@ -3087,6 +3099,66 @@ fixture.
   their ids, as a real run's do (code review item 8). Registered: D79
   (the sandbox's output folder has no size limit while the container
   runs); the link-removal wording and the macOS reader note (D77).
+- **Part 3 Verified (planning session, 2026-12-11), PR #133 merged
+  2026-12-11 (`main` at `f6a6045`).** Fixed red first: 14 (the proxy
+  tries each checked address) and 4 (the way in was plain HTTP, where
+  `new URL()` decodes `%22`; the proxy now answers 400 to any host that
+  isn't a host name or an IP address, by the reader's own rule, now one
+  rule in one place with a drift test). Test-only: 36 (a sandboxed DNS
+  lookup must fail) and the slot request's error, which now names its
+  cause first. Not reproduced, so not fixed:
+  - **D51 (cap-arrivals):** the next failure will name its code.
+  - **`network.test.ts`'s crash:** only a `process.exit()` in the file or
+    a kill from outside ends a test process with just `'test failed'`,
+    and nothing the file loads calls `process.exit()`. So something else
+    in the full suite most likely ended it. Lead for part 4: whatever in
+    the suite kills processes by id, name or tree.
+  - **`sandbox-network.test.ts:326`:** about 124 ms of slack between its
+    5,024 ms wait and the 4,900 ms that counts as starved. Part 4 moves
+    the fixture away from that edge (the planning session's ruling).
+  Left as rated: the code review's four nits (DNS also accepting
+  `EAI_AGAIN`; the connection log not naming each attempt's address;
+  badly formed hosts leaving no line; addresses tried in DNS order).
+- **Part 4 built (2026-12-11), PR #135 merged 2026-12-11 (`main` at
+  `66b68a1`).** Fixed red first: 8 (downloads
+  off in the sandbox's config), 23 (Docker's client-config proxies given
+  empty in the container), 24 (an engine that says it can't enforce the
+  memory, swap or process limit is refused, under its own reason, "sandbox
+  refused: this Docker engine can't enforce the sandbox's limits"; so are
+  limits `docker info` can't report, which amends TFP-317's 2-CPU fallback:
+  dated line there), 31 (an unrecorded suite's own tests, Not run for want
+  of Docker, say why and what to do), and the Not-run report's titles keep
+  their ids. Test-only: `sandbox-network.test.ts:326` now asserts once the
+  cap is queued (red with the images asked for 1.5 s late; 5 of 5 beside 6
+  busy threads).
+  - **11, the owner's ruling on the code review (Emil, 2026-12-11):** a
+    gap test's sandbox result survives a stale re-check only while the gap
+    test is still in the suite; one the re-check retires (TFP-194) loses
+    it, so the report matches the suite saved. Rejected: keeping it with a
+    note, keeping it in the suite, leaving the mismatch.
+  - **The subagent trial (7, 9, 25, 37):** `implementer` on Sonnet from
+    written briefs, each critiqued on Opus. 25: nightly sets
+    `MRONION_REQUIRE_DOCKER=1`, so a Docker skip fails the night. 9: AC1's
+    route tests need Docker and assert the sandbox ran. 37: the Toolshop
+    test says it runs on a developer's machine only. 7: the finding was
+    half right: with Docker stopped the old test failed; with every
+    progress line dropped it passed, and the new one fails. The critique
+    corrected one wording (a root Linux host also gets `pwuser`) and ran
+    7's dropped-lines case itself.
+  - **AC5 without Docker (the planning session):** a test with Docker at a
+    dead port proves a gap test, a candidate and a promoted entry are Not
+    run and never run on the host (red with both routing guards bypassed).
+  - **`network.test.ts`'s crash, the lead:** the search for process kills
+    found one unguarded tree kill, `src/cli/servers.ts`'s `killTree`
+    (`taskkill /T /F` after the child has exited, no liveness check), which
+    could reach another process only through PID reuse; nothing kills by
+    image name. Not fixed: reported for a ruling.
+  - **Left as rated:** the code review's pre-existing item (the unavailable
+    path's Not-run report written unredacted; jobs.ts redacts the merged
+    report by value before it's stored, so nothing leaves unredacted), and
+    two nits: the unrecorded-suite note also shows when a model-written
+    top-level statement escaped its block; the stand-in engine test skips
+    without a running engine, though it needs only the Docker CLI.
 
 ## Recommended Execution Order
 
