@@ -311,6 +311,19 @@ test("TFP-229: the refusal log stops at its cap with a line saying so; a host lo
     assert.equal(read.unreadable, 0);
 });
 
+test("TFP-319 (finding 4): a flood of hosts that escape to many bytes each can't push the refusal log past what its reader reads: the host refused first is still named", { timeout: 120_000 }, async () => {
+    const { port, lines } = await proxy({ allow: [] });
+    assert.match(await connectVia(port, "exfil.example:443"), /^HTTP\/1\.1 403/);
+    // Node's parser refuses a bare `"` in a request line, but the URL parser decodes %22 in a host name to one, and the
+    // log's JSON writes each as two bytes: 250 of them, each host different, make lines twice a host name's length.
+    for (let index = 0; index < 510; index++) await viaProxy(port, `http://${String(index).padStart(3, "0")}${"%22".repeat(250)}/`, "flood.example");
+    const out = dir();
+    writeFileSync(join(out, REFUSAL_LOG), lines().map((line) => JSON.stringify(line)).join("\n") + "\n");
+    const read = await readRefusals(out);
+    assert.equal(read.problem, null, `the log is read: ${read.problem}`);
+    assert.ok(read.refused.some((refusal) => refusal.host === "exfil.example"), `exfil.example is named: ${read.refused.length} named, ${read.unreadable} unreadable`);
+});
+
 test("TFP-229: a local pair this Docker engine has no route for is refused as such, not as outside the allowed set", async () => {
     const { port, lines } = await proxy({ unrouted: [{ host: "localhost", port: 4200 }] });
     assert.equal((await viaProxy(port, "http://localhost:4200/")).status, 403);

@@ -237,6 +237,7 @@ export function sandboxAllowList(input: { target: string; pageUrls?: Array<strin
     return { remote: [...remote.values()], local: [...local.values()], left: [...left.values()], own };
 }
 
+/** The same shape sandbox/proxy.mjs lets through: keep the two in step (TFP-319 finding 4). */
 const HOST_NAME = /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,62})(\.[a-z0-9_]([a-z0-9_-]{0,62}))*$/;
 const DETAIL = /^[A-Za-z0-9 .:()_,'/-]{0,160}$/;
 
