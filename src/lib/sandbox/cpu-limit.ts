@@ -64,7 +64,8 @@ const ENFORCED = ["memory", "swap", "process"];
  */
 export function readinessFromInfo(info: string, chosen: number): { cpus: number } | { problem: string; reason: typeof SANDBOX_LIMITS_REFUSED } {
     const [ncpu = "", ...flags] = info.trim().split(/\s+/);
-    if (flags.length !== ENFORCED.length) return { reason: SANDBOX_LIMITS_REFUSED, problem: "Mr Onion couldn't read whether this Docker engine can enforce the sandbox's memory, swap and process limits (`docker info` gave no MemoryLimit, SwapLimit and PidsLimit), so it isn't used" };
+    // A count of 0 is no read: Docker's CLI prints zeros, "0 false false false", and exits 0 when the engine's info fails.
+    if (flags.length !== ENFORCED.length || !/^[1-9]\d*$/.test(ncpu)) return { reason: SANDBOX_LIMITS_REFUSED, problem: "Mr Onion couldn't read whether this Docker engine can enforce the sandbox's memory, swap and process limits (`docker info` gave no MemoryLimit, SwapLimit and PidsLimit), so it isn't used" };
     const missing = ENFORCED.filter((_, index) => flags[index] !== "true");
     if (missing.length > 0) return { reason: SANDBOX_LIMITS_REFUSED, problem: `this Docker engine can't enforce the sandbox's ${missing.join(", ")} limit${missing.length > 1 ? "s" : ""} (its cgroup controllers are missing), so it would run without ${missing.length > 1 ? "them" : "it"}` };
     return { cpus: sandboxCpus(ncpu, chosen) };
