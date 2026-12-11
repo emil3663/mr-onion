@@ -275,17 +275,17 @@ export function splitSuite(code: string, options: { wholeSuiteModelWritten?: boo
 
 /**
  * TFP-319 (planning session, 2026-12-11): the gate of each top-level describe gateOpenAiSuite writes (`OpenAI (<model>)`),
- * as the split reads gates (GATE). The server writes exactly one; a suite with none, or one whose describe states no
- * gate, gives fewer.
+ * as the split reads gates (GATE), or null for one that states no gate (the code review). The server writes exactly
+ * one, with its gate.
  */
-export function openAiGates(code: string): string[] {
+export function openAiGates(code: string): Array<string | null> {
     const file = ts.createSourceFile("suite.spec.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const { titleOf, asCall, isDescribe } = routing(file, new Set());
     return file.statements.flatMap((statement) => {
         const entry = asCall(statement);
         if (!entry || !isDescribe(entry.call) || !/^OpenAI \(/.test(titleOf(entry.call) ?? "")) return [];
         const gate = entry.call.arguments.length >= 3 ? GATE.exec(entry.call.arguments[1].getText(file))?.[1] : undefined;
-        return gate ? [gate] : [];
+        return [gate ?? null];
     });
 }
 

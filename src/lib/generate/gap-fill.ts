@@ -65,11 +65,13 @@ export function openAiSkipReason(model: string) {
  * TFP-319 (planning session, 2026-12-11): a suite OpenAI wrote runs whole in the sandbox, and Playwright runs what its
  * describe holds outside its tests as it loads the file, which the describe's test.skip doesn't reach. So when its gate
  * is closed for the run it isn't loaded at all: each test is Not run with the gate's reason. `gates` is openAiGates'
- * reading of the suite; the server writes exactly one, and a suite OpenAI wrote with none isn't loaded either. Null
+ * reading of the suite (null for a describe with no gate); the server writes exactly one, and a suite OpenAI wrote
+ * with none, or with a describe that has none, isn't loaded either. Null
  * when it may load: its gates all open.
  */
-export function openAiSuiteNotLoaded(gates: readonly string[], interactiveOn: boolean, model: string): { reason: string; why: string } | null {
-    if (gates.length === 0) return { reason: "a suite OpenAI wrote carries no gate: it isn't loaded", why: "a suite OpenAI wrote carries no gate" };
+export function openAiSuiteNotLoaded(gates: ReadonlyArray<string | null>, interactiveOn: boolean, model: string): { reason: string; why: string } | null {
+    // None at all, or a describe with none beside another's (the code review): no gate decides it, so it isn't loaded.
+    if (gates.length === 0 || gates.includes(null)) return { reason: "a suite OpenAI wrote carries no gate: it isn't loaded", why: "a suite OpenAI wrote carries no gate" };
     if (gates.includes("active")) return { reason: MODEL_ACTIVE_REASON, why: "the suite OpenAI wrote is at the active gate, closed for this run (Decision 11)" };
     if (gates.includes("interactive") && !interactiveOn) return { reason: openAiSkipReason(model), why: "the suite OpenAI wrote is at the interactive gate, closed for this run" };
     return null;

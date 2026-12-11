@@ -392,6 +392,17 @@ test("TFP-319 (planning session, 2026-12-11): a .only in a sandboxed suite fails
     assert.ok(outcome.notes.some((note) => /Not run: sandbox: Playwright ran no test/.test(note)), outcome.notes.join(" | "));
 });
 
+test("TFP-319 (code review): the Not-run report a load that ran no test leaves is redacted before it's stored, as every other sandbox report is", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const secret = `s3cret-${randomBytes(6).toString("hex")}`;
+    const code = `import { test } from '@playwright/test';\ntest.only('types ${secret} into the form', async () => {});\ntest('left out', async () => {});\n`;
+    const reportFile = join(emptyDir("only-redact-report"), "report.json");
+    const outcome = await runSandboxPass({ code, baseUrl: "", reportFile, artifactDir: emptyDir("only-redact-artifacts"), redactions: [secret], timeoutMs: 10 * 60_000 });
+    const stored = readFileSync(reportFile, "utf8");
+    assert.match(stored, /Playwright ran no test/, outcome.notes.join(" | "));
+    assert.ok(!stored.includes(secret), `the secret isn't in the stored report: ${stored.slice(0, 600)}`);
+});
+
 const sandboxResults = (reportFile: string) => {
     type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ status: string; annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
     const walk = (suite: Suite): Array<{ title: string; status: string; annotation?: string }> => [
