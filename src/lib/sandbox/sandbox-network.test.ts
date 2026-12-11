@@ -128,6 +128,10 @@ test('no way around the proxy from Node', async () => {
     const outcome = await fetch(url, { signal: AbortSignal.timeout(8000) }).then((r) => 'reached ' + r.status, (error) => 'refused ' + (error.cause?.code ?? error.name));
     expect(outcome, url).toMatch(/^refused /);
   }
+  // No DNS beyond the internal network: a name looked up from here could carry data out in the lookup alone (finding 36).
+  const dns = await import('node:dns');
+  const lookedUp = await dns.promises.lookup('example.com').then((answer) => 'resolved ' + answer.address, (error) => 'failed ' + error.code);
+  expect(lookedUp).toMatch(/^failed (ENOTFOUND|EAI_AGAIN)$/);
 });
 `;
     const outputDir = emptyDir("network-out");
@@ -150,7 +154,7 @@ test('no way around the proxy from Node', async () => {
     assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
     if (result.status !== "ran") return;
     assert.equal(result.networkProblem, null);
-    assert.deepEqual(reportTests(result.report).map((t) => `${t.title}: ${t.status}`), ["the local site and its API: passed", "Mr Onion's own API: passed", "a host outside the allowed set: passed", "no way around the proxy from Node: passed"]);
+    assert.deepEqual(reportTests(result.report).map((t) => `${t.title}: ${t.status}`), ["the local site and its API: passed", "Mr Onion's own API: passed", "a host outside the allowed set: passed", "no way around the proxy from Node: passed"], (result.report ?? "").match(/"message": ?"(\\.|[^"\\])*"/g)?.join(" | ").slice(0, 1500));
     assert.equal(mrOnion.hits.length, 0, "nothing reached Mr Onion's own server");
     assert.equal(everywhere.hits.length, 0, "nor a host service on every interface, through the network's gateway");
     assert.ok(!(result.report ?? "").includes(CANARY), "its answer isn't in the results");
