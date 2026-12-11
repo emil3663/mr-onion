@@ -113,3 +113,33 @@ test("TFP-228: only a path inside the output folder is asked for", async () => {
         await refused(out, path, /not a path inside the output folder/);
     }
 });
+
+test("TFP-319 (finding 20): with a live writer swapping a folder on the path for a link to a host folder, the reader never reads the host's file (Linux, where the host can follow a container's links)", { skip: process.platform === "linux" ? false : "the race needs Linux: a Windows host can't follow a link the container makes, and macOS has no /proc to check against (output.ts says so)", timeout: 120_000 }, async () => {
+    const { spawn } = await import("node:child_process");
+    const root = mkdtempSync(join(scratch, "race-"));
+    const out = join(root, "out");
+    const host = join(root, "host");
+    mkdirSync(join(out, "artifacts"), { recursive: true });
+    mkdirSync(host);
+    writeFileSync(join(out, "artifacts", "x"), "SANDBOX");
+    writeFileSync(join(host, "x"), CANARY);
+    // The live writer, in a process of its own: artifacts/ swapped for a link to the host's folder, and back.
+    const swapper = spawn(process.execPath, ["-e", `
+const fs = require("node:fs");
+const a = ${JSON.stringify(join(out, "artifacts"))}, real = a + ".real", host = ${JSON.stringify(host)};
+for (;;) { try { fs.renameSync(a, real); fs.symlinkSync(host, a); fs.unlinkSync(a); fs.renameSync(real, a); } catch {} }`], { stdio: "ignore" });
+    const counts = { host: 0, sandbox: 0, refused: 0 };
+    try {
+        // Measured on the reader before the fix (WSL, Ubuntu): 284 of 20,000 reads returned the host's file.
+        for (let i = 0; i < 20_000; i++) {
+            const read = await readSandboxOutput(out, "artifacts/x");
+            if (!read.ok) counts.refused++;
+            else if (read.content.toString() === CANARY) counts.host++;
+            else counts.sandbox++;
+        }
+    } finally {
+        swapper.kill("SIGKILL");
+    }
+    assert.equal(counts.host, 0, `the host's file was read: ${JSON.stringify(counts)}`);
+    assert.ok(counts.sandbox > 0, `the output folder's own file is still read between swaps: ${JSON.stringify(counts)}`);
+});
