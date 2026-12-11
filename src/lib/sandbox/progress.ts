@@ -38,8 +38,12 @@ function hasExactly(value: object, keys: string[]) {
     return own.length === keys.length && [...keys].sort().every((key, index) => own[index] === key);
 }
 
-/** One line, as the reporter writes it, or null when it doesn't match the schema exactly. */
-export function parseProgressLine(line: string, titles: ReadonlySet<string>): SandboxProgressEvent | null {
+/**
+ * One line, as the reporter writes it, or null when it doesn't match the schema exactly. `tests` is how many tests the
+ * unit holds: a begin event may list ten times as many and ten more. TFP-319 (finding 22): counted by test, not by
+ * distinct title, since a suite repeats a few titles once per page (30 pages of 2 checks: 60 tests, 2 titles).
+ */
+export function parseProgressLine(line: string, titles: ReadonlySet<string>, tests: number = titles.size): SandboxProgressEvent | null {
     if (line.length > MAX_PROGRESS_LINE || !line.startsWith(PROGRESS_PREFIX)) return null;
     let value: unknown;
     try {
@@ -55,7 +59,7 @@ export function parseProgressLine(line: string, titles: ReadonlySet<string>): Sa
         && typeof (entry as { title: unknown }).title === "string" && (entry as { title: string }).title.length <= MAX_TITLE
         && titles.has((entry as { title: string }).title);
     if (event.type === "begin") {
-        if (!hasExactly(event, ["type", "total", "tests"]) || !Array.isArray(event.tests) || event.tests.length > titles.size * 10 + 10) return null;
+        if (!hasExactly(event, ["type", "total", "tests"]) || !Array.isArray(event.tests) || event.tests.length > tests * 10 + 10) return null;
         if (!event.tests.every(test) || event.total !== event.tests.length) return null;
         return { type: "begin", total: event.total, tests: event.tests.map((entry) => ({ id: entry.id, title: entry.title })) };
     }
@@ -76,7 +80,7 @@ export function parseProgressLine(line: string, titles: ReadonlySet<string>): Sa
  * Reads the container's stdout as it comes, in chunks: each whole line is parsed, and each event kept is redacted and
  * handed to `onEvent`. `kept` holds them in order (the record after a stop); `dropped` counts the rest.
  */
-export function sandboxProgressReader(titles: ReadonlySet<string>, redact: (text: string) => string, onEvent: (event: SandboxProgressEvent) => void = () => {}) {
+export function sandboxProgressReader(titles: ReadonlySet<string>, redact: (text: string) => string, onEvent: (event: SandboxProgressEvent) => void = () => {}, tests: number = titles.size) {
     let pending = "";
     let overlong = false;
     let lines = 0;
@@ -94,7 +98,7 @@ export function sandboxProgressReader(titles: ReadonlySet<string>, redact: (text
             state.dropped++;
             return;
         }
-        const event = parseProgressLine(line, titles);
+        const event = parseProgressLine(line, titles, tests);
         if (!event) {
             state.dropped++;
             return;

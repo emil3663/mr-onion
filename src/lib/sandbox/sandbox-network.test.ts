@@ -28,6 +28,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { chromium } from "@playwright/test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
+import { sandboxResults } from "../../test-support/sandbox-report.ts";
 import { mrOnionOwnPorts, sandboxAllowList } from "./network.ts";
 import { runInSandbox, SANDBOX_LABEL, SANDBOX_PROXY, sandboxConfig, sandboxNetworkArgs, sandboxProxyArgs, sandboxPruneArgs, setConnectionLoggingForMeasurement } from "./sandbox.ts";
 
@@ -402,51 +403,6 @@ test("TFP-319 (code review): the Not-run report a load that ran no test leaves i
     assert.match(stored, /Playwright ran no test/, outcome.notes.join(" | "));
     assert.ok(!stored.includes(secret), `the secret isn't in the stored report: ${stored.slice(0, 600)}`);
 });
-
-test("TFP-319 (finding 29): a secret that also appears outside the report's strings (here `true`) is redacted from its strings without breaking the report: the test's result comes back", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
-    const { runSandboxPassOrNotRun } = await import("./run-pass.ts");
-    const code = `import { test, expect } from '@playwright/test';\ntest('speaks plainly', async () => { console.log('it is true'); expect(1).toBe(1); });\n`;
-    const reportFile = join(emptyDir("json-redact-report"), "report.json");
-    const outcome = await runSandboxPassOrNotRun({ code, baseUrl: "", reportFile, artifactDir: emptyDir("json-redact-artifacts"), redactions: ["true"], timeoutMs: 10 * 60_000 });
-    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["speaks plainly: passed"], outcome.notes.join(" | "));
-    const stored = readFileSync(reportFile, "utf8");
-    assert.ok(!/it is true/.test(stored), "the secret is still redacted from the report's strings (the test's stdout)");
-});
-
-test("TFP-319 (finding 17): tests whose titles carry an id (`TFFU-001: ...`) keep their live progress, and after a stop a finished one keeps its result", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
-    const { runSandboxPass } = await import("./run-pass.ts");
-    const code = `import { test, expect } from '@playwright/test';
-test.describe('Functional Coverage', () => {
-  test('TFFU-001: first completes before stop', async () => { expect(1).toBe(1); });
-  test('TFFU-002: second is interrupted by stop', async () => { await new Promise((resolve) => setTimeout(resolve, 60000)); });
-});
-`;
-    const stop = new AbortController();
-    const seen: string[] = [];
-    const reportFile = join(emptyDir("progress-ids-report"), "report.json");
-    const outcome = await runSandboxPass({
-        code, baseUrl: "", reportFile, artifactDir: emptyDir("progress-ids-artifacts"), redactions: [], timeoutMs: 10 * 60_000, signal: stop.signal,
-        onProgress: (event) => {
-            seen.push(event.type === "begin" ? `begin ${event.total}` : `${event.type} ${event.title}`);
-            if (event.type === "test-begin" && event.title === "TFFU-002: second is interrupted by stop") stop.abort();
-        },
-    });
-    // Without the stop the test would wait out its 60 s and pass the rest of this test; the stop never comes if no line is read.
-    assert.deepEqual(seen, ["begin 2", "test-begin TFFU-001: first completes before stop", "test-end TFFU-001: first completes before stop", "test-begin TFFU-002: second is interrupted by stop"], `live, as they happened: ${outcome.notes.join(" | ")}`);
-    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status} (${entry.annotation})`), [
-        "first completes before stop: passed (progress-lines)",
-        "second is interrupted by stop: skipped (skip)",
-    ]);
-});
-
-const sandboxResults = (reportFile: string) => {
-    type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ status: string; annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
-    const walk = (suite: Suite): Array<{ title: string; status: string; annotation?: string }> => [
-        ...suite.specs.map((spec) => ({ title: spec.title, status: spec.tests[0]?.results[0]?.status ?? "none", annotation: spec.tests[0]?.annotations?.[0]?.type })),
-        ...(suite.suites ?? []).flatMap(walk),
-    ];
-    return (JSON.parse(readFileSync(reportFile, "utf8")) as { suites: Suite[] }).suites.flatMap(walk);
-};
 
 test("TFP-230 (owner, 2026-11-30): a sandboxed suite's progress comes out live; stopped, the tests that finished keep their results from its progress lines, stored with the run, and the rest are Not run", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
     const { runSandboxPass, FROM_PROGRESS_LINES } = await import("./run-pass.ts");
