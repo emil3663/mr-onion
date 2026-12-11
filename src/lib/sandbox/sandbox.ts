@@ -207,6 +207,10 @@ export const SANDBOX_ENV_ALLOWED = [
     "MRONION_TIMING_FILE",
 ] as const;
 
+// TFP-319 (finding 23): Docker's client adds its config's `proxies` (a password included) to every `docker run`; each
+// is given empty, which Docker leaves as given. The browser reaches the run's proxy through its Playwright config.
+const DOCKER_CONFIG_PROXY_ENV = ["HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY"].flatMap((name) => [name, name.toLowerCase()]);
+
 /** Where the test container finds the proxy on the run's network. */
 export const SANDBOX_PROXY = "http://proxy:3128";
 
@@ -253,6 +257,7 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
         if (REFUSED_ENV.test(key)) throw new Error(`sandbox: ${key} may not be set for a sandbox run: no credential, key or loader setting enters it`);
         environment.push("--env", `${key}=${value}`);
     }
+    for (const name of DOCKER_CONFIG_PROXY_ENV) environment.push("--env", `${name}=`);
     return [
         "run", "--rm", "--init",
         "--name", name,

@@ -109,7 +109,9 @@ test("TFP-228: the container gets every limit, two mounts (three when signed in)
     const signedIn = sandboxRunArgs("n", "img", "/specs", "/out", "/auth/state.json", {});
     assert.equal(signedIn.filter((_, i) => signedIn[i - 1] === "--mount").at(-1), "type=bind,source=/auth/state.json,target=/sandbox/state/state.json,readonly");
     // Each environment entry is NAME=value: none can be filled in from the host.
-    assert.deepEqual(args.filter((_, i) => args[i - 1] === "--env"), ["HOME=/tmp", "FORCE_COLOR=0", "MRONION_INTERACTIVE=0"]);
+    // TFP-319 (finding 23): then each proxy setting Docker's client config could add, set empty.
+    const proxyNames = ["HTTP_PROXY", "HTTPS_PROXY", "FTP_PROXY", "ALL_PROXY", "NO_PROXY"].flatMap((name) => [`${name}=`, `${name.toLowerCase()}=`]);
+    assert.deepEqual(args.filter((_, i) => args[i - 1] === "--env"), ["HOME=/tmp", "FORCE_COLOR=0", "MRONION_INTERACTIVE=0", ...proxyNames]);
     // The container ends itself at the run's limit, whatever the host does.
     assert.equal(value("--entrypoint"), "/usr/bin/timeout");
     assert.deepEqual(args.slice(args.indexOf("img") + 1), ["-s", "KILL", "600s", "/sandbox/node_modules/.bin/playwright", "test", "--config", "/sandbox/specs/playwright.config.mjs"]);
@@ -407,4 +409,24 @@ test('the client', async ({ page }) => {
     assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
     const [only] = reportTests(result.status === "ran" ? result.report : null);
     assert.equal(only?.status, "passed", result.status === "ran" ? (result.report ?? "").slice(0, 1500) : "");
+});
+
+// TFP-319 (finding 23): Docker's client config (`proxies` in config.json) adds the proxy settings to every `docker run`,
+// a password in them included, which Mr Onion's own redaction never sees. None may reach the test container.
+test("TFP-319 (finding 23): a proxy set in Docker's client config, password and all, doesn't reach the test container", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const config = emptyDir("docker-config");
+    const proxy = "http://ops:Pr0xy-Secret-9@proxy.corp:3128";
+    writeFileSync(join(config, "config.json"), JSON.stringify({ proxies: { default: { httpProxy: proxy, httpsProxy: proxy, ftpProxy: proxy, allProxy: proxy, noProxy: "localhost" } } }));
+    // A config folder of its own has no context, so the engine is named directly.
+    const host = spawnSync("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], { encoding: "utf8" }).stdout.trim();
+    const spec = `import { test, expect } from '@playwright/test';
+test('reads its environment', () => {
+  const set = Object.entries(process.env).filter(([name, value]) => /proxy/i.test(name) && value).map(([name, value]) => name + '=' + value);
+  expect(set).toEqual([]);
+});
+`;
+    const result = await runInSandbox({ specs: [{ name: "proxy-env.spec.ts", content: spec }], outputDir: emptyDir("proxy-env-out"), dockerEnv: { ...process.env, DOCKER_CONFIG: config, DOCKER_HOST: host, DOCKER_CONTEXT: "" } });
+    assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
+    const [only] = reportTests(result.status === "ran" ? result.report : null);
+    assert.equal(only?.status, "passed", result.status === "ran" ? (result.report ?? "").match(/"message": ?"(\\.|[^"\\])*"/)?.[0]?.replace(/\\u001b\[[0-9;]*m/g, "").slice(0, 900) : "");
 });
