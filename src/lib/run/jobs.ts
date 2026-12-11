@@ -241,7 +241,7 @@ async function finalizeRunJobUnredacted(job: RunJob) {
         const removed = scrubNotes.filter((note) => note.action === "removed").length;
         // TFP-319 (finding 5): a run with no login only ever removes (links), and has nothing to redact.
         job.outputChunks.push(redactor.isEmpty
-            ? `Mr Onion removed ${removed} captured artifact(s) it never reads or keeps (links, or not regular files).\n`
+            ? `Mr Onion removed ${removed} captured artifact(s) it never reads or keeps (links, folders it couldn't list, or not regular files).\n`
             : `Mr Onion redacted this run's login credentials and session from ${scrubNotes.length - removed} captured artifact(s)${removed > 0 ? ` and removed ${removed} that could not be scrubbed` : ""}.\n`
         );
     }
