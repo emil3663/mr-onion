@@ -154,6 +154,65 @@ test.describe('Gap tests', () => {
     }
 });
 
+// TFP-319 part 4 (the planning session, on the code review's nit): with the tests above needing Docker, this one proves
+// AC5 without it: Docker stopped is never a way onto the host. The model-written tests are Not run, and none ran here.
+test("TFP-319: with Docker not answering, a gap test, a candidate and a promoted entry are Not run and never run on the host; the template's own test does", { skip: needsChromium, timeout: 10 * 60_000 }, async () => {
+    const marker = (name: string) => join(tmpdir(), `mr-onion-tfp319-down-${name}-${randomBytes(4).toString("hex")}`);
+    const markers = { gap: marker("gap"), candidate: marker("candidate"), promoted: marker("promoted"), template: marker("template") };
+    const write = (path: string) => `try { (await import('node:fs')).writeFileSync(${JSON.stringify(path)}, 'ran'); } catch {}`;
+    const suite = `import { test } from '@playwright/test';
+
+test.use({ baseURL: '${origin}' });
+
+test.describe('Functional Coverage', () => {
+  test('TFFN-001: the home page answers', { annotation: { type: 'gate', description: 'read-only' } }, async ({ page }) => {
+    await page.goto('/');
+    ${write(markers.template)}
+  });
+
+  test('library promoted.p1: Route [heading] on /', { annotation: [{ type: 'gate', description: 'read-only' }] }, async () => {
+    ${write(markers.promoted)}
+  });
+});
+
+test.describe('Candidate tests', () => {
+  test('candidate c1: Route on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'candidate', description: 'c1' }] }, async () => {
+    ${write(markers.candidate)}
+  });
+});
+
+test.describe('Gap tests', () => {
+  test('gap test: Route on /', { annotation: [{ type: 'gate', description: 'read-only' }, { type: 'gap-test', description: 'k1' }] }, async () => {
+    ${write(markers.gap)}
+  });
+});
+`;
+    // A daemon address nothing listens on: the CLI is there, the engine isn't, as when Docker Desktop is stopped.
+    const saved = { DOCKER_HOST: process.env.DOCKER_HOST, DOCKER_CONTEXT: process.env.DOCKER_CONTEXT };
+    process.env.DOCKER_HOST = "tcp://127.0.0.1:9";
+    process.env.DOCKER_CONTEXT = "";
+    try {
+        await recordProvenance(origin, suite); // the server's suite: only its template test belongs on the host
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin);
+        const job = await finished(snapshot.runId, 5 * 60_000);
+        const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
+        const shown = records.map((record) => `${record.title}: ${record.status} ${record.skipReason ?? ""}`).join(" | ");
+        assert.equal(existsSync(markers.template), true, `the template's test ran on the host: ${shown}`);
+        for (const name of ["gap", "candidate", "promoted"] as const) assert.equal(existsSync(markers[name]), false, `the ${name} test never ran on the host: ${shown}`);
+        for (const title of ["gap test: Route on /", "candidate c1: Route on /", "library promoted.p1: Route [heading] on /"]) {
+            const record = records.find((entry) => entry.title.includes(title));
+            assert.equal(record?.status, "Not run", `${title}: ${shown}`);
+            assert.equal(record?.skipReason, "sandbox unavailable: start Docker Desktop", `${title}: ${shown}`);
+        }
+    } finally {
+        for (const path of Object.values(markers)) rmSync(path, { force: true });
+        for (const [name, value] of Object.entries(saved)) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
+});
+
 test("TFP-230 (review item 3): a suite OpenAI wrote runs in the sandbox whole, though none of its tests is marked model-written", { skip: needsChromium || needsDocker, timeout: 25 * 60_000 }, async () => {
     const { gateOpenAiSuite } = await import("../generate/gap-fill.ts");
     const marker = join(tmpdir(), `mr-onion-tfp230-openai-${randomBytes(4).toString("hex")}`);
