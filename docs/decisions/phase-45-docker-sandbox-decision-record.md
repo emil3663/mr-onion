@@ -3057,6 +3057,21 @@ fixture.
   Stop for the planning session's verification after each part.
 - **After part 4, once, on final `main`:** the full unit suite, the full
   regression run and `check:template-unchanged`.
+- **Part 1 Verified (planning session, 2026-12-11), PR #130 merged
+  2026-12-11 (`main` at `9c702ec`).** Finding 10 is fixed in two layers:
+  the local model's code is checked exactly as it is placed, as one
+  function body; and only `test` calls with plain arguments and plain
+  declarations may run as the file loads (`.only` refused). Found on the
+  way and fixed in this part: OpenAI's suite ran its describes' own code
+  at load with its gate closed, so a suite that runs whole in the sandbox
+  is no longer loaded when its gate is closed, every test Not run with
+  the gate's reason; `forbidOnly` in both Playwright configs; a load that
+  runs no test is Not run with Playwright's reason, redacted. Proved, not
+  assumed: Playwright runs no `beforeAll` in a block whose tests are all
+  skipped (1 and 3 workers, with a control). Kept as it is, with reasons:
+  the split's per-part trust, since every data-changing template test
+  carries its own skip in its body (checked by the planning session).
+  Registered: D78 (the title parser's blind spots).
 
 ## Recommended Execution Order
 
