@@ -105,7 +105,8 @@ export function notRunReport(code: string, reason: string, selection?: { grep?: 
     const root: JsonSuite = { title: "sandbox.spec.ts", specs: [], suites: [] };
     const stats = { duration: 0, expected: 0, unexpected: 0, flaky: 0, skipped: 0 };
     for (const unit of parseTestUnits(code)) {
-        if (!selected([...unit.describe, unit.title].join(" "), selection)) continue;
+        // As Playwright's --grep sees it, the id included: selection.ts's patterns are the titles as written (part 2's review).
+        if (!selected([...unit.describe, playwrightTitle(unit)].join(" "), selection)) continue;
         let suite = root;
         for (const title of unit.describe) {
             let next = (suite.suites ?? []).find((child) => child.title === title);
