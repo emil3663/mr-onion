@@ -12,7 +12,11 @@
  * fixed set, times in ms from each component's own start, byte counts and how it ended.
  */
 import { isIP } from "node:net";
+import { HOST_NAME } from "./network";
 import { readSandboxOutput } from "./output";
+
+/** The reader's host shape (network.ts), the proxy's too: one rule, not a copy (TFP-319, Ponytail). */
+export { HOST_NAME };
 
 /** The proxy's connection log, in its output folder: a file of its own, apart from the refusal log (refused.jsonl). */
 export const CONNECTION_LOG = "connections.jsonl";
@@ -27,7 +31,6 @@ const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIO
 const REQUEST_ENDS = new Set(["finished", "closed", "refused", "bad-request", "client-gone", "upstream-error", "timeout", "open-at-stop", "no-connect"]);
 const CLIENT_ENDS = new Set(["closed", "error", "open-at-stop"]);
 const CODE = /^[A-Z][A-Z0-9_]{1,31}$/;
-const HOST_NAME = /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,62})(\.[a-z0-9_]([a-z0-9_-]{0,62}))*$/;
 
 export interface ProxyRequestLine {
     k: "req";
