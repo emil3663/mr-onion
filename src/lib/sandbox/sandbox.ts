@@ -229,6 +229,8 @@ export default {
         // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.
         ...${JSON.stringify(RUN_CONTEXT_OPTIONS)},
         headless: true,${signedIn ? "\n        storageState: '/sandbox/state/state.json'," : ""}${proxied ? `\n        proxy: { server: '${SANDBOX_PROXY}', bypass: '<-loopback>' },` : ""}
+        // TFP-319 (finding 8): no downloads, as in the host's runs (playwright.config.ts, TFP-292).
+        acceptDownloads: false,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'retain-on-failure',

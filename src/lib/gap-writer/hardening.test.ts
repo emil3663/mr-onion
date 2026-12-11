@@ -306,6 +306,9 @@ test("TFP-319: the host's runs refuse a suite with .only: nothing runs, and Play
 test("TFP-292: every run's browser has downloads off", async () => {
     const config = (await import("../../../playwright.config.ts")).default as { use?: { acceptDownloads?: boolean } };
     assert.equal(config.use?.acceptDownloads, false);
+    // TFP-319 (finding 8): and the sandbox's, which model-written tests run under (sandbox-pass.test.ts runs it).
+    const { sandboxConfig } = await import("../sandbox/sandbox.ts");
+    assert.match(sandboxConfig(false), /\n {8}acceptDownloads: false,\n/);
     const { createRunFolder, removeRunFolder } = await import("../run/run-folders.ts");
     const { dir, config: file } = await createRunFolder(join(scratch, "runs"), "downloads-fixture");
     try {

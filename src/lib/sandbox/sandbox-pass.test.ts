@@ -6,6 +6,7 @@
  * - error guessing: a run secret that also appears outside the report's strings (`true`);
  * - equivalence partitioning of a test's title as Playwright sends it: with an id (`TFFU-001: ...`) and without;
  * - boundary values: a begin event listing more tests than the unit has distinct titles (60 tests, 2 titles).
+ * - error guessing: a model-written test that downloads a file (finding 8: refused, as on the host).
  *
  * Docker's tests skip with a reason where Docker isn't answering.
  *
@@ -80,4 +81,22 @@ test("TFP-319 (finding 22): a suite whose tests repeat a few titles (one per pag
     });
     assert.equal(seen[0], "begin 60", `the begin event is kept: ${outcome.notes.join(" | ")}`);
     assert.equal(seen.filter((type) => type === "test-end").length, 60, "every test's end is kept");
+});
+
+// TFP-319 (finding 8): the host's runs have downloads off (playwright.config.ts, TFP-292); a model-written test in the
+// sandbox runs under the sandbox's own config, which must turn them off too.
+test("TFP-319 (finding 8): a model-written test in the sandbox can't download a file: the download is refused, as on the host", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPassOrNotRun } = await import("./run-pass.ts");
+    const code = `import { test, expect } from '@playwright/test';
+test('downloads a file', async ({ page }) => {
+  await page.setContent('<a id="get" download="file.txt" href="data:text/plain,downloaded">get</a>');
+  const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.click('#get')]);
+  // Refused, not saved: Playwright names the reason ("Pass { acceptDownloads: true } ..."); a saved download has none.
+  expect(await download.failure()).toContain('acceptDownloads');
+});
+`;
+    const reportFile = join(emptyDir("downloads-report"), "report.json");
+    const outcome = await runSandboxPassOrNotRun({ code, baseUrl: "", reportFile, artifactDir: emptyDir("downloads-artifacts"), redactions: [], timeoutMs: 10 * 60_000 });
+    const messages = readFileSync(reportFile, "utf8").match(/"message": ?"(\\.|[^"\\])*"/g)?.join(" | ").slice(0, 600) ?? "";
+    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["downloads a file: passed"], `${outcome.notes.join(" | ")} ${messages}`);
 });
