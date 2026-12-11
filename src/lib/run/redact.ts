@@ -325,14 +325,17 @@ async function listFiles(dir: string): Promise<{ files: string[]; links: string[
     // folders are Mr Onion's); one that still can't be listed is returned, to be taken out of the evidence; an entry it
     // can't look at is removed as an entry, never read. Before, both were skipped, and a file behind them kept unread.
     await chmod(dir, 0o700).catch(() => { });
-    const entries = await readdir(dir, { withFileTypes: true }).catch(() => null);
+    // A folder that isn't there holds nothing: Playwright makes a run's only when it writes (the code review).
+    const entries = await readdir(dir, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => (error?.code === "ENOENT" ? [] : null));
     if (!entries) return { files: [], links: [], unlisted: [dir] };
     const files: string[] = [];
     const links: string[] = [];
     const unlisted: string[] = [];
     for (const entry of entries) {
         const path = join(dir, entry.name);
-        const stats = await lstat(path).catch(() => null);
+        const stats = await lstat(path).catch((error: NodeJS.ErrnoException) => (error?.code === "ENOENT" ? "gone" as const : null));
+        // Gone since it was listed: nothing to read or remove.
+        if (stats === "gone") continue;
         if (!stats || stats.isSymbolicLink() || (stats.isFile() && stats.nlink > 1)) links.push(path);
         else if (stats.isDirectory()) {
             const nested = await listFiles(path);
