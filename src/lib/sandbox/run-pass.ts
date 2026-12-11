@@ -353,7 +353,8 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
         if (!holdsATest(parsedReport) && (parsedReport.errors ?? []).length > 0) {
             const first = (parsedReport.errors ?? []).map((error) => (error.message ?? "").split("\n").find((line) => line.trim() !== "") ?? "").find((line) => line !== "") ?? "no message";
             const reason = `sandbox: Playwright ran no test (${first.trim().slice(0, 200)})`;
-            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, reason, options.selection)), "utf8");
+            // Redacted before it's stored (condition 2): the titles are the model's, as the stopped branch's are.
+            await writeFile(options.reportFile, redactor.redact(JSON.stringify(notRunReport(options.code, reason, options.selection))), "utf8");
             notes.push(`Sandbox: the model-written tests are Not run: ${reason}.`);
             return { ran: false, notes, refused: result.refused };
         }

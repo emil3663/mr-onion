@@ -190,9 +190,18 @@ test('TFFN-002: the heading reads', async ({ page }) => { await page.goto('/'); 
         { name: "its interactive gate, with interactive tests off", suite: gateOpenAiSuite(reply, "gpt-test", "interactive"), reason: openAiSkipReason("gpt-test"), note: /not loaded: the suite OpenAI wrote is at the interactive gate, closed for this run/ },
         { name: "its active gate", suite: gateOpenAiSuite(reply, "gpt-test", "active"), reason: MODEL_ACTIVE_REASON, note: /not loaded: the suite OpenAI wrote is at the active gate, closed for this run/ },
         { name: "no gate", suite: reply, reason: "a suite OpenAI wrote carries no gate: it isn't loaded", note: /not loaded: a suite OpenAI wrote carries no gate/ },
+        // TFP-319 code review: an OpenAI describe with no gate, sent without the record, with interactive tests on.
+        {
+            name: "an OpenAI describe with no gate, without its record, interactive tests on",
+            suite: `import { test, expect } from '@playwright/test';\ntest.use({ baseURL: '${origin}' });\ntest.describe('OpenAI (gpt-test)', () => {\n  throw new Error('MR-ONION-LOADED');\n  test('TFFN-001: the home page answers', async ({ page }) => { await page.goto('/'); });\n  test('TFFN-002: the heading reads', async ({ page }) => { await page.goto('/'); });\n});\n`,
+            reason: "a suite OpenAI wrote carries no gate: it isn't loaded",
+            note: /not loaded: a suite OpenAI wrote carries no gate/,
+            interactive: true,
+            generation: null,
+        },
     ];
-    for (const { name, suite, reason, note } of cases) {
-        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, false, null, { generatedBy: "openai", model: "gpt-test" } as never);
+    for (const { name, suite, reason, note, interactive = false, generation = { generatedBy: "openai", model: "gpt-test" } } of cases) {
+        const snapshot = await startRunJob(suite, ["functional"], "fast", origin, [], [], "", null, interactive, null, generation as never);
         const job = await finished(snapshot.runId, 20 * 60_000);
         const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
         const output = job.outputChunks.join("");
