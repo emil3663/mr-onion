@@ -35,6 +35,9 @@ const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
 const { letOwnPortThroughForTests } = await import("../sandbox/network.ts");
 const { recordProvenance } = await import("./provenance.ts");
 const needsChromium = await chromiumSkipReason();
+// Where a test needs the sandbox to have run, it needs Docker; MRONION_REQUIRE_DOCKER=1 makes this throw instead (nightly).
+const { dockerSkipReason } = await import("../../test-support/docker.ts");
+const needsDocker = dockerSkipReason();
 
 const site = createServer((_request, response) => response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Route</title><h1>Route</h1>"));
 await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", () => resolve()));
@@ -56,7 +59,7 @@ async function finished(id: string, timeoutMs: number) {
     throw new Error(`run ${id} not finished in ${timeoutMs} ms: ${runJobs.get(id)?.outputChunks.join("").slice(-1500)}`);
 }
 
-test("TFP-230: in a real run, a gap test, a candidate and a promoted entry never run on the host; the template's own test does", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+test("TFP-230: in a real run, a gap test, a candidate and a promoted entry never run on the host; the template's own test does", { skip: needsChromium || needsDocker, timeout: 25 * 60_000 }, async () => {
     const marker = (name: string) => join(tmpdir(), `mr-onion-tfp230-${name}-${randomBytes(4).toString("hex")}`);
     const markers = { gap: marker("gap"), candidate: marker("candidate"), promoted: marker("promoted"), template: marker("template") };
     // Tried, and any error swallowed: in the sandbox the host path doesn't exist and the root is read-only, so the test
@@ -98,12 +101,13 @@ test.describe('Gap tests', () => {
         for (const name of ["gap", "candidate", "promoted"] as const) {
             assert.equal(existsSync(markers[name]), false, `the ${name} test didn't run on the host`);
         }
-        // Each model-written test is still in the report: run in the sandbox, or Not run with the reason.
+        // Each model-written test is in the report: it ran in the sandbox and passed.
         for (const title of ["gap test: Route on /", "candidate c1: Route on /", "library promoted.p1: Route [heading] on /"]) {
             const record = records.find((entry) => entry.title.includes(title));
             assert.ok(record, `${title} is in the report: ${records.map((entry) => entry.title).join(" | ")}`);
-            assert.ok(record!.status === "Passed" || (record!.status === "Not run" && /sandbox unavailable/.test(record!.skipReason ?? "")), `${title}: ${record!.status} ${record!.skipReason ?? ""}`);
+            assert.equal(record!.status, "Passed", `${title}: ${record!.status} ${record!.skipReason ?? ""}`);
         }
+        assert.match(job.outputChunks.join(""), /Sandbox: the model-written tests ran in the Docker sandbox/);
     } finally {
         for (const path of Object.values(markers)) rmSync(path, { force: true });
     }
@@ -150,7 +154,7 @@ test.describe('Gap tests', () => {
     }
 });
 
-test("TFP-230 (review item 3): a suite OpenAI wrote runs in the sandbox whole, though none of its tests is marked model-written", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+test("TFP-230 (review item 3): a suite OpenAI wrote runs in the sandbox whole, though none of its tests is marked model-written", { skip: needsChromium || needsDocker, timeout: 25 * 60_000 }, async () => {
     const { gateOpenAiSuite } = await import("../generate/gap-fill.ts");
     const marker = join(tmpdir(), `mr-onion-tfp230-openai-${randomBytes(4).toString("hex")}`);
     // Top-level code too, which Playwright runs when it loads the file: it must never load on the host. As the server
@@ -169,7 +173,8 @@ test('TFFN-001: the home page answers', async ({ page }) => {
         const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
         assert.equal(existsSync(marker), false, "the suite never loaded on the host");
         const record = records.find((entry) => entry.title.includes("TFFN-001"));
-        assert.ok(record && (record.status === "Passed" || (record.status === "Not run" && /sandbox unavailable/.test(record.skipReason ?? ""))), records.map((entry) => `${entry.title}: ${entry.status}`).join(" | "));
+        assert.equal(record?.status, "Passed", records.map((entry) => `${entry.title}: ${entry.status} ${entry.skipReason ?? ""}`).join(" | "));
+        assert.match(job.outputChunks.join(""), /Sandbox: the model-written tests ran in the Docker sandbox/);
         assert.match(job.outputChunks.join(""), /The model-written tests run after them, in the Docker sandbox only/);
     } finally {
         rmSync(marker, { force: true });
@@ -217,7 +222,7 @@ test('TFFN-002: the heading reads', async ({ page }) => { await page.goto('/'); 
     }
 });
 
-test("TFP-230: a gap test is checked in the sandbox before it's saved, never on the host", { timeout: 10 * 60_000 }, async () => {
+test("TFP-230: a gap test is checked in the sandbox before it's saved, never on the host", { skip: needsDocker, timeout: 10 * 60_000 }, async () => {
     const { runGapSpec } = await import("../gap-writer/gap-run.ts");
     const marker = join(tmpdir(), `mr-onion-tfp230-gapcheck-${randomBytes(4).toString("hex")}`);
     const outcome = await runGapSpec(`import { test, expect } from '@playwright/test';
@@ -228,13 +233,13 @@ test('gap test: checked on /', async () => {
 `);
     try {
         assert.equal(existsSync(marker), false, `the check didn't run on the host (${JSON.stringify(outcome)})`);
-        assert.ok(outcome.verdict === "passed" || (outcome.verdict === "failed" && /sandbox unavailable/.test(outcome.message)), JSON.stringify(outcome));
+        assert.equal(outcome.verdict, "passed", JSON.stringify(outcome));
     } finally {
         rmSync(marker, { force: true });
     }
 });
 
-test("TFP-230: a test the run leaves out isn't run in the sandbox either; the one it keeps is", { skip: needsChromium, timeout: 25 * 60_000 }, async () => {
+test("TFP-230: a test the run leaves out isn't run in the sandbox either; the one it keeps is", { skip: needsChromium || needsDocker, timeout: 25 * 60_000 }, async () => {
     const suite = `import { test, expect } from '@playwright/test';
 
 test.use({ baseURL: '${origin}' });
@@ -254,7 +259,8 @@ test.describe('Gap tests', () => {
     const snapshot = await startRunJob(suite, ["functional"], "fast", origin, ["gap test: left out on /"]);
     const job = await finished(snapshot.runId, 20 * 60_000);
     const titles = ((job.result?.report?.execution ?? []) as ExecutionRecord[]).map((record) => `${record.title}: ${record.status}`);
-    assert.ok(titles.some((title) => title.includes("gap test: kept on /")), titles.join(" | "));
+    assert.ok(titles.some((title) => title.includes("gap test: kept on /: Passed")), titles.join(" | "));
+    assert.match(job.outputChunks.join(""), /Sandbox: the model-written tests ran in the Docker sandbox/);
     assert.ok(!titles.some((title) => title.includes("gap test: left out on /")), `the excluded test didn't run in the sandbox: ${titles.join(" | ")}`);
 });
 
