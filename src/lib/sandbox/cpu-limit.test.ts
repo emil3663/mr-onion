@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { dockerCpuCount, forgetDockerCpuCount, SANDBOX_CPUS_UNKNOWN, sandboxCpus } from "./cpu-limit.ts";
+import { dockerCpuCount, forgetDockerCpuCount, readinessFromInfo, SANDBOX_CPUS_UNKNOWN, sandboxCpus } from "./cpu-limit.ts";
 import { containerWouldNotRun, SANDBOX_CPU_REFUSED, SANDBOX_LIMITS, SANDBOX_UNAVAILABLE, sandboxReadiness, sandboxRunArgs } from "./sandbox.ts";
 import { dockerSkipReason } from "../../test-support/docker.ts";
 
@@ -165,11 +165,13 @@ test("TFP-319 (finding 24): an engine that can't enforce the memory, swap or pro
             assert.match(ready.problem, /can't enforce/);
             // Ponytail on part 4: Docker is answering, so each test's reason says what's wrong, not "start Docker Desktop".
             forgetDockerCpuCount();
-            const { mkdtempSync } = await import("node:fs");
+            const { mkdtempSync, rmSync } = await import("node:fs");
             const { tmpdir } = await import("node:os");
             const { join } = await import("node:path");
             const { runInSandbox } = await import("./sandbox.ts");
-            const result = await runInSandbox({ specs: [{ name: "a.spec.ts", content: "" }], outputDir: mkdtempSync(join(tmpdir(), "mr-onion-limits-")), docker: "docker", dockerEnv: engine.env });
+            const outputDir = mkdtempSync(join(tmpdir(), "mr-onion-limits-"));
+            const result = await runInSandbox({ specs: [{ name: "a.spec.ts", content: "" }], outputDir, docker: "docker", dockerEnv: engine.env });
+            rmSync(outputDir, { recursive: true, force: true });
             assert.equal(result.status, "unavailable");
             assert.match(result.status === "unavailable" ? `${result.reason} | ${result.detail}` : "", /^sandbox refused: this Docker engine can't enforce the sandbox's limits \| .*can't enforce/);
         } finally {
@@ -184,4 +186,31 @@ test("TFP-319 (finding 24): an engine that can't enforce the memory, swap or pro
         await able.close();
         forgetDockerCpuCount();
     }
+});
+
+test("TFP-319 (finding 24, code review): limits that can't be read are refused, never taken as enforced", () => {
+    // `docker info` failing (no read: ""), or a CLI or engine without the fields (the Podman shim's template error):
+    // finding 24's engine could be behind either, so neither counts as ready.
+    for (const info of ["", "12", "12\n", "12 true true"]) {
+        const ready = readinessFromInfo(info, 4);
+        assert.ok("problem" in ready, `${JSON.stringify(info)}: ${JSON.stringify(ready)}`);
+        assert.match(ready.problem, /couldn't read whether/);
+    }
+    assert.deepEqual(readinessFromInfo("12 true true true\n", 4), { cpus: 4 });
+});
+
+test("TFP-319 (finding 24, code review): a refusal for the limits isn't kept: the next check reads the engine again", async () => {
+    forgetDockerCpuCount();
+    let reads = 0;
+    const refused = async () => (reads += 1, "12 false true true\n");
+    await dockerCpuCount(refused);
+    await dockerCpuCount(refused);
+    assert.equal(reads, 2, "an engine fixed between runs is seen at once");
+    forgetDockerCpuCount();
+    let fine = 0;
+    const able = async () => (fine += 1, "12 true true true\n");
+    await dockerCpuCount(able);
+    await dockerCpuCount(able);
+    assert.equal(fine, 1, "an engine that enforces them is read once, as its count is");
+    forgetDockerCpuCount();
 });
