@@ -330,10 +330,6 @@ async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | 
 // collected, served, or persisted. Fails closed: a file that cannot be
 // scrubbed is deleted.
 export async function scrubArtifactDirectory(dir: string, redactor: Redactor): Promise<ScrubNote[]> {
-    if (redactor.isEmpty) {
-        return [];
-    }
-
     const notes: ScrubNote[] = [];
     const { files, links } = await listFiles(dir);
 
@@ -343,6 +339,12 @@ export async function scrubArtifactDirectory(dir: string, redactor: Redactor): P
         notes.push(removed
             ? { file: link, action: "removed", reason: "a link (or not a regular file): links in the evidence are never followed" }
             : { file: link, action: "removed", reason: "a link (or not a regular file) that couldn't be removed: never read, and left out of the run's evidence" });
+    }
+
+    // TFP-319 (finding 5): links go on every run, a run with no login included (/api/run would follow one); only the
+    // scan for secrets needs a secret to look for.
+    if (redactor.isEmpty) {
+        return notes;
     }
 
     for (const file of files) {

@@ -198,3 +198,27 @@ test("TFP-230 (Gate A's condition 2): the scan never follows a link: a hard-link
         rmSync(host, { recursive: true, force: true });
     }
 });
+
+test("TFP-319 (finding 5): on a run with nothing to redact (no login), a link in the evidence is still removed, so /api/run can't serve a host file through it", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-links-nologin-"));
+    const host = mkdtempSync(join(tmpdir(), "mr-onion-redact-host-nologin-"));
+    try {
+        const hostFile = join(host, "settings.json");
+        writeFileSync(hostFile, `{"token":"${SESSION}"}`);
+        const evidence = join(dir, "test-1");
+        mkdirSync(evidence);
+        linkSync(hostFile, join(evidence, "hard.json"));
+        symlinkSync(host, join(evidence, "folder"), "junction");
+        writeFileSync(join(evidence, "note.md"), "whatever");
+
+        const notes = await scrubArtifactDirectory(dir, buildRedactor([]));
+        assert.equal(existsSync(join(evidence, "hard.json")), false, `the hard link is removed: ${JSON.stringify(notes)}`);
+        assert.equal(existsSync(join(evidence, "folder")), false, "the junction is removed");
+        assert.equal(readFileSync(hostFile, "utf8"), `{"token":"${SESSION}"}`, "the file it pointed to is left as it was");
+        assert.equal(readFileSync(join(evidence, "note.md"), "utf8"), "whatever", "with nothing to redact, a plain file is left alone");
+        assert.ok(notes.length === 2 && notes.every((note) => note.action === "removed" && /link/.test(note.reason ?? "")), JSON.stringify(notes));
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+        rmSync(host, { recursive: true, force: true });
+    }
+});
