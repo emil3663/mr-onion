@@ -115,6 +115,11 @@ export function parseTestUnits(code: string): TestUnit[] {
     return units;
 }
 
+/** TFP-319 (finding 17): a unit's title as Playwright sees it, its `TFxx-NNN: ` id included (what a reporter sends). */
+export function playwrightTitle(unit: Pick<TestUnit, "id" | "title">): string {
+    return unit.id ? `${unit.id}: ${unit.title}` : unit.title;
+}
+
 /** A unit's source with its id replaced by another (or left as it is when either has none). */
 export function withId(source: string, id: string): string {
     if (!id) return source;
