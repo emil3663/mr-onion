@@ -40,7 +40,7 @@ const MAX_LOG_LINES = 500;
  * is then plain ASCII of a few hundred bytes, so 501 of them stay under the reader's byte limit: a host the URL parser
  * decoded to `"` (two bytes in JSON) could otherwise fill it and lose the refusals before them (TFP-319 finding 4).
  */
-const HOST_NAME = /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,62})(\.[a-z0-9_]([a-z0-9_-]{0,62}))*$/;
+export const HOST_NAME = /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,62})(\.[a-z0-9_]([a-z0-9_-]{0,62}))*$/;
 const isHost = (host) => HOST_NAME.test(host) || isIP(host) !== 0;
 const HOP_BY_HOP = new Set(["proxy-connection", "proxy-authorization", "proxy-authenticate", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade"]);
 const IDLE_MS = 120_000;
