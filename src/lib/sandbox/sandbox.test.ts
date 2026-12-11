@@ -214,6 +214,8 @@ test('a browser starts under the limits', async ({ page }) => {
 });
 `;
 
+// The container's user is the image's pwuser on Docker Desktop (Windows, macOS) and for a host user that's root; CI's
+// runner is a non-root Linux user, so it runs as that uid and the pwuser path never runs in CI (TFP-319 finding 25).
 test("TFP-228: a spec the code check would refuse can't reach the repo, the data folder, the home folder or Mr Onion's environment, and runs unprivileged", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
     // A canary in each place a test must not reach. The repo's is in a gitignored folder of it; the home folder's is
     // removed in the finally. The data folder is this test's own.
