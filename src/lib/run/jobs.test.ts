@@ -272,3 +272,10 @@ test("TFP-319 (part 2 review): a run with nothing to redact that had a link in i
     assert.match(output, /Mr Onion removed 1 captured artifact\(s\) it never reads or keeps/, output);
     assert.doesNotMatch(output, /redacted this run's login credentials/, output);
 });
+
+test("TFP-319 (part 2 code review): a run whose artifact folder was never created (Playwright makes it only when it writes) removed nothing, and says nothing about it", async () => {
+    const job = makeJob();
+    await finalizeRunJob(job as never);
+    const output = job.outputChunks.join("");
+    assert.doesNotMatch(output, /Mr Onion (removed|redacted)/, output);
+});
