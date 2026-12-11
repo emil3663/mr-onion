@@ -141,6 +141,17 @@ function proxiedSlot(signal: AbortSignal | undefined): Promise<{ queued: boolean
     });
 }
 
+/**
+ * TFP-319 (D51): a slot request the connection failed under says why first. fetch's own error reads only "fetch
+ * failed", its cause (a reset, a refusal) one level down, which a test's failure message doesn't show. An error with
+ * no code (an HTTP answer, a given-up wait) is left as it is.
+ */
+function slotFailure(error: unknown): unknown {
+    const code = (error as { cause?: { code?: unknown } })?.cause?.code ?? (error as { code?: unknown })?.code;
+    if (typeof code !== "string" || code === "ABORT_ERR") return error;
+    return new Error(`${code}: the request cap's slot request failed (${error instanceof Error ? error.message : String(error)})`, { cause: error });
+}
+
 async function slot(url: string, signal?: AbortSignal, owner = currentTest): Promise<() => void> {
     if (!SLOT_URL || !counts(url)) return () => undefined;
     if (PROXY) {
@@ -152,7 +163,7 @@ async function slot(url: string, signal?: AbortSignal, owner = currentTest): Pro
             return given.release;
         } catch (error) {
             queued = Boolean(signal?.aborted);
-            throw error;
+            throw queued ? error : slotFailure(error);
         } finally {
             stopWaiting(started, queued);
         }
@@ -171,7 +182,7 @@ async function slot(url: string, signal?: AbortSignal, owner = currentTest): Pro
         // Given up while it waited (its context closed): that was waiting.
         queued = connection.signal.aborted;
         connection.abort();
-        throw error;
+        throw queued ? error : slotFailure(error);
     } finally {
         stopWaiting(started, queued);
         signal?.removeEventListener("abort", giveUp);

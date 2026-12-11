@@ -10,6 +10,8 @@
  * - State transition, in a real browser, Playwright directly: a context closing after its request's slot came, before
  *   the request went on. Playwright 1.59 drops the request quietly and rejects its response at once (so, read from
  *   the fixture, not measured on a slot: the slot goes back at once).
+ * - Error guessing, in a real browser, Playwright directly: a slot server that resets every connection. The test fails
+ *   naming the cause first (ECONNRESET), not only "fetch failed" (TFP-319, D51).
  * - The slot server's counts and the run line: host-limits.test.ts.
  *
  * Run via:
@@ -102,6 +104,34 @@ test("in a real browser: a context that closes after its request got a slot but 
     assert.equal(records.length, 2);
     for (const record of records) assert.equal(record.status, "Passed", `${record.title}: ${record.rawMessage ?? ""}`);
 });
+/**
+ * TFP-319 (D51): a slot request that fails says why first. On a quiet machine two capped tests failed with only
+ * "TypeError: fetch failed" from the slot request, which said nothing of what dropped the connection; here the slot
+ * server resets every connection, so the cause is known.
+ */
+test("in a real browser: a slot request the slot server drops fails its test naming the cause first, not only \"fetch failed\" (TFP-319, D51)", { skip: needsChromium }, async () => {
+    const { createServer } = await import("node:net");
+    const { REQUEST_CAP_MODULE } = await import("./request-cap.ts");
+    const resets = createServer((socket) => socket.resetAndDestroy());
+    await new Promise<void>((resolve) => resets.listen(0, "127.0.0.1", resolve));
+    try {
+        const spec = `import { test } from './${REQUEST_CAP_MODULE.replace(/\.ts$/, "")}';
+test('a capped page load', async ({ page }) => {
+  await page.goto('http://127.0.0.1:9/', { waitUntil: 'commit' });
+});
+`;
+        const { report } = await runPlaywrightSpec([
+            { name: "slot-dropped.spec.ts", code: spec },
+            { name: REQUEST_CAP_MODULE, code: readFileSync(join(process.cwd(), "src", "lib", "run", "request-cap-fixture.ts"), "utf8") },
+        ], "slot-dropped", ["--workers=1"], { MRONION_INTERACTIVE: "0", MRONION_REQUEST_CAP_URL: `http://127.0.0.1:${(resets.address() as import("node:net").AddressInfo).port}`, MRONION_REQUEST_CAP_TOKEN: "t" });
+        const [record] = flattenSuites(report.suites);
+        assert.equal(record?.status, "Failed", record?.rawMessage ?? "");
+        assert.match(record?.rawMessage ?? "", /^Error: ECONNRESET: the request cap's slot request failed/, record?.rawMessage ?? "");
+    } finally {
+        resets.close();
+    }
+});
+
 /**
  * A worker's garbage collection doesn't hand back the slots of requests still on their way. Each slot is an unread
  * fetch response, and collecting one nobody keeps closes its connection, which is how a slot is handed back. So the
