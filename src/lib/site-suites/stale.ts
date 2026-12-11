@@ -143,7 +143,12 @@ export async function recheckStaleTests(options: {
     // The run's results, less the stale types' (those were written again), renamed to the suite's new ids.
     const oldByTitle = new Map(units.map((unit) => [fullTitle(unit), unit]));
     const newIdByKey = new Map(newUnits.map((unit) => [unit.key, unit.id]));
-    const replaced = new Set(units.filter((unit) => staleTypes.has(storedByKey.get(unit.key)?.type ?? "") && !edited(unit.key)).map(fullTitle));
+    // TFP-319 (finding 11): a gap test isn't the server's, so the host's re-run never runs it (stale-recheck.ts): its
+    // result from the run's sandbox stands, as a kept hand edit's does.
+    const replaced = new Set(units.filter((unit) => {
+        const stored = storedByKey.get(unit.key);
+        return staleTypes.has(stored?.type ?? "") && !edited(unit.key) && stored?.origin !== "gap-writer";
+    }).map(fullTitle));
     const kept = mapSpecs(options.report.suites ?? [], (title) => {
         if (replaced.has(title)) return null;
         const unit = oldByTitle.get(title);
