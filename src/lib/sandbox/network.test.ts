@@ -272,6 +272,19 @@ test("TFP-229: the proxy connects to the address it checked: a name that answers
     assert.equal(server.seen[0].headers.host, `rebind.example:${server.port}`, "the request's own Host, unchanged");
 });
 
+test("TFP-319 (finding 14): a name that resolves to an address the proxy can't reach and one it can is reached through the second, by HTTP and by CONNECT", { timeout: 60_000 }, async () => {
+    // [IPv6, IPv4] on a bridge without IPv6: here ::1, where nothing listens (the server is on 127.0.0.1 only).
+    const server = await target("the second address");
+    const { port } = await proxy({ allow: [{ host: "dual.example", port: server.port }] }, {
+        lookup: async () => [{ address: "::1" }, { address: "127.0.0.1" }],
+        refusalOf: () => null,
+    });
+    const answered = await viaProxy(port, `http://dual.example:${server.port}/`);
+    assert.equal(answered.status, 200, `by HTTP: ${answered.status} ${answered.body}`);
+    assert.equal(answered.body, "the second address");
+    assert.match(await connectVia(port, `dual.example:${server.port}`), /^HTTP\/1\.1 200/, "by CONNECT");
+});
+
 test("TFP-229: a plain HTTP request reaches the server with the Host the proxy checked, not one the test chose", async () => {
     // A shared front end routes on Host: one the test chose could ask it for another site (the fresh-context review).
     const server = await target("the allowed site");

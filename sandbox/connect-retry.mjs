@@ -1,7 +1,9 @@
 // Mr Onion's sandbox proxy: the connect phase, retried (TFP-316 Step 3, A; the Phase 45 record, TFP-316).
 //
 // Only the connect is retried, never a request that reached the target: the caller writes nothing until this hands it
-// a socket that completed. Each attempt goes to the address the caller already checked (no second lookup, TFP-229).
+// a socket that completed. Each attempt goes to an address the caller already checked (no second lookup, TFP-229): the
+// next one in turn, so a name that resolves to one address this network can't reach and one it can (IPv6 and IPv4 on a
+// bridge without IPv6) is reached through the second (TFP-319, finding 14).
 // An attempt with no connect within its timeout (CONNECT_TIMEOUTS_MS, backing off) is destroyed with nothing written,
 // so an abandoned attempt is never held, and never written to; one that ends in a connect error is followed by the
 // next too. Every attempt is recorded, so the fault stays visible in the connection log.
@@ -16,14 +18,14 @@ export const CONNECT_TIMEOUTS_MS = Object.freeze([1000, 2000, 4000, 4000]);
 export const CONNECT_ATTEMPTS = CONNECT_TIMEOUTS_MS.length;
 
 /**
- * Connects to `address:port`, one attempt per entry of `timeouts`. Resolves `{ socket, attempts }`: `socket` is the attempt
+ * Connects to `port` on `addresses`, one attempt per entry of `timeouts`, each to the next address in turn. Resolves `{ socket, attempts }`: `socket` is the attempt
  * that completed (its listeners are the caller's from here), or null when every attempt failed or `gone()` said the
  * client left. `attempts` holds one `{ at, result, code? }` per attempt: "connected", "timeout" or "failed".
  * `onConnected` runs when the winning attempt completes (the log's "connected" stage); `onAttempt` runs with the
  * attempts so far as each one ends, so a log stopped mid-retry still holds them. `connect` is replaced only by
  * the tests, which stand in for a route that holds or delays an attempt.
  */
-export function connectWithRetry({ address, port, now, codeOf, gone = () => false, onConnected = () => undefined, onAttempt = () => undefined, connect = netConnect, timeouts = CONNECT_TIMEOUTS_MS }) {
+export function connectWithRetry({ addresses, port, now, codeOf, gone = () => false, onConnected = () => undefined, onAttempt = () => undefined, connect = netConnect, timeouts = CONNECT_TIMEOUTS_MS }) {
     const tried = [];
     return new Promise((resolve) => {
         const next = () => {
@@ -33,6 +35,7 @@ export function connectWithRetry({ address, port, now, codeOf, gone = () => fals
             }
             const at = now();
             const timeoutMs = timeouts[tried.length];
+            const address = addresses[tried.length % addresses.length];
             let socket;
             try {
                 socket = connect({ host: address, port });

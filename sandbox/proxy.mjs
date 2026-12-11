@@ -123,13 +123,13 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         else write({ host, port, why, ...(detail ? { detail } : {}) });
     }
 
-    /** Where to connect for host:port, or why not: { address, port } or { refused, detail }. */
+    /** Where to connect for host:port, or why not: { addresses, port } (every one checked) or { refused, detail }. */
     async function route(host, port) {
         if (isLoopbackName(host)) {
             if (own.has(port)) return { refused: "own-server", detail: own.get(port) };
             if (unrouted.has(pairKey(host, port))) return { refused: "no-local-route" };
             const via = local.get(pairKey(host, port));
-            return via ? { address: via.host, port: via.port } : { refused: "not-allowed" };
+            return via ? { addresses: [via.host], port: via.port } : { refused: "not-allowed" };
         }
         if (!allow.has(pairKey(host, port))) return { refused: "not-allowed" };
         let addresses;
@@ -146,7 +146,8 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
             const refusal = refusalOf(address);
             if (refusal) return { refused: "private-address", detail: `${refusal}: ${address}`.slice(0, 120) };
         }
-        return { address: addresses[0], port };
+        // All of them, each checked above: the connect tries the next when one can't be reached (finding 14).
+        return { addresses, port };
     }
 
     /** The log's record for one request or tunnel; logging never stops a request, so a failure here is swallowed. */
@@ -201,7 +202,7 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
             return;
         }
         log.mark("asked");
-        const tried = await connectWithRetry({ address: target.address, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => res.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
+        const tried = await connectWithRetry({ addresses: target.addresses, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => res.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
         if (!tried.socket || res.destroyed) {
             tried.socket?.destroy();
             release();
@@ -216,7 +217,7 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         let failed = null;
         const upstreamSocket = tried.socket;
         // TFP-316 A: the request is written to the attempt that completed, and to no other.
-        const upstream = httpRequest({ createConnection: () => upstreamSocket, host: target.address, port: target.port, method: req.method, path: `${url.pathname}${url.search}`, headers, timeout: IDLE_MS }, (answer) => {
+        const upstream = httpRequest({ createConnection: () => upstreamSocket, host: upstreamSocket.remoteAddress ?? target.addresses[0], port: target.port, method: req.method, path: `${url.pathname}${url.search}`, headers, timeout: IDLE_MS }, (answer) => {
             log.mark("firstByte");
             const out = {};
             for (const [name, value] of Object.entries(answer.headers)) if (!HOP_BY_HOP.has(name)) out[name] = value;
@@ -291,7 +292,7 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
             return;
         }
         log.mark("asked");
-        const tried = await connectWithRetry({ address: target.address, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => socket.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
+        const tried = await connectWithRetry({ addresses: target.addresses, port: target.port, now: connections.now, codeOf: loggedCode, connect: connectAttempt, gone: () => socket.destroyed, onConnected: () => log.mark("connected"), onAttempt: (made) => (log.record.attempts = made) });
         if (!tried.socket || socket.destroyed) {
             tried.socket?.destroy();
             release();
