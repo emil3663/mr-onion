@@ -403,6 +403,16 @@ test("TFP-319 (code review): the Not-run report a load that ran no test leaves i
     assert.ok(!stored.includes(secret), `the secret isn't in the stored report: ${stored.slice(0, 600)}`);
 });
 
+test("TFP-319 (finding 29): a secret that also appears outside the report's strings (here `true`) is redacted from its strings without breaking the report: the test's result comes back", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPassOrNotRun } = await import("./run-pass.ts");
+    const code = `import { test, expect } from '@playwright/test';\ntest('speaks plainly', async () => { console.log('it is true'); expect(1).toBe(1); });\n`;
+    const reportFile = join(emptyDir("json-redact-report"), "report.json");
+    const outcome = await runSandboxPassOrNotRun({ code, baseUrl: "", reportFile, artifactDir: emptyDir("json-redact-artifacts"), redactions: ["true"], timeoutMs: 10 * 60_000 });
+    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["speaks plainly: passed"], outcome.notes.join(" | "));
+    const stored = readFileSync(reportFile, "utf8");
+    assert.ok(!/it is true/.test(stored), "the secret is still redacted from the report's strings (the test's stdout)");
+});
+
 const sandboxResults = (reportFile: string) => {
     type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ status: string; annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
     const walk = (suite: Suite): Array<{ title: string; status: string; annotation?: string }> => [

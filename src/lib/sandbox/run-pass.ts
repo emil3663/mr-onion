@@ -19,7 +19,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { originOf, urlsTheCrawlRecorded } from "@/lib/ownership/confirmation";
 import type { JsonReport, JsonSuite, JsonTestResult } from "@/lib/report/types";
-import { buildRedactor } from "@/lib/run/redact";
+import { buildRedactor, redactDeep, type Redactor } from "@/lib/run/redact";
 import { countsAgainstCap } from "@/lib/run/host-limits";
 import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { REQUEST_CAP_MODULE, withRequestCap } from "@/lib/run/request-cap";
@@ -335,7 +335,7 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             // (and nothing else), and are stored with the run's artifacts. Without a stop, no report means Not run.
             const finished = stopped ? finishedBeforeStop(progress.state.kept, redactText, options.code) : undefined;
             const stoppedReport = notRunReport(options.code, reason, options.selection, finished);
-            await writeFile(options.reportFile, redactor.redact(JSON.stringify(stoppedReport)), "utf8");
+            await writeFile(options.reportFile, redactedJson(stoppedReport, redactor), "utf8");
             if (stopped) {
                 const ended = stoppedReport.stats.expected + stoppedReport.stats.unexpected;
                 await mkdir(join(options.artifactDir, "sandbox"), { recursive: true });
@@ -346,15 +346,15 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             }
             return { ran: false, notes, refused: result.refused };
         }
-        // Condition 2: redacted before anything is stored, as the host's report is (jobs.ts).
-        const parsedReport = JSON.parse(redactor.redact(result.report)) as JsonReport;
+        // Condition 2: redacted before anything is stored, as the host's report is (jobs.ts): value by value (finding 29).
+        const parsedReport = redactDeep(JSON.parse(result.report) as JsonReport, redactor);
         // TFP-319: a report holding no test, only Playwright's errors (a `.only` under forbidOnly, a file that throws as
         // it loads), would drop every test from the run's report. Each is Not run with Playwright's first error line.
         if (!holdsATest(parsedReport) && (parsedReport.errors ?? []).length > 0) {
             const first = (parsedReport.errors ?? []).map((error) => (error.message ?? "").split("\n").find((line) => line.trim() !== "") ?? "").find((line) => line !== "") ?? "no message";
             const reason = `sandbox: Playwright ran no test (${first.trim().slice(0, 200)})`;
             // Redacted before it's stored (condition 2): the titles are the model's, as the stopped branch's are.
-            await writeFile(options.reportFile, redactor.redact(JSON.stringify(notRunReport(options.code, reason, options.selection))), "utf8");
+            await writeFile(options.reportFile, redactedJson(notRunReport(options.code, reason, options.selection), redactor), "utf8");
             notes.push(`Sandbox: the model-written tests are Not run: ${reason}.`);
             return { ran: false, notes, refused: result.refused };
         }
@@ -362,7 +362,9 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
         const rawTiming = options.timingFile ? await readSandboxOutput(outputDir, SANDBOX_TIMING_FILE.slice(CONTAINER_OUT.length)) : null;
         // Its ids in a namespace of their own (TFP-230's review): a timing entry, or a report test, naming a host test's
         // id would otherwise be read as that host test's by the starved rule.
-        const { report, timing } = namespaceSandboxIds(parsedReport, rawTiming?.ok ? redactor.redact(rawTiming.content.toString("utf8")) : null);
+        const namespaced = namespaceSandboxIds(parsedReport, rawTiming?.ok ? rawTiming.content.toString("utf8") : null);
+        const report = namespaced.report;
+        const timing = namespaced.timing === null ? null : redactedJson(JSON.parse(namespaced.timing), redactor);
         const dropped = await bringAttachments(report, outputDir, options.artifactDir, notes);
         if (options.timingFile && timing !== null) await writeFile(options.timingFile, timing, "utf8");
         await writeFile(options.reportFile, JSON.stringify(report), "utf8");
@@ -403,6 +405,14 @@ export async function storeConnectionLogs(result: { connections?: ProxyConnectio
         // The logs never stop a run (invariant 4): the run's own results are stored either way.
         notes.push(`Sandbox: the connection logs weren't stored (${redact(String((error as NodeJS.ErrnoException)?.code ?? "a write failed"))}).`);
     }
+}
+
+/**
+ * TFP-319 (finding 29): JSON the sandbox sent back, redacted value by value (its strings), never as text: a secret that
+ * is also a number or a word like `true` would otherwise break the JSON, and every test would come back Not run.
+ */
+function redactedJson(value: unknown, redactor: Redactor): string {
+    return JSON.stringify(redactDeep(value, redactor));
 }
 
 /** Whether a report holds any test at all. */
