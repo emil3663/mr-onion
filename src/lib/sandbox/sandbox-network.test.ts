@@ -347,8 +347,8 @@ test("TFP-230 (owner, 2026-11-29): a sandboxed test the request cap slowed is No
         const code = `import { test, expect } from '@playwright/test';
 test.describe('Gap tests', () => {
   test('gap test: a slow page loads on /', async ({ page }) => {
-    // The first image's answer: by then the other 39 already wait for its slot, so the assertion is waited through.
-    const first = page.waitForResponse((response) => response.url().endsWith('/img/0.png'));
+    // The first image answered, whichever it is: by then the other 39 wait for its slot, so the assertion is waited through.
+    const first = page.waitForResponse((response) => response.url().includes('/img/'));
     await page.goto('http://localhost:${site.port}/', { waitUntil: 'commit' });
     await first;
     await expect(page.locator('#state')).toHaveText('loaded');
