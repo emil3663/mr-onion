@@ -274,6 +274,22 @@ export function splitSuite(code: string, options: { wholeSuiteModelWritten?: boo
 }
 
 /**
+ * TFP-319 (planning session, 2026-12-11): the gate of each top-level describe gateOpenAiSuite writes (`OpenAI (<model>)`),
+ * as the split reads gates (GATE). The server writes exactly one; a suite with none, or one whose describe states no
+ * gate, gives fewer.
+ */
+export function openAiGates(code: string): string[] {
+    const file = ts.createSourceFile("suite.spec.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const { titleOf, asCall, isDescribe } = routing(file, new Set());
+    return file.statements.flatMap((statement) => {
+        const entry = asCall(statement);
+        if (!entry || !isDescribe(entry.call) || !/^OpenAI \(/.test(titleOf(entry.call) ?? "")) return [];
+        const gate = entry.call.arguments.length >= 3 ? GATE.exec(entry.call.arguments[1].getText(file))?.[1] : undefined;
+        return gate ? [gate] : [];
+    });
+}
+
+/**
  * The last guard before a unit is written to a host folder (TFP-230, Decision 1; the executor's run and the stale
  * re-check): why the run is refused, or null when every host unit may run on the host. A host unit may hold no test a
  * marker names model-written and, since TFP-312, no part the server didn't record for the site (`trusted`, from
