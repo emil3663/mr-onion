@@ -254,17 +254,30 @@ function isBinaryName(name: string) {
     return BINARY_EXTENSIONS.has(extname(name).toLowerCase());
 }
 
-function holdsASecret(data: Buffer, redactor: Redactor) {
-    return redactor.variantBuffers.some((secret) => data.includes(secret));
+/**
+ * TFP-319 (part 2's code review): an image, video, font or PDF is scanned only for secrets of at least this many bytes.
+ * A login run's secrets include every cookie and storage value, everyday words among them (`true`, `dark`), which a
+ * font or a PDF holds by chance: matching them cost a run its whole trace. Before finding 18 these types weren't
+ * scanned at all; a session token or a password of 8 or more is.
+ */
+const MIN_BINARY_SECRET_LENGTH = 8;
+
+function binarySecrets(redactor: Redactor) {
+    return redactor.variantBuffers.filter((secret) => secret.length >= MIN_BINARY_SECRET_LENGTH);
 }
 
-/** Whether a file holds a secret's bytes, read in chunks (a video can be large), each overlapping the last by a secret's length. */
-async function fileHoldsASecret(file: string, redactor: Redactor) {
-    const overlap = Math.max(0, ...redactor.variantBuffers.map((secret) => secret.length)) - 1;
+function holdsASecret(data: Buffer, secrets: Buffer[]) {
+    return secrets.some((secret) => data.includes(secret));
+}
+
+/** Whether a file holds one of `secrets`, read in chunks (a video can be large), each overlapping the last by a secret's length. */
+async function fileHoldsASecret(file: string, secrets: Buffer[]) {
+    if (secrets.length === 0) return false;
+    const overlap = Math.max(0, ...secrets.map((secret) => secret.length)) - 1;
     let tail = Buffer.alloc(0);
     for await (const chunk of createReadStream(file, { highWaterMark: 1024 * 1024 })) {
         const window = Buffer.concat([tail, chunk as Buffer]);
-        if (holdsASecret(window, redactor)) return true;
+        if (holdsASecret(window, secrets)) return true;
         tail = window.subarray(Math.max(0, window.length - overlap));
     }
     return false;
@@ -278,7 +291,7 @@ export async function scrubZipBuffer(buffer: Buffer, redactor: Redactor) {
         if (isBinaryName(entry.name)) {
             // TFP-319 (finding 18): an image, video or PDF can't be scrubbed without corrupting it, but it's still scanned:
             // one holding a secret takes its zip with it (the caller removes what can't be scrubbed).
-            if (holdsASecret(entry.data, redactor)) throw new Error(`${entry.name} holds a credential or session value and can't be scrubbed`);
+            if (holdsASecret(entry.data, binarySecrets(redactor))) throw new Error(`${entry.name} holds a credential or session value and can't be scrubbed`);
             return entry;
         }
 
@@ -353,7 +366,8 @@ async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | 
     // TFP-319 (finding 18): an image, video or PDF, and any type it doesn't know, can't be scrubbed without risking
     // corrupting it; so if it holds a secret it can't be kept. Before, images, video and PDF weren't scanned at all.
     if (!TEXT_EXTENSIONS.has(extension)) {
-        if (!(await fileHoldsASecret(file, redactor))) return null;
+        // An unknown type keeps every secret, as before; the binary types, the long ones only (MIN_BINARY_SECRET_LENGTH).
+        if (!(await fileHoldsASecret(file, BINARY_EXTENSIONS.has(extension) ? binarySecrets(redactor) : redactor.variantBuffers))) return null;
         await rm(file, { force: true });
         return { file, action: "removed", reason: BINARY_EXTENSIONS.has(extension) ? "an image, video, font or PDF that contains a credential or session value" : "an unrecognized file type that contains a credential or session value" };
     }
