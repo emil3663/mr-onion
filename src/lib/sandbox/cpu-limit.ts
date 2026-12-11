@@ -19,7 +19,7 @@ let cachedCount: string | null = null;
 export async function dockerCpuCount(read: () => Promise<string | null>): Promise<string> {
     if (cachedCount !== null) return cachedCount;
     const count = (await read()) ?? "";
-    if (/^[1-9]\d*$/.test(count.trim())) cachedCount = count;
+    if (/^[1-9]\d*(\s|$)/.test(count.trim())) cachedCount = count;
     return count;
 }
 export function forgetDockerCpuCount(): void {
@@ -46,4 +46,21 @@ export function sandboxCpus(ncpu: string, chosen: number): number {
     const count = /^\d+$/.test(ncpu.trim()) ? Number(ncpu.trim()) : 0;
     if (!Number.isSafeInteger(count) || count < 1) return SANDBOX_CPUS_UNKNOWN;
     return Math.min(chosen, Math.max(2, count - 2), count);
+}
+
+/** What the readiness check reads with Docker's count (TFP-319 finding 24): whether it can enforce each limit it's given. */
+export const DOCKER_INFO_FORMAT = "{{.NCPU}} {{.MemoryLimit}} {{.SwapLimit}} {{.PidsLimit}}";
+const ENFORCED = ["memory", "swap", "process"];
+
+/**
+ * TFP-319 (finding 24): an engine without the cgroup controllers (rootless on cgroup v1, no swap accounting) prints
+ * "Limitation discarded" and starts the container with no memory or process limit; only a CPU limit it can't take is
+ * refused. So an engine that says it can't enforce one of them makes the sandbox unavailable, before anything starts.
+ * An info that wasn't read (no flags) is no count and no refusal, as before: `docker version` answered.
+ */
+export function readinessFromInfo(info: string, chosen: number): { cpus: number } | { problem: string } {
+    const [ncpu = "", ...flags] = info.trim().split(/\s+/);
+    const missing = flags.length === ENFORCED.length ? ENFORCED.filter((_, index) => flags[index] !== "true") : [];
+    if (missing.length > 0) return { problem: `this Docker engine can't enforce the sandbox's ${missing.join(", ")} limit${missing.length > 1 ? "s" : ""} (its cgroup controllers are missing), so it would run without ${missing.length > 1 ? "them" : "it"}` };
+    return { cpus: sandboxCpus(ncpu, chosen) };
 }

@@ -130,3 +130,49 @@ test("TFP-317: with Docker not answering, the readiness check is Decision 5's, w
     assert.ok("problem" in ready, JSON.stringify(ready));
     assert.match(ready.problem, /Docker isn't answering/);
 });
+
+/**
+ * TFP-319 (finding 24): an engine without the cgroup controllers (rootless on cgroup v1, no swap accounting) prints
+ * "Limitation discarded" and starts the container anyway, with no memory or process limit. A stand-in engine: the real
+ * Docker client, talking to a server here that answers Docker's API as such an engine does (its `docker info` flags).
+ */
+async function standInEngine(info: Record<string, unknown>) {
+    const { createServer } = await import("node:http");
+    const server = createServer((req, res) => {
+        const path = (req.url ?? "").replace(/^\/v[\d.]+/, "").split("?")[0];
+        res.setHeader("Api-Version", "1.47");
+        res.setHeader("Content-Type", "application/json");
+        if (path === "/_ping") return res.end("OK");
+        if (path === "/version") return res.end(JSON.stringify({ Version: "29.4.0", ApiVersion: "1.47", MinAPIVersion: "1.24", Os: "linux", Arch: "amd64" }));
+        if (path === "/info") return res.end(JSON.stringify({ NCPU: 12, MemoryLimit: true, SwapLimit: true, PidsLimit: true, ...info }));
+        if (/^\/images\/.+\/json$/.test(path)) return res.end(JSON.stringify({ Id: "sha256:0" }));
+        res.statusCode = 404;
+        res.end(JSON.stringify({ message: `not here: ${path}` }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as import("node:net").AddressInfo).port;
+    return { env: { ...process.env, DOCKER_HOST: `tcp://127.0.0.1:${port}`, DOCKER_CONTEXT: "" }, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}
+
+test("TFP-319 (finding 24): an engine that can't enforce the memory, swap or process limit makes the sandbox unavailable, saying which; one that can is ready", { skip: needsDocker }, async () => {
+    for (const [flags, named] of [[{ MemoryLimit: false }, /memory/], [{ SwapLimit: false }, /swap/], [{ PidsLimit: false }, /process/]] as const) {
+        forgetDockerCpuCount();
+        const engine = await standInEngine(flags);
+        try {
+            const ready = await sandboxReadiness("docker", engine.env);
+            assert.ok("problem" in ready, `${JSON.stringify(flags)}: ${JSON.stringify(ready)}`);
+            assert.match(ready.problem, named);
+            assert.match(ready.problem, /can't enforce/);
+        } finally {
+            await engine.close();
+        }
+    }
+    forgetDockerCpuCount();
+    const able = await standInEngine({});
+    try {
+        assert.deepEqual(await sandboxReadiness("docker", able.env), { cpus: 4 });
+    } finally {
+        await able.close();
+        forgetDockerCpuCount();
+    }
+});

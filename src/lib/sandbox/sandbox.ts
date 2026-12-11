@@ -44,7 +44,7 @@ import { bindMount, connectionLoggingOn, containerUser, SANDBOX_DEFAULT_TIMEOUT_
 export { SANDBOX_DEFAULT_TIMEOUT_MS, SANDBOX_LABEL, SANDBOX_PROXY_LIMITS, SANDBOX_PROXY_OUT, SANDBOX_PROXY_STOP_SECONDS, sandboxProxyArgs, sandboxProxyConfig, sandboxProxyStopArgs, setConnectionLoggingForMeasurement } from "./proxy-container";
 import { readRefusals, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
-import { cpuRefusal, dockerCpuCount, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN, sandboxCpus } from "./cpu-limit";
+import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN } from "./cpu-limit";
 export { SANDBOX_CPU_REFUSED } from "./cpu-limit";
 import { localRoute, startRelays } from "./relay";
 
@@ -291,19 +291,19 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
 }
 
 /**
- * Docker is answering, and the image is here or has just been built: the container's CPU limit, from Docker's own
- * count (TFP-317). Otherwise, why not. Docker answering is asked on every check (the fast `docker version`), so Docker
- * stopping between generations is caught; its count, once per process (`docker info`, dockerCpuCount). A failed
- * count read is no count (today's 2): `docker info` with no engine still prints 0, so its exit code decides.
+ * Docker is answering, can enforce the limits (finding 24), and the image is here or just built: the CPU limit from its
+ * own count (TFP-317). Otherwise, why not. `docker version` is asked on every check, so Docker stopping is caught; its
+ * count and limits once per process (dockerCpuCount). A failed read is no count (today's 2): its exit code decides.
  */
 export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string } | { cpus: number }> {
     const version = await exec(docker, ["version", "--format", "{{.Server.Version}}"], dockerEnv, 20_000);
     if (version.code !== 0) return { problem: `Docker isn't answering (${(version.error ?? version.stderr.trim()) || `exit ${version.code}`})`.slice(0, 500) };
-    const ncpu = await dockerCpuCount(async () => {
-        const info = await exec(docker, ["info", "--format", "{{.NCPU}}"], dockerEnv, 20_000);
-        return info.code === 0 ? info.stdout : null;
+    const info = await dockerCpuCount(async () => {
+        const read = await exec(docker, ["info", "--format", DOCKER_INFO_FORMAT], dockerEnv, 20_000);
+        return read.code === 0 ? read.stdout : null;
     });
-    const ready = { cpus: sandboxCpus(ncpu, SANDBOX_LIMITS.cpus) };
+    const ready = readinessFromInfo(info, SANDBOX_LIMITS.cpus);
+    if ("problem" in ready) return ready;
     const image = sandboxImageTag(root);
     const inspect = await exec(docker, ["image", "inspect", "--format", "{{.Id}}", image], dockerEnv, 20_000);
     if (inspect.code === 0) return ready;
