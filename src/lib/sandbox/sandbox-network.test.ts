@@ -379,6 +379,19 @@ test('reaches nothing outside', async () => {
     assert.deepEqual(results, ["builds its own page: passed", "reaches nothing outside: passed"], outcome.notes.join(" | "));
 });
 
+test("TFP-319 (planning session, 2026-12-11): a .only in a sandboxed suite fails its load loudly: every test is Not run with Playwright's reason, never the focused one alone", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPass } = await import("./run-pass.ts");
+    const code = "import { test, expect } from '@playwright/test';\ntest.only('focused', async () => { expect(1).toBe(1); });\ntest('left out', async () => { expect(1).toBe(1); });\n";
+    const reportFile = join(emptyDir("only-report"), "report.json");
+    const outcome = await runSandboxPass({ code, baseUrl: "", reportFile, artifactDir: emptyDir("only-artifacts"), redactions: [], timeoutMs: 10 * 60_000 });
+    type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
+    const walk = (suite: Suite): string[] => [...suite.specs.map((spec) => `${spec.title}: ${spec.tests[0]?.results[0]?.status} (${spec.tests[0]?.annotations?.[0]?.description ?? ""})`), ...(suite.suites ?? []).flatMap(walk)];
+    const results = (JSON.parse(readFileSync(reportFile, "utf8")) as { suites: Suite[] }).suites.flatMap(walk);
+    assert.equal(results.length, 2, results.join(" | "));
+    for (const result of results) assert.match(result, /^(focused|left out): skipped \(sandbox: Playwright ran no test \(.*\.only.*\)\)$/, `${result} | ${outcome.notes.join(" | ")}`);
+    assert.ok(outcome.notes.some((note) => /Not run: sandbox: Playwright ran no test/.test(note)), outcome.notes.join(" | "));
+});
+
 const sandboxResults = (reportFile: string) => {
     type Suite = { suites?: Suite[]; specs: Array<{ title: string; tests: Array<{ status: string; annotations?: Array<{ type: string; description?: string }>; results: Array<{ status: string }> }> }> };
     const walk = (suite: Suite): Array<{ title: string; status: string; annotation?: string }> => [

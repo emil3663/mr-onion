@@ -293,6 +293,14 @@ test("runEnv: the proxy settings pass on when set, matched without case, and not
     assert.deepEqual(runEnv({}, {} as unknown as NodeJS.ProcessEnv), {});
 });
 
+// TFP-319 (planning session, 2026-12-11): a `.only` in a run's suite fails the run loudly; it never quietly runs the
+// focused test alone and leaves the rest out.
+test("TFP-319: the host's runs refuse a suite with .only: nothing runs, and Playwright's error names it", async () => {
+    const { runPlaywrightSpec } = await import("../../test-support/playwright-cli.ts");
+    const spec = "import { test } from '@playwright/test';\ntest.only('focused', async () => {});\ntest('left out', async () => {});\n";
+    await assert.rejects(runPlaywrightSpec(spec, "forbid-only", ["--workers=1"]), /ran no test;[\s\S]*report errors: [\s\S]*\.only/);
+});
+
 // TFP-292 (hardening of the model-written test check): downloads are off in every run's browser, gap runs and runs
 // with bound candidates included: each run's config extends playwright.config.ts (createRunFolder).
 test("TFP-292: every run's browser has downloads off", async () => {

@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: ".playwright-runs",
   timeout: 30_000,
   retries: 0,
+  // TFP-319 (planning session, 2026-12-11): a `.only` fails the run loudly, never quietly runs the focused tests alone.
+  forbidOnly: true,
   workers: process.env.CI ? 1 : 2,
   use: {
     headless: true,

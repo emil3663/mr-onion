@@ -34,16 +34,23 @@ function literal(node: ts.Node | undefined): string | null {
     return node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : null;
 }
 
+// TFP-319: `test.only` and `test.describe.only` are units too, so a suite refused for its `.only` (forbidOnly) still
+// lists every test Not run, the focused ones included.
+const isOnly = (node: ts.Expression): node is ts.PropertyAccessExpression => ts.isPropertyAccessExpression(node) && node.name.text === "only";
+
 function isTestCall(node: ts.Node): node is ts.CallExpression {
-    return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "test";
+    if (!ts.isCallExpression(node)) return false;
+    const callee = isOnly(node.expression) ? node.expression.expression : node.expression;
+    return ts.isIdentifier(callee) && callee.text === "test";
 }
 
 function isDescribeCall(node: ts.Node): node is ts.CallExpression {
-    return ts.isCallExpression(node)
-        && ts.isPropertyAccessExpression(node.expression)
-        && ts.isIdentifier(node.expression.expression)
-        && node.expression.expression.text === "test"
-        && node.expression.name.text === "describe";
+    if (!ts.isCallExpression(node)) return false;
+    const callee = isOnly(node.expression) ? node.expression.expression : node.expression;
+    return ts.isPropertyAccessExpression(callee)
+        && ts.isIdentifier(callee.expression)
+        && callee.expression.text === "test"
+        && callee.name.text === "describe";
 }
 
 function pathsIn(node: ts.Node, describe: string[]): string[] {

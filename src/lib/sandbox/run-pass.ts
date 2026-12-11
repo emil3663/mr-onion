@@ -180,16 +180,19 @@ export interface SandboxPassJob {
  * when the run's budget is spent: the budget is a hard limit, so the pass gets only what's left of it. Resolves
  * to the report files to merge with the host passes'.
  */
-export function startSandboxPass(job: SandboxPassJob, budgetEndsAt: number, options: Omit<SandboxPassOptions, "timeoutMs" | "signal">): Promise<string[]> {
+export function startSandboxPass(job: SandboxPassJob, budgetEndsAt: number, options: Omit<SandboxPassOptions, "timeoutMs" | "signal">, notLoaded: { reason: string; why: string } | null = null): Promise<string[]> {
     const stop = new AbortController();
     job.stopSandbox = () => stop.abort();
     const budgetLeft = budgetEndsAt - Date.now();
-    const notRun = async (why: string) => {
+    const notRun = async (why: string, note = `Sandbox: the model-written tests are Not run: ${why}.`) => {
         await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, why, options.selection)), "utf8");
-        job.outputChunks.push(`Sandbox: the model-written tests are Not run: ${why}.\n`);
+        job.outputChunks.push(`${note}\n`);
         return [options.reportFile];
     };
-    const pass = job.cancellationRequested
+    // TFP-319: a suite whose gate is closed for the run is never loaded (openAiSuiteNotLoaded).
+    const pass = notLoaded
+        ? notRun(notLoaded.reason, `Sandbox: not loaded: ${notLoaded.why}; its tests are Not run: ${notLoaded.reason}.`)
+        : job.cancellationRequested
         ? notRun("stopped: the run was stopped before the sandbox's tests began")
         : budgetLeft < 5_000
             ? notRun("the run's time budget was spent before the sandbox's tests began")
@@ -345,6 +348,15 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
         }
         // Condition 2: redacted before anything is stored, as the host's report is (jobs.ts).
         const parsedReport = JSON.parse(redactor.redact(result.report)) as JsonReport;
+        // TFP-319: a report holding no test, only Playwright's errors (a `.only` under forbidOnly, a file that throws as
+        // it loads), would drop every test from the run's report. Each is Not run with Playwright's first error line.
+        if (!holdsATest(parsedReport) && (parsedReport.errors ?? []).length > 0) {
+            const first = (parsedReport.errors ?? []).map((error) => (error.message ?? "").split("\n").find((line) => line.trim() !== "") ?? "").find((line) => line !== "") ?? "no message";
+            const reason = `sandbox: Playwright ran no test (${first.trim().slice(0, 200)})`;
+            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, reason, options.selection)), "utf8");
+            notes.push(`Sandbox: the model-written tests are Not run: ${reason}.`);
+            return { ran: false, notes, refused: result.refused };
+        }
         // The timing, read as data like everything else the container left (readSandboxOutput), for the starved rule.
         const rawTiming = options.timingFile ? await readSandboxOutput(outputDir, SANDBOX_TIMING_FILE.slice(CONTAINER_OUT.length)) : null;
         // Its ids in a namespace of their own (TFP-230's review): a timing entry, or a report test, naming a host test's
@@ -390,6 +402,12 @@ export async function storeConnectionLogs(result: { connections?: ProxyConnectio
         // The logs never stop a run (invariant 4): the run's own results are stored either way.
         notes.push(`Sandbox: the connection logs weren't stored (${redact(String((error as NodeJS.ErrnoException)?.code ?? "a write failed"))}).`);
     }
+}
+
+/** Whether a report holds any test at all. */
+function holdsATest(report: JsonReport): boolean {
+    const walk = (suite: JsonSuite): boolean => (suite.specs ?? []).some((spec) => spec.tests.length > 0) || (suite.suites ?? []).some(walk);
+    return (report.suites ?? []).some(walk);
 }
 
 /** TFP-230 (review): whether the sandbox's report decides, the pass was stopped before one came back, or none did. */

@@ -80,9 +80,13 @@ test("TFP-319 (finding 10, code review): code the block runs as the file loads, 
         "a function named test": "const test = (title: string, fn: () => void) => fn();\ntest('x', () => { fetch('http://site.test/x'); });",
         "a class's static block": "class A { static { fetch('http://site.test/x'); } }\ntest('x', async () => {});",
         "a call that isn't test's": "expect(fetch('http://site.test/x')).toBeTruthy();",
+        // Planning session, 2026-12-11: .only would focus a whole sandbox run on the model's own (skipped) tests.
+        "test.only": "test.only('x', async () => {});",
+        "test.describe.only": "test.describe.only('a', () => {\n  test('x', async () => {});\n});",
     };
     for (const [way, local] of Object.entries(atLoad)) {
-        assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", ["database"]), (error: Error) => error instanceof ModelCodeOutsideBlock && /runs when the file loads/.test(error.message), way);
+        const named = way.endsWith(".only") ? new RegExp(`a call the block may not make: ${way.replace(/\./g, "\\.")}`) : /runs when the file loads/;
+        assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", ["database"]), (error: Error) => error instanceof ModelCodeOutsideBlock && named.test(error.message), way);
     }
     const typical = [
         "const NOTES = '/notes';",
@@ -99,6 +103,27 @@ test("TFP-319 (finding 10, code review): code the block runs as the file loads, 
     ].join("\n");
     for (const areas of [["database"], ["security", "database"]] as const) {
         assert.deepEqual(findTypeErrors(mergeLocalSuite(TEMPLATE, typical, "m", areas)), [], `tests, hooks, helpers and a literal skip are merged (${areas.length} area(s))`);
+    }
+});
+
+test("TFP-319 (planning session, 2026-12-11): a hook the block may hold never runs while its tests are skipped: a beforeAll's marker appears only with interactive tests on", { timeout: 5 * 60_000 }, async () => {
+    const { runPlaywrightSpec } = await import("../../test-support/playwright-cli.ts");
+    const { existsSync, mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-beforeall-"));
+    try {
+        const marker = join(dir, "marker.txt");
+        const write = (text: string) => `(await import('node:fs')).appendFileSync(${JSON.stringify(marker)}, ${JSON.stringify(text)});`;
+        const local = `test.beforeAll(async () => { ${write("outer ")} });\ntest.describe('Notes', () => {\n  test.beforeAll(async () => { ${write("nested ")} });\n  test('a', async () => {});\n  test('b', async () => {});\n});`;
+        const merged = mergeLocalSuite(TEMPLATE, local, "m", ["database"]);
+        await runPlaywrightSpec(merged, "beforeall-off", ["--workers=1"], { MRONION_INTERACTIVE: "0" });
+        assert.equal(existsSync(marker), false, "with interactive tests off, neither beforeAll ran");
+        // The control: the same suite with the gate open writes the marker, so the probe sees a hook that runs.
+        await runPlaywrightSpec(merged, "beforeall-on", ["--workers=1"], { MRONION_INTERACTIVE: "1" });
+        assert.equal(readFileSync(marker, "utf8"), "outer nested ");
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
     }
 });
 
