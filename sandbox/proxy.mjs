@@ -34,8 +34,14 @@ export { CONNECTION_CAPS, MAX_CONNECTION_LINE, LOGGED_METHODS, LATE_MS, endedNor
 
 /** At most this many refusal lines are written, then one line saying the log is full; a test can't fill the disk. */
 const MAX_LOG_LINES = 500;
-/** No host name is longer (RFC 1035); a longer one is a bad request, not a refusal line. */
-const MAX_HOST = 253;
+/**
+ * A host name (at most 253 characters, RFC 1035; `_` as some names use) or an IP address; anything else is a bad request,
+ * never a refusal line. The results' reader (src/lib/sandbox/network.ts HOST_NAME) reads the same shape, and every line
+ * is then plain ASCII of a few hundred bytes, so 501 of them stay under the reader's byte limit: a host the URL parser
+ * decoded to `"` (two bytes in JSON) could otherwise fill it and lose the refusals before them (TFP-319 finding 4).
+ */
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9_]([a-z0-9_-]{0,62})(\.[a-z0-9_]([a-z0-9_-]{0,62}))*$/;
+const isHost = (host) => HOST_NAME.test(host) || isIP(host) !== 0;
 const HOP_BY_HOP = new Set(["proxy-connection", "proxy-authorization", "proxy-authenticate", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade"]);
 const IDLE_MS = 120_000;
 
@@ -55,7 +61,8 @@ export function parseAuthority(text) {
     const match = /^(?:\[([0-9a-fA-F:.]{2,45})\]|([^\s:/[\]@]{1,253})):(\d{1,5})$/.exec(String(text));
     if (!match) return null;
     const port = Number(match[3]);
-    return port >= 1 && port <= 65535 ? { host: normalHost(match[1] ?? match[2]), port } : null;
+    const host = normalHost(match[1] ?? match[2]);
+    return port >= 1 && port <= 65535 && isHost(host) ? { host, port } : null;
 }
 
 /**
@@ -176,7 +183,7 @@ export function startProxy(config, { lookup = (host) => dnsLookup(host, { all: t
         }
         const host = normalHost(url.hostname);
         const port = Number(url.port || 80);
-        if (host.length > MAX_HOST) {
+        if (!isHost(host)) {
             res.writeHead(400, { "content-type": "text/plain" }).end("Mr Onion's sandbox proxy: that isn't a host name.\n");
             req.resume();
             log.end("bad-request");
