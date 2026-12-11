@@ -212,6 +212,72 @@ export function outsideOneFunctionBody(code: string): string | null {
     return notOneFunctionBody(ts.createSourceFile("__mrOnion_body__.ts", `async function __body__() {\n${code}\n}`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS));
 }
 
+/** `test`, and the members of it a block may call as the file loads (TFP-319). */
+const TEST_MEMBERS = new Set(["describe", "serial", "parallel", "only", "skip", "fixme", "fail", "slow", "configure", "use", "beforeEach", "afterEach", "beforeAll", "afterAll"]);
+
+/**
+ * TFP-319 (finding 10, code review): a describe's `test.skip` skips its tests, but Playwright runs the describe's own
+ * statements, and every call's arguments, when it loads the file, interactive tests on or not. So the code placed in
+ * the model's block may hold, at load time, only: calls of `test` and its members (`TEST_MEMBERS`) whose arguments are
+ * literals, plain object and array literals of literals (no getters, methods, spreads or computed names), or functions
+ * (a test's or a hook's body runs only with its test, a describe's body is checked the same way); declarations whose
+ * values are literals or functions, none named `test`; function, type and interface declarations. Anything else runs
+ * as the file loads: why, or null.
+ */
+export function runsAtLoad(code: string): string | null {
+    const source = ts.createSourceFile("__mrOnion_block__.ts", code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
+    const refused = (node: ts.Node) => `code that runs when the file loads, outside any test: ${node.getText(source).split("\n")[0].slice(0, 80)}`;
+    const isFunction = (node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression => ts.isArrowFunction(node) || ts.isFunctionExpression(node);
+    const testChain = (callee: ts.Expression): string[] | null => {
+        const names: string[] = [];
+        let at = callee;
+        while (ts.isPropertyAccessExpression(at)) {
+            names.unshift(at.name.text);
+            at = at.expression;
+        }
+        return ts.isIdentifier(at) && at.text === "test" && names.every((name) => TEST_MEMBERS.has(name)) ? names : null;
+    };
+    const literal = (node: ts.Expression): boolean =>
+        ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isNumericLiteral(node) || ts.isRegularExpressionLiteral(node)
+        || node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword || node.kind === ts.SyntaxKind.NullKeyword
+        || (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken && ts.isNumericLiteral(node.operand))
+        || (ts.isArrayLiteralExpression(node) && node.elements.every(literal))
+        || (ts.isObjectLiteralExpression(node) && node.properties.every((property) => ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) && literal(property.initializer)));
+    const statements = (list: readonly ts.Statement[]): string | null => {
+        for (const statement of list) {
+            const why = atLoad(statement);
+            if (why) return why;
+        }
+        return null;
+    };
+    const atLoad = (statement: ts.Statement): string | null => {
+        if (ts.isEmptyStatement(statement) || ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) return null;
+        if (ts.isFunctionDeclaration(statement)) return statement.name?.text === "test" ? refused(statement) : null;
+        if (ts.isVariableStatement(statement)) {
+            const plain = statement.declarationList.declarations.every((declaration) =>
+                ts.isIdentifier(declaration.name) && declaration.name.text !== "test" && (!declaration.initializer || literal(declaration.initializer) || isFunction(declaration.initializer)));
+            return plain ? null : refused(statement);
+        }
+        if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return refused(statement);
+        const call = statement.expression;
+        const chain = testChain(call.expression);
+        if (!chain) return refused(statement);
+        for (const argument of call.arguments) {
+            if (!isFunction(argument)) {
+                if (!literal(argument)) return refused(statement);
+                continue;
+            }
+            if (!chain.includes("describe")) continue;
+            // A describe's body runs as the file loads, with no arguments: its defaults would run too.
+            if (argument.parameters.length > 0 || !ts.isBlock(argument.body)) return refused(statement);
+            const why = statements(argument.body.statements);
+            if (why) return why;
+        }
+        return null;
+    };
+    return statements(source.statements);
+}
+
 const isEvaluateCall = (node: ts.CallExpression) => ts.isPropertyAccessExpression(node.expression) && ["evaluate", "evaluateAll"].includes(node.expression.name.text);
 
 /** A call outside a page function: why it is refused, or null. */

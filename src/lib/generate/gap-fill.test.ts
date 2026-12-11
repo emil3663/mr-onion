@@ -59,8 +59,47 @@ test("TFP-319 (finding 10): code that could leave the model's block, as the merg
             assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", areas), ModelCodeOutsideBlock, `${way}, ${areas.length} area(s)`);
         }
     }
-    const kept = mergeLocalSuite(TEMPLATE, "/* a note */\ntest('in', async () => { const s = `});`; });", "m", ["database"]);
-    assert.deepEqual(findTypeErrors(kept), [], "a comment, and `});` inside a string, stay inside");
+    for (const areas of [["database"], ["security", "database"]] as const) {
+        const kept = mergeLocalSuite(TEMPLATE, "/* a note */\ntest('in', async () => { const s = `});`; });", "m", areas);
+        assert.deepEqual(findTypeErrors(kept), [], `a comment, and \`});\` inside a string, stay inside (${areas.length} area(s))`);
+    }
+});
+
+test("TFP-319 (finding 10, code review): code the block runs as the file loads, which its test.skip doesn't reach, is refused; tests, hooks and helpers are merged", async () => {
+    const { ModelCodeOutsideBlock } = await import("./gap-fill.ts");
+    // On 4f3f7be, a statement in the block printed "MRONION_INTERACTIVE=0" from Playwright while the block's test was skipped.
+    const atLoad: Record<string, string> = {
+        "a statement in the block": "fetch('http://site.test/api/notes/1', { method: 'DELETE' });\ntest('x', async () => {});",
+        "a declaration's initializer": "const gone = fetch('http://site.test/x');\ntest('x', async () => {});",
+        "a describe's own statement": "test.describe('a', () => {\n  fetch('http://site.test/x');\n  test('x', async () => {});\n});",
+        "a describe callback's default parameter": "test.describe('a', (x = fetch('http://site.test/x')) => {\n  test('x', async () => {});\n});",
+        "a title computed at load": "test(String(fetch('http://site.test/x')), async () => {});",
+        "a skip condition computed at load": "test.skip(Boolean(fetch('http://site.test/x')), 'r');\ntest('x', async () => {});",
+        "a details getter": "test('x', { get annotation() { fetch('http://site.test/x'); return []; } }, async () => {});",
+        "a details value that is a function": "test('x', { annotation: { type: 'a', description: { toString: () => String(fetch('http://site.test/x')) } } }, async () => {});",
+        "a function named test": "const test = (title: string, fn: () => void) => fn();\ntest('x', () => { fetch('http://site.test/x'); });",
+        "a class's static block": "class A { static { fetch('http://site.test/x'); } }\ntest('x', async () => {});",
+        "a call that isn't test's": "expect(fetch('http://site.test/x')).toBeTruthy();",
+    };
+    for (const [way, local] of Object.entries(atLoad)) {
+        assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", ["database"]), (error: Error) => error instanceof ModelCodeOutsideBlock && /runs when the file loads/.test(error.message), way);
+    }
+    const typical = [
+        "const NOTES = '/notes';",
+        "const label = (text: string) => text.trim();",
+        "test.use({ viewport: { width: 1280, height: 720 } });",
+        "test.describe('Notes', () => {",
+        "  test.describe.configure({ mode: 'serial' });",
+        "  test.beforeEach(async ({ page }) => { await page.goto(NOTES); });",
+        "  test('a note saves', { tag: '@db', annotation: [{ type: 'area', description: 'database' }] }, async ({ page }) => {",
+        "    await expect(page.getByText(label(' Notes '))).toBeVisible();",
+        "  });",
+        "  test.skip(true, 'not on this site');",
+        "});",
+    ].join("\n");
+    for (const areas of [["database"], ["security", "database"]] as const) {
+        assert.deepEqual(findTypeErrors(mergeLocalSuite(TEMPLATE, typical, "m", areas)), [], `tests, hooks, helpers and a literal skip are merged (${areas.length} area(s))`);
+    }
 });
 
 test("localModelSuiteTitle: the prefix the run report recognises", () => {
