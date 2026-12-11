@@ -396,6 +396,7 @@ export async function startRunJob(
             ? Promise.resolve([] as string[])
             : startSandboxPass(job, budgetEndsAt, {
                 code: sandboxUnit.code,
+                ...(sandboxUnit.unrecorded ? { unrecorded: true } : {}),
                 baseUrl: baseUrl ?? "",
                 reportFile: sandboxReport,
                 artifactDir,

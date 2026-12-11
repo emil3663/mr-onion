@@ -68,10 +68,15 @@ export interface SandboxPassOptions {
      * and was redacted (progress.ts). Live progress only: the report decides the results when it comes back.
      */
     onProgress?: (event: SandboxProgressEvent) => void;
+    /** TFP-319 (finding 31): the server has no record of the suite, so all of it is here (split.ts): said when it's Not run. */
+    unrecorded?: true;
     /** Tests only: the Docker CLI and its environment. */
     docker?: string;
     dockerEnv?: NodeJS.ProcessEnv;
 }
+
+/** TFP-319 (finding 31): why a suite's own tests are in the sandbox, added to Docker's reason when it isn't there. */
+const UNRECORDED_SUITE = "Mr Onion has no record of generating this suite's top-level code (edited, older than its last 20 generations, saved before this release, or from a saved run), so all of it runs in the sandbox: generate it again to run its own tests on the host";
 
 export interface SandboxPassResult {
     ran: boolean;
@@ -338,8 +343,9 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             return { ran: false, notes, refused: [] };
         }
         if (result.status === "unavailable") {
-            notes.push(`Sandbox: the model-written tests are Not run: ${result.reason} (${redactText(result.detail)}).`);
-            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, result.reason, options.selection)), "utf8");
+            const reason = options.unrecorded ? `${result.reason}; ${UNRECORDED_SUITE}` : result.reason;
+            notes.push(`Sandbox: the model-written tests are Not run: ${reason} (${redactText(result.detail)}).`);
+            await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, reason, options.selection)), "utf8");
             return { ran: false, notes, refused: [] };
         }
         progress.end();

@@ -28,7 +28,7 @@ import ts from "typescript";
  * (Decision 12). Files are numbered in the suite's order, so one worker runs them in the order the one file had. A suite
  * with fewer than two units and no serial group is left as one file.
  */
-export type SuiteUnit = { name: string; kind: "page" | "describe" | "tests" | "serial" | "sandbox"; code: string };
+export type SuiteUnit = { name: string; kind: "page" | "describe" | "tests" | "serial" | "sandbox"; code: string; unrecorded?: true };
 
 /** The serial group's file: kept apart from the other units, run after them (TFP-156). */
 export const SERIAL_UNIT = "serial.spec.ts";
@@ -216,7 +216,8 @@ export function splitSuite(code: string, options: { wholeSuiteModelWritten?: boo
             else if (kind === "shell") untrustedTests.add(describe!.pos);
             else untrustedTests.add(statement.pos);
         });
-        if (wholeSuite) return [{ name: SANDBOX_UNIT, kind: "sandbox", code }];
+        // TFP-319 (finding 31): marked, so a Not run for want of Docker says the record is why its own tests are in it.
+        if (wholeSuite) return [{ name: SANDBOX_UNIT, kind: "sandbox", code, unrecorded: true }];
     }
     const file = ts.createSourceFile("suite.spec.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
     const { titleOf, asCall, isDescribe, isTest, testsUnder } = routing(file, untrustedTests);
@@ -243,7 +244,7 @@ export function splitSuite(code: string, options: { wholeSuiteModelWritten?: boo
         const tests = testsUnder(entry, { gate: null, modelWritten: false });
         // A describe the server didn't write with no test to send (an expression body, no function): the whole suite
         // goes, as for a top-level statement, rather than its code staying behind in a host unit (TFP-230's review).
-        if (untrustedTests.has(statement.pos) && tests.length === 0) return [{ name: SANDBOX_UNIT, kind: "sandbox", code }];
+        if (untrustedTests.has(statement.pos) && tests.length === 0) return [{ name: SANDBOX_UNIT, kind: "sandbox", code, unrecorded: true }];
         const at = (place: Place) => tests.filter((test) => test.place === place).map((test) => test.statement);
         const others = (place: Place) => tests.filter((test) => test.place !== place).map((test) => test.statement);
         if (at("serial").length > 0) serial.push(without(statement, others("serial")));
