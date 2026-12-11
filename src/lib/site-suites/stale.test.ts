@@ -235,10 +235,10 @@ test("TFP-230 (review, owner decision 1): a kept hand edit is never written to t
     assert.ok(!hostFiles.some((code) => code.includes("EDITED-BY-HAND")), "the edited test isn't in a host file the re-check runs");
 });
 
-// TFP-319 (finding 11): the re-check re-runs on the host only the server's own tests (stale-recheck.ts), so a saved
-// gap test of the stale type isn't re-run there. Its result from the run's sandbox must stand, not vanish with the
-// stale type's other results.
-test("TFP-319 (finding 11): a gap test of a page type the re-check finds stale keeps its result from the run's sandbox", { skip: needsChromium || dockerSkipReason(), timeout: 600_000 }, async () => {
+// TFP-319 (finding 11, the owner's ruling on part 4's code review): the re-check re-runs on the host only the server's
+// own tests (stale-recheck.ts). A gap test of the stale type keeps its sandbox result only while it's still in the
+// suite; one the re-check retires (TFP-194: its own page changed) loses it, so the report matches the suite it saves.
+test("TFP-319 (finding 11): a gap test the stale re-check retires from the site suite has no result left in the report", { skip: needsChromium || dockerSkipReason(), timeout: 600_000 }, async () => {
     const { composeGapTest } = await import("../gap-writer/gap-run.ts");
     const { GAP_DESCRIBE } = await import("../gap-writer/write.ts");
     const { hashOf, unitFileName } = await import("./store.ts");
@@ -259,7 +259,9 @@ test("TFP-319 (finding 11): a gap test of a page type the re-check finds stale k
     let runId = "";
     const report = await runPage(withGap, "/types/account/contact", (id) => (runId = id));
     assert.ok((report.generation?.siteSuite?.recheck?.regenerations.length ?? 0) > 0, "the contact type was found stale and re-checked");
-    const gap = report.execution.find((record) => record.title.endsWith(unit.title));
-    assert.ok(gap, `the gap test's result is in the report: ${report.execution.map((record) => `${record.title}: ${record.status}`).join(" | ")} | output: ${runJobs.get(runId)?.result?.output.slice(-1500)}`);
-    assert.equal(gap.status, "Passed", gap.rawMessage);
+    const shown = `${report.execution.map((record) => `${record.title}: ${record.status}`).join(" | ")} | output: ${runJobs.get(runId)?.result?.output.slice(-1500)}`;
+    assert.match(runJobs.get(runId)?.result?.output ?? "", /the model-written tests ran in the Docker sandbox/, `the gap test ran in the sandbox: ${shown}`);
+    const after = JSON.parse(readFileSync(join(store, "manifest.json"), "utf8")) as { units: Array<{ key: string }> };
+    assert.equal(after.units.some((entry) => entry.key === unit.key), false, "the re-check retired the gap test from the site suite (TFP-194)");
+    assert.equal(report.execution.find((record) => record.title.endsWith(unit.title)), undefined, `the retired gap test's result is gone: ${shown}`);
 });
