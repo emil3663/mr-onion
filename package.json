@@ -52,7 +52,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "allure": "^3.5.0",
+    "allure": "^3.34.1",
     "allure-playwright": "^3.7.1",
     "dotenv-cli": "^11.0.0",
     "eslint": "^9",
