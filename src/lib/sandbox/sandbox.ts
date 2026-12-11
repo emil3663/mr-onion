@@ -44,8 +44,8 @@ import { bindMount, connectionLoggingOn, containerUser, SANDBOX_DEFAULT_TIMEOUT_
 export { SANDBOX_DEFAULT_TIMEOUT_MS, SANDBOX_LABEL, SANDBOX_PROXY_LIMITS, SANDBOX_PROXY_OUT, SANDBOX_PROXY_STOP_SECONDS, sandboxProxyArgs, sandboxProxyConfig, sandboxProxyStopArgs, setConnectionLoggingForMeasurement } from "./proxy-container";
 import { readRefusals, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
-import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN } from "./cpu-limit";
-export { SANDBOX_CPU_REFUSED } from "./cpu-limit";
+import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
+export { SANDBOX_CPU_REFUSED, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
 import { localRoute, startRelays } from "./relay";
 
 /** Decision 5's reason, word for word. */
@@ -106,7 +106,7 @@ export interface SandboxRunOptions {
 }
 
 export type SandboxRunResult =
-    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | typeof SANDBOX_CPU_REFUSED; detail: string }
+    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | typeof SANDBOX_CPU_REFUSED | typeof SANDBOX_LIMITS_REFUSED; detail: string }
     | {
           status: "ran";
           exitCode: number | null;
@@ -295,7 +295,7 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
  * own count (TFP-317). Otherwise, why not. `docker version` is asked on every check, so Docker stopping is caught; its
  * count and limits once per process (dockerCpuCount). A failed read is no count (today's 2): its exit code decides.
  */
-export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string } | { cpus: number }> {
+export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string; reason?: typeof SANDBOX_LIMITS_REFUSED } | { cpus: number }> {
     const version = await exec(docker, ["version", "--format", "{{.Server.Version}}"], dockerEnv, 20_000);
     if (version.code !== 0) return { problem: `Docker isn't answering (${(version.error ?? version.stderr.trim()) || `exit ${version.code}`})`.slice(0, 500) };
     const info = await dockerCpuCount(async () => {
@@ -333,7 +333,7 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
     }
 
     const readiness = await sandboxReadiness(docker, dockerEnv, root);
-    if ("problem" in readiness) return unavailable(readiness.problem);
+    if ("problem" in readiness) return readiness.reason ? { status: "unavailable", reason: readiness.reason, detail: readiness.problem } : unavailable(readiness.problem);
 
     const specsDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-specs-"));
     const id = randomBytes(6).toString("hex");

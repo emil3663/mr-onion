@@ -163,6 +163,15 @@ test("TFP-319 (finding 24): an engine that can't enforce the memory, swap or pro
             assert.ok("problem" in ready, `${JSON.stringify(flags)}: ${JSON.stringify(ready)}`);
             assert.match(ready.problem, named);
             assert.match(ready.problem, /can't enforce/);
+            // Ponytail on part 4: Docker is answering, so each test's reason says what's wrong, not "start Docker Desktop".
+            forgetDockerCpuCount();
+            const { mkdtempSync } = await import("node:fs");
+            const { tmpdir } = await import("node:os");
+            const { join } = await import("node:path");
+            const { runInSandbox } = await import("./sandbox.ts");
+            const result = await runInSandbox({ specs: [{ name: "a.spec.ts", content: "" }], outputDir: mkdtempSync(join(tmpdir(), "mr-onion-limits-")), docker: "docker", dockerEnv: engine.env });
+            assert.equal(result.status, "unavailable");
+            assert.match(result.status === "unavailable" ? `${result.reason} | ${result.detail}` : "", /^sandbox refused: this Docker engine can't enforce the sandbox's limits \| .*can't enforce/);
         } finally {
             await engine.close();
         }
