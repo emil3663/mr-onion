@@ -27,6 +27,8 @@ export function forgetDockerCpuCount(): void {
 }
 
 export const SANDBOX_CPU_REFUSED = "sandbox refused: Docker wouldn't accept the sandbox's CPU limit";
+/** TFP-319 (finding 24, Ponytail): Docker answers, but would drop a limit: not "start Docker Desktop". */
+export const SANDBOX_LIMITS_REFUSED = "sandbox refused: this Docker engine can't enforce the sandbox's limits";
 
 /**
  * Docker's own refusal of a CPU limit, from a `docker run` it wouldn't start: its line, or null. Read from the whole of
@@ -58,9 +60,9 @@ const ENFORCED = ["memory", "swap", "process"];
  * refused. So an engine that says it can't enforce one of them makes the sandbox unavailable, before anything starts.
  * An info that wasn't read (no flags) is no count and no refusal, as before: `docker version` answered.
  */
-export function readinessFromInfo(info: string, chosen: number): { cpus: number } | { problem: string } {
+export function readinessFromInfo(info: string, chosen: number): { cpus: number } | { problem: string; reason: typeof SANDBOX_LIMITS_REFUSED } {
     const [ncpu = "", ...flags] = info.trim().split(/\s+/);
     const missing = flags.length === ENFORCED.length ? ENFORCED.filter((_, index) => flags[index] !== "true") : [];
-    if (missing.length > 0) return { problem: `this Docker engine can't enforce the sandbox's ${missing.join(", ")} limit${missing.length > 1 ? "s" : ""} (its cgroup controllers are missing), so it would run without ${missing.length > 1 ? "them" : "it"}` };
+    if (missing.length > 0) return { reason: SANDBOX_LIMITS_REFUSED, problem: `this Docker engine can't enforce the sandbox's ${missing.join(", ")} limit${missing.length > 1 ? "s" : ""} (its cgroup controllers are missing), so it would run without ${missing.length > 1 ? "them" : "it"}` };
     return { cpus: sandboxCpus(ncpu, chosen) };
 }
