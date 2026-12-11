@@ -251,6 +251,24 @@ test("TFP-319 (finding 18): an image, video or PDF holding a secret is removed, 
     }
 });
 
+test("TFP-319 (part 2 code review): a short everyday stored value (`true`, `dark`) doesn't cost a run its trace, fonts or images: binary files are scanned only for secrets long enough not to match by chance", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-short-"));
+    try {
+        // A login run's secrets include every cookie and storage value: a consent cookie `true`, a theme `dark`.
+        const redactor = buildRedactor([SESSION, "true", "dark"]);
+        const font = Buffer.concat([Buffer.from("wOFF"), Buffer.from("true dark"), Buffer.alloc(16)]);
+        writeFileSync(join(dir, "trace.zip"), await makeZip({ "resources/font.woff": font, "resources/shot.jpeg": font, "trace.trace": "{}" }));
+        writeFileSync(join(dir, "page.pdf"), Buffer.from("%PDF-1.7 /Open true /Theme dark"));
+        writeFileSync(join(dir, "shot.png"), font);
+
+        const notes = await scrubArtifactDirectory(dir, redactor);
+        for (const name of ["trace.zip", "page.pdf", "shot.png"]) assert.ok(existsSync(join(dir, name)), `${name} is kept: ${JSON.stringify(notes)}`);
+        assert.deepEqual(notes, []);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 // Folder permissions decide what can be listed only on POSIX, and never for root.
 const permissionsHold = process.platform !== "win32" && process.getuid?.() !== 0;
 
