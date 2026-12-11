@@ -1,4 +1,5 @@
 import { routeAddedVisits, routePageVisits } from "./page-visits";
+import { outsideOneFunctionBody } from "@/lib/gap-writer/code-check";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { gateDetails, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
 import { escapeForSingleQuotedString } from "./mock/format";
@@ -94,6 +95,20 @@ ${body.join("\n").replace(/^\n+|\n+$/g, "")}
 `);
 }
 
+/** The merge refused the model's code: placed in its block, it could leave it (TFP-319, finding 10). */
+export class ModelCodeOutsideBlock extends Error {}
+
+/**
+ * TFP-319 (finding 10): the block's `test.skip` reaches only the code inside it. The model's code is checked as it is
+ * placed, after the merge has dropped its import lines and routed its visits: code that parsed on its own can change
+ * shape there (a dropped line that closed a comment), close the block with its own `});`, and run with interactive
+ * tests off. Placed code that is exactly one function body stays inside.
+ */
+export function assertInsideBlock(placed: string) {
+    const why = outsideOneFunctionBody(placed);
+    if (why) throw new ModelCodeOutsideBlock(why);
+}
+
 export function localModelSuiteTitle(model: string) {
     return `${LOCAL_MODEL_SUITE_PREFIX}${model})`;
 }
@@ -106,6 +121,7 @@ export function localModelSuiteTitle(model: string) {
  * if the model forgot its own area block. The merged code is type-checked
  * again by the caller: anything the wrapping can't hold (another import, a
  * clashing top-level name) makes it fail and the template is used alone.
+ * Throws ModelCodeOutsideBlock when the model's code could leave its block.
  */
 export function mergeLocalSuite(templateCode: string, localCode: string, model: string, gapAreas: readonly BestPracticeArea[]) {
     const body = localCode
@@ -125,6 +141,7 @@ export function mergeLocalSuite(templateCode: string, localCode: string, model: 
 
     // TFP-168: the model's page visits go through tfGoto, defined once: the template's, or added here before the block.
     const routed = routeAddedVisits(templateCode, inner);
+    assertInsideBlock(routed.code);
     return `${templateCode}
 ${routed.helper}
 // Written by the local model (${model}) for the selected areas the template

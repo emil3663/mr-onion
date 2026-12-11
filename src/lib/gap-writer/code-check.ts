@@ -203,6 +203,15 @@ function notOneFunctionBody(source: ts.SourceFile): string | null {
     return parses ? null : "code that doesn't parse as a function body";
 }
 
+/**
+ * TFP-319 (finding 10): the same check for code Mr Onion places inside a block of its own (the local model's tests, in
+ * the describe whose `test.skip` keeps them off unless interactive tests are on). Given the code exactly as it is
+ * placed: why it could leave that block, or null.
+ */
+export function outsideOneFunctionBody(code: string): string | null {
+    return notOneFunctionBody(ts.createSourceFile("__mrOnion_body__.ts", `async function __body__() {\n${code}\n}`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS));
+}
+
 const isEvaluateCall = (node: ts.CallExpression) => ts.isPropertyAccessExpression(node.expression) && ["evaluate", "evaluateAll"].includes(node.expression.name.text);
 
 /** A call outside a page function: why it is refused, or null. */

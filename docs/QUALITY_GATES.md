@@ -93,6 +93,8 @@ The gates run in this order, in `src/lib/generate/local-generation.ts`:
 | promise to plain matcher | `expect(<Promise>)` followed by a matcher that doesn't retry. `.resolves` and `.rejects` are exempt. | `findPromisesToPlainMatchers`, `validate.ts` | `promise_to_plain_matcher` | Phase 37 Decision 2 (TFP-129) | GEN-56 |
 | duplicate tests | Two or more tests with the same body after whitespace and comments are normalised | `findDuplicateTests`, `validate.ts` | `duplicate_tests` | Phase 37 Decision 3 (TFP-130) | GEN-57 |
 
+Once a suite passes them, `src/lib/pipeline/generate.ts` merges it and records two more: **model code in its block** (the model's code, as placed, must be one function body, so it can't close its block and run outside the block's `test.skip`; `invalid_output`; TFP-319, GEN-113), then **merged suite type check** (`invalid_output`).
+
 Some fallbacks happen before any gate runs:
 - `ollama_unreachable` (GEN-22);
 - `ollama_model_missing` (GEN-23);
