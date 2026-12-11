@@ -11,7 +11,7 @@
  *   the request went on. Playwright 1.59 drops the request quietly and rejects its response at once (so, read from
  *   the fixture, not measured on a slot: the slot goes back at once).
  * - Error guessing, in a real browser, Playwright directly: a slot server that resets every connection. The test fails
- *   naming the cause first (ECONNRESET), not only "fetch failed" (TFP-319, D51).
+ *   naming the cause's code first (ECONNRESET on Windows; a reset can read as EPIPE elsewhere), not only "fetch failed" (TFP-319, D51).
  * - The slot server's counts and the run line: host-limits.test.ts.
  *
  * Run via:
@@ -126,7 +126,7 @@ test('a capped page load', async ({ page }) => {
         ], "slot-dropped", ["--workers=1"], { MRONION_INTERACTIVE: "0", MRONION_REQUEST_CAP_URL: `http://127.0.0.1:${(resets.address() as import("node:net").AddressInfo).port}`, MRONION_REQUEST_CAP_TOKEN: "t" });
         const [record] = flattenSuites(report.suites);
         assert.equal(record?.status, "Failed", record?.rawMessage ?? "");
-        assert.match(record?.rawMessage ?? "", /^Error: ECONNRESET: the request cap's slot request failed/, record?.rawMessage ?? "");
+        assert.match(record?.rawMessage ?? "", /^Error: [A-Z_]+: the request cap's slot request failed/, record?.rawMessage ?? "");
     } finally {
         resets.close();
     }
