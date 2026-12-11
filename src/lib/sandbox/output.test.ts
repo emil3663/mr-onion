@@ -143,3 +143,14 @@ for (;;) { try { fs.renameSync(a, real); fs.symlinkSync(host, a); fs.unlinkSync(
     assert.equal(counts.host, 0, `the host's file was read: ${JSON.stringify(counts)}`);
     assert.ok(counts.sandbox > 0, `the output folder's own file is still read between swaps: ${JSON.stringify(counts)}`);
 });
+
+test("TFP-319 (part 2 review): an output folder reached through a link (a temp folder under a linked path) still has its ordinary files read: the folder is resolved before it's compared with where a file was opened", async () => {
+    const real = mkdtempSync(join(scratch, "real-out-"));
+    mkdirSync(join(real, "artifacts"));
+    writeFileSync(join(real, "artifacts", "x"), "SANDBOX");
+    const via = join(scratch, `via-${randomBytes(4).toString("hex")}`);
+    // A junction on Windows (no privilege needed); the type is ignored on Linux and macOS, where it's a symbolic link.
+    symlinkSync(real, via, "junction");
+    const read = await readSandboxOutput(via, "artifacts/x");
+    assert.deepEqual(read.ok ? read.content.toString() : read, "SANDBOX");
+});
