@@ -63,6 +63,22 @@ test("TFP-230 (Gate A's condition 1): an attachment is kept only from the output
     assert.ok(notes.every((note) => !note.includes("HOST-SECRET")), "and its content is in no note");
 });
 
+test("TFP-319 (finding 19): what's copied out of the sandbox is capped in total, not only per file: past the cap an attachment is dropped with a note, and one that still fits is kept", async () => {
+    const out = dir("out");
+    const artifacts = dir("artifacts");
+    for (const name of ["a.webm", "b.webm", "c.webm"]) writeFileSync(join(out, name), Buffer.alloc(1000, 1));
+    writeFileSync(join(out, "small.png"), Buffer.alloc(100, 2));
+    const report = reportWith(["a.webm", "b.webm", "c.webm", "small.png"].map((name) => ({ name, path: `/sandbox/out/${name}`, contentType: "video/webm" })));
+    const notes: string[] = [];
+    // A total of 2,500 bytes stands in for the real one (SANDBOX_COPY_MAX_BYTES), which the test can't fill.
+    const dropped = await bringAttachments(report, out, artifacts, notes, 2_500);
+    const kept = (report.suites[0].specs[0].tests[0].results[0].attachments ?? []).map((attachment) => attachment.name);
+    assert.deepEqual(kept, ["a.webm", "b.webm", "small.png"], notes.join(" | "));
+    assert.equal(dropped, 1);
+    assert.ok(!existsSync(join(artifacts, "sandbox", "c.webm")), "the one past the cap isn't copied");
+    assert.match(notes.join(" | "), /c\.webm is 1000 bytes, over the 500-byte limit/);
+});
+
 test("TFP-316: an attachment never replaces a file Mr Onion stores in the run's sandbox folder: the connection logs and the progress lines", async () => {
     const out = dir("out");
     const artifacts = dir("artifacts");
