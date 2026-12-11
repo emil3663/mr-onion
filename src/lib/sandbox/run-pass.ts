@@ -293,7 +293,9 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
     const redactor = buildRedactor(options.redactions);
     const redactText = (text: string) => redactor.redact(text);
     // The titles as the reporter sends them, ids included: by the id-less title, every line of an IDed test was dropped (finding 17).
-    const progress = sandboxProgressReader(new Set(parseTestUnits(options.code).map(playwrightTitle)), redactText, (event) => options.onProgress?.(event));
+    // And its begin event's limit by the unit's tests, not its distinct titles (finding 22).
+    const units = parseTestUnits(options.code);
+    const progress = sandboxProgressReader(new Set(units.map(playwrightTitle)), redactText, (event) => options.onProgress?.(event), units.length);
     const outputDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-out-"));
     try {
         const result = await runInSandbox({
