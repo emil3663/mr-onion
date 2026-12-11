@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { addressRefusal } from "../../../sandbox/addresses.mjs";
 import { HOST_NAME as PROXY_HOST_NAME, startProxy } from "../../../sandbox/proxy.mjs";
+import { HOST_NAME as CONNECTIONS_HOST_NAME } from "./connections.ts";
 import { describeRefusal, HOST_NAME, mrOnionOwnPorts, parseRefusalLine, readRefusals, REFUSAL_LOG, sandboxAllowList } from "./network.ts";
 import { isOwnAddress, startRelays } from "./relay.ts";
 
@@ -326,6 +327,8 @@ test("TFP-319 (finding 4): a flood of hosts that escape to many bytes each can't
 
 test("TFP-319 (finding 4, Ponytail): the proxy lets through the same host shape its log's reader shows, so its lines stay under the reader's limit", () => {
     assert.equal(PROXY_HOST_NAME.source, HOST_NAME.source);
+    // The connection log's reader reads the proxy's targets by the same shape: the reader's own, not a copy.
+    assert.strictEqual(CONNECTIONS_HOST_NAME, HOST_NAME);
 });
 
 test("TFP-229: a local pair this Docker engine has no route for is refused as such, not as outside the allowed set", async () => {
