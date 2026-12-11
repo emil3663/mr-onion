@@ -3043,7 +3043,8 @@ fixture.
   2. Zone 4, what leaves: 5, 6, 17, 18, 19, 20, 21, 22, 29.
   3. Zone 3, the network: 4, 14, 36, cap-arrivals, `network.test.ts`'s
      crash, `sandbox-network.test.ts:326`.
-  4. 8, 11, 23, 24, 31; then the test-only fixes 7, 9, 25, 37.
+  4. 8, 11, 23, 24, 31, and the Not-run report's titles keeping their ids
+     (part 2's code review, item 8); then the test-only fixes 7, 9, 25, 37.
   - Docs (finding 30's AC1 text is done; 15) go with the part they belong
     to.
 - **Who does the work:** Opus itself for parts 1–3 and the first half of
@@ -3072,6 +3073,20 @@ fixture.
   the split's per-part trust, since every data-changing template test
   carries its own skip in its body (checked by the planning session).
   Registered: D78 (the title parser's blind spots).
+- **Part 2 Verified (planning session, 2026-12-11), PR #131 merged
+  2026-12-11 (`main` at `47143b2`).** Findings 5, 6, 17, 18, 19, 20, 21,
+  22 and 29, each shown real and fixed red first. From its reviews:
+  - the Not-run report's selection now matches titles with their ids;
+  - binary evidence (images, video, fonts, PDF) is scanned only for
+    secrets of 8 bytes or more, since shorter stored values match by
+    chance and deleted honest traces; text and unknown types are scanned
+    for every secret (`SECURITY.md`, RUN-119);
+  - the output reader resolves its folder before comparing where it
+    opened a file, guarded by a test through a linked folder.
+  Added to part 4 (planning session): the Not-run report's titles keep
+  their ids, as a real run's do (code review item 8). Registered: D79
+  (the sandbox's output folder has no size limit while the container
+  runs); the link-removal wording and the macOS reader note (D77).
 
 ## Recommended Execution Order
 
