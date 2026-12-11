@@ -223,6 +223,8 @@ export default {
     reporter: [['json', { outputFile: '/sandbox/out/report.json' }]${timing ? `, ['/sandbox/specs/${SANDBOX_TIMING_REPORTER}']` : ""}${progress ? `, ['/sandbox/specs/${SANDBOX_PROGRESS_REPORTER}']` : ""}],
     workers: 1,
     timeout: 30000,
+    // TFP-319: a .only fails the load loudly (runSandboxPass reports every test Not run with why), never runs alone.
+    forbidOnly: true,
     use: {
         // The same client as the host's runs and their login (browser-context.ts): a site can bind a session to it.
         ...${JSON.stringify(RUN_CONTEXT_OPTIONS)},

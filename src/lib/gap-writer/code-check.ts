@@ -212,8 +212,8 @@ export function outsideOneFunctionBody(code: string): string | null {
     return notOneFunctionBody(ts.createSourceFile("__mrOnion_body__.ts", `async function __body__() {\n${code}\n}`, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS));
 }
 
-/** `test`, and the members of it a block may call as the file loads (TFP-319). */
-const TEST_MEMBERS = new Set(["describe", "serial", "parallel", "only", "skip", "fixme", "fail", "slow", "configure", "use", "beforeEach", "afterEach", "beforeAll", "afterAll"]);
+/** `test`, and the members of it a block may call as the file loads (TFP-319). Never `only`: it would focus the whole run on the block. */
+const TEST_MEMBERS = new Set(["describe", "serial", "parallel", "skip", "fixme", "fail", "slow", "configure", "use", "beforeEach", "afterEach", "beforeAll", "afterAll"]);
 
 /**
  * TFP-319 (finding 10, code review): a describe's `test.skip` skips its tests, but Playwright runs the describe's own
@@ -237,6 +237,7 @@ export function runsAtLoad(code: string): string | null {
         }
         return ts.isIdentifier(at) && at.text === "test" && names.every((name) => TEST_MEMBERS.has(name)) ? names : null;
     };
+    const rootedAtTest = (callee: ts.Expression): boolean => (ts.isPropertyAccessExpression(callee) ? rootedAtTest(callee.expression) : ts.isIdentifier(callee) && callee.text === "test");
     const literal = (node: ts.Expression): boolean =>
         ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isNumericLiteral(node) || ts.isRegularExpressionLiteral(node)
         || node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword || node.kind === ts.SyntaxKind.NullKeyword
@@ -261,7 +262,7 @@ export function runsAtLoad(code: string): string | null {
         if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) return refused(statement);
         const call = statement.expression;
         const chain = testChain(call.expression);
-        if (!chain) return refused(statement);
+        if (!chain) return rootedAtTest(call.expression) ? `a call the block may not make: ${call.expression.getText(source)}` : refused(statement);
         for (const argument of call.arguments) {
             if (!isFunction(argument)) {
                 if (!literal(argument)) return refused(statement);
