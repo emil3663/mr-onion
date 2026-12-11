@@ -95,8 +95,9 @@ test("redactDeep scrubs nested strings and drops any storageState key outright, 
     assert.deepStrictEqual(out, { message: `failed with ${REDACTED}`, nested: [{ deep: `x${REDACTED}y` }], number: 7 });
 });
 
-test("a trace zip is rewritten with every text entry scrubbed, entries kept, and binary entries untouched", async () => {
-    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from(SESSION), Buffer.from([0, 1, 2])]);
+test("a trace zip is rewritten with every text entry scrubbed, entries kept, and binary entries with no secret untouched", async () => {
+    // TFP-319 (finding 18): a binary entry holding a secret isn't kept at all (the finding 18 test); one without is left alone.
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from("not a secret"), Buffer.from([0, 1, 2])]);
     const zip = await makeZip({
         "0-trace.trace": `{"type":"context-options","options":{"storageState":{"cookies":[{"value":"${SESSION}"}]}}}\n{"type":"input","params":{"value":"${JSON.stringify(PASSWORD).slice(1, -1)}"}}`,
         "0-trace.network": `{"headers":[{"name":"cookie","value":"sid=${encodeURIComponent(SESSION)}"}]}`,
@@ -144,12 +145,12 @@ test("scrubArtifactDirectory scrubs text in place, rewrites zips, removes what i
         const notes = await scrubArtifactDirectory(dir, buildRedactor([SESSION]));
         const byFile = Object.fromEntries(notes.map((note) => [note.file.split(/[\\/]/).pop(), note.action]));
 
-        assert.deepStrictEqual(byFile, { "error-context.md": "scrubbed", "trace.zip": "scrubbed", "data.bin": "removed", "broken.zip": "removed" });
+        assert.deepStrictEqual(byFile, { "error-context.md": "scrubbed", "trace.zip": "scrubbed", "shot.png": "removed", "data.bin": "removed", "broken.zip": "removed" });
         assert.ok(!readFileSync(join(evidence, "error-context.md"), "utf8").includes(SESSION));
         assert.ok(!existsSync(join(evidence, "data.bin")), "an unscrubbable file holding a secret must not be kept");
         assert.ok(!existsSync(join(evidence, "broken.zip")), "a zip that cannot be read must not be kept unscrubbed");
         assert.ok(existsSync(join(evidence, "clean.bin")), "a clean file is left alone");
-        assert.ok(existsSync(join(evidence, "shot.png")), "a screenshot is not text and is left alone");
+        assert.ok(!existsSync(join(evidence, "shot.png")), "TFP-319 (finding 18): a screenshot holding a secret can't be scrubbed, so it isn't kept");
         assert.ok(!(await readZipEntries(readFileSync(join(evidence, "trace.zip")))).some((entry) => entry.data.toString().includes(SESSION)));
     } finally {
         rmSync(dir, { recursive: true, force: true });
@@ -223,6 +224,28 @@ test("TFP-319 (finding 6): a zip that unpacks past the limit is removed unread, 
         assert.equal(existsSync(join(dir, "trace.zip")), false, `a zip that unpacks past the limit isn't kept (memory grew ${grew} MiB): ${JSON.stringify(notes)}`);
         assert.match(notes[0]?.reason ?? "", /unpacks to more than \d+ bytes/, JSON.stringify(notes));
         assert.ok(grew < 64, `it was refused before it was unpacked: memory grew ${grew} MiB`);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("TFP-319 (finding 18): an image, video or PDF holding a secret is removed, as a file and as a zip entry: it can't be scrubbed, and it isn't skipped", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-binary-"));
+    try {
+        // A test can write the cookie as plain bytes into any file it attaches.
+        const holding = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.from(`cookie=${SESSION};`), Buffer.alloc(64)]);
+        writeFileSync(join(dir, "x.png"), holding);
+        writeFileSync(join(dir, "page.pdf"), holding);
+        writeFileSync(join(dir, "video.webm"), holding);
+        writeFileSync(join(dir, "clean.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]));
+        writeFileSync(join(dir, "trace.zip"), await makeZip({ "resources/shot.jpeg": holding, "trace.trace": "{}" }));
+
+        const notes = await scrubArtifactDirectory(dir, buildRedactor([SESSION]));
+        for (const name of ["x.png", "page.pdf", "video.webm", "trace.zip"]) {
+            assert.equal(existsSync(join(dir, name)), false, `${name} holds the session and isn't kept: ${JSON.stringify(notes)}`);
+        }
+        assert.ok(existsSync(join(dir, "clean.png")), "an image with no secret in it is kept");
+        assert.ok(notes.every((note) => note.action === "removed"), JSON.stringify(notes));
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }
