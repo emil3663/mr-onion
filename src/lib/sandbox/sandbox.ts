@@ -293,7 +293,7 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
 /**
  * Docker is answering, can enforce the limits (finding 24), and the image is here or just built: the CPU limit from its
  * own count (TFP-317). Otherwise, why not. `docker version` is asked on every check, so Docker stopping is caught; its
- * count and limits once per process (dockerCpuCount). A failed read is no count (today's 2): its exit code decides.
+ * count once per process while the limits hold (dockerCpuCount). Limits it can't read are refused (finding 24).
  */
 export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string; reason?: typeof SANDBOX_LIMITS_REFUSED } | { cpus: number }> {
     const version = await exec(docker, ["version", "--format", "{{.Server.Version}}"], dockerEnv, 20_000);
