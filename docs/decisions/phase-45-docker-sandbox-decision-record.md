@@ -11,7 +11,7 @@ except the run's target hosts. Only the results leave it. The template's
 tests and promoted library entries, which are reviewed code, keep running
 as today.
 
-Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B; TFP-316 Verified (planning session, 2026-12-08), PRs #111 and #113: the stall is cleared for Gate B on Docker Desktop (a Linux engine untested), and the connection logging stays permanent; TFP-318 Verified (planning session, 2026-12-10), PR #126 merged 2026-12-10, its cap-arrivals failure moved to TFP-319.** Decisions, acceptance criteria and tickets approved.
+Status: **Locked (Emil, 2026-10-20). In progress: TFP-228 done (2026-11-23, PR #68); TFP-229 done (2026-11-29, PRs #78 and #80); Gate A passed (owner, 2026-11-29); TFP-230 Verified (planning session, 2026-12-01); TFP-312, a High defect found after it, built 2026-12-02; review round 2 built 2026-12-03; TFP-312 Verified (planning session, 2026-12-03, round 2); TFP-313 (D67) added before TFP-231 (owner, 2026-12-03); TFP-313 Verified (planning session, 2026-12-03), PR #100 merged 2026-12-03; TFP-231 Verified (planning session, 2026-12-04), PR #103 merged 2026-12-04; Gate B's per-generation rule failed (85.9 s at 15 checks), the design to be revisited; TFP-314 Step 1: outcome 4, no build (planning session, 2026-12-05); TFP-315 Verified (planning session, 2026-12-05), PR #108 merged 2026-12-07: the sandbox-only stall stays open and blocks Gate B; TFP-316 Verified (planning session, 2026-12-08), PRs #111 and #113: the stall is cleared for Gate B on Docker Desktop (a Linux engine untested), and the connection logging stays permanent; TFP-317 Verified (planning session, 2026-12-08), PR #116: the CPU fix built and the per-check baseline recorded, Gate B's speed rule met; TFP-318 Verified (planning session, 2026-12-10), PR #126 merged 2026-12-10, its cap-arrivals failure moved to TFP-319.** Decisions, acceptance criteria and tickets approved.
 - Reviewed before building (planning session, 2026-11-21): see the next
   section. Its proposals are confirmed (owner, 2026-11-21).
 - **Moved up in the build order** (owner, 2026-11-21): next, ahead of D29.
@@ -3037,13 +3037,26 @@ fixture.
      (nightly fails on a Docker skip) or says plainly where it runs.
   4. **No loosening:** no retries, skips, flaky markers or weakened
      assertions.
-- **Order:** after TFP-318 has merged, one item at a time. 10 first. Then
-  the rest by zone, so each zone's fixes are reviewed together.
-- **Then (QUALITY_GATES §4, two reviews):** `/ponytail:ponytail-review`
-  and a fresh-context `/code-review` on the ticket's diff; their High and
-  Medium findings fixed red first; then, once, on the final code: the full
-  unit suite, the full regression run and `check:template-unchanged`.
-  Stop for the planning session's verification.
+- **Order (Emil, 2026-12-11): four parts, each its own pull request,**
+  so the ticket can pause between parts with nothing half done:
+  1. High 10.
+  2. Zone 4, what leaves: 5, 6, 17, 18, 19, 20, 21, 22, 29.
+  3. Zone 3, the network: 4, 14, 36, cap-arrivals, `network.test.ts`'s
+     crash, `sandbox-network.test.ts:326`.
+  4. 8, 11, 23, 24, 31; then the test-only fixes 7, 9, 25, 37.
+  - Docs (finding 30's AC1 text is done; 15) go with the part they belong
+    to.
+- **Who does the work:** Opus itself for parts 1–3 and the first half of
+  part 4 (security work). The test-only fixes 7, 9, 25 and 37 are the first
+  trial of Claude Code's subagent flow: `implementer` on Sonnet, with the
+  Opus critique note in the report. Gate evidence stays raw: suites run as
+  their own process with full logs in files, never through `test-runner`.
+- **Each part (QUALITY_GATES §4, two reviews):** `/ponytail:ponytail-review`
+  and a fresh-context `/code-review` on that part's diff only; their High
+  and Medium findings fixed red first; the part merged once its checks pass.
+  Stop for the planning session's verification after each part.
+- **After part 4, once, on final `main`:** the full unit suite, the full
+  regression run and `check:template-unchanged`.
 
 ## Recommended Execution Order
 
