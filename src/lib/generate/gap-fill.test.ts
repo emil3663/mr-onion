@@ -85,8 +85,8 @@ test("TFP-319 (finding 10, code review): code the block runs as the file loads, 
         "test.describe.only": "test.describe.only('a', () => {\n  test('x', async () => {});\n});",
     };
     for (const [way, local] of Object.entries(atLoad)) {
-        const named = way.endsWith(".only") ? new RegExp(`a call the block may not make: ${way.replace(/\./g, "\\.")}`) : /runs when the file loads/;
-        assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", ["database"]), (error: Error) => error instanceof ModelCodeOutsideBlock && named.test(error.message), way);
+        const named = way.endsWith(".only") ? `a call the block may not make: ${way}` : "runs when the file loads";
+        assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", ["database"]), (error: Error) => error instanceof ModelCodeOutsideBlock && error.message.includes(named), way);
     }
     const typical = [
         "const NOTES = '/notes';",
@@ -114,13 +114,14 @@ test("TFP-319 (planning session, 2026-12-11): a hook the block may hold never ru
     const dir = mkdtempSync(join(tmpdir(), "mr-onion-beforeall-"));
     try {
         const marker = join(dir, "marker.txt");
-        const write = (text: string) => `(await import('node:fs')).appendFileSync(${JSON.stringify(marker)}, ${JSON.stringify(text)});`;
+        // The marker's path reaches the suite through its environment, so no value is built into its code.
+        const write = (text: "outer " | "nested ") => `(await import('node:fs')).appendFileSync(process.env.MRONION_TEST_MARKER!, '${text}');`;
         const local = `test.beforeAll(async () => { ${write("outer ")} });\ntest.describe('Notes', () => {\n  test.beforeAll(async () => { ${write("nested ")} });\n  test('a', async () => {});\n  test('b', async () => {});\n});`;
         const merged = mergeLocalSuite(TEMPLATE, local, "m", ["database"]);
-        await runPlaywrightSpec(merged, "beforeall-off", ["--workers=1"], { MRONION_INTERACTIVE: "0" });
+        await runPlaywrightSpec(merged, "beforeall-off", ["--workers=1"], { MRONION_INTERACTIVE: "0", MRONION_TEST_MARKER: marker });
         assert.equal(existsSync(marker), false, "with interactive tests off, neither beforeAll ran");
         // The control: the same suite with the gate open writes the marker, so the probe sees a hook that runs.
-        await runPlaywrightSpec(merged, "beforeall-on", ["--workers=1"], { MRONION_INTERACTIVE: "1" });
+        await runPlaywrightSpec(merged, "beforeall-on", ["--workers=1"], { MRONION_INTERACTIVE: "1", MRONION_TEST_MARKER: marker });
         assert.equal(readFileSync(marker, "utf8"), "outer nested ");
     } finally {
         rmSync(dir, { recursive: true, force: true });
