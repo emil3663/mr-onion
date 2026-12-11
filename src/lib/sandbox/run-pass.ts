@@ -26,7 +26,7 @@ import { REQUEST_CAP_MODULE, withRequestCap } from "@/lib/run/request-cap";
 import { parseTestUnits, playwrightTitle } from "@/lib/site-suites/units";
 import type { ProxyConnections, RelayConnections } from "./connections";
 import { describeRefusal, mrOnionOwnPorts, sandboxAllowList, showEndpoint, type SandboxAllowList, type SandboxRefusal } from "./network";
-import { readSandboxOutput } from "./output";
+import { readSandboxOutput, SANDBOX_OUTPUT_MAX_BYTES } from "./output";
 import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER } from "./sandbox";
 import { sandboxProgressReader, type SandboxProgressEvent, type SandboxTestStatus } from "./progress";
 import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
@@ -205,8 +205,19 @@ export function startSandboxPass(job: SandboxPassJob, budgetEndsAt: number, opti
     return pass;
 }
 
-/** Every result's attachments, each mapped into the output folder and copied, or dropped with a note (condition 1). */
-export async function bringAttachments(report: JsonReport, outputDir: string, artifactDir: string, notes: string[]) {
+/**
+ * TFP-319 (finding 19): the most copied out of one sandbox pass, all its attachments together, into the data folder that
+ * keeps the run. Each file was already capped (64 MiB, readSandboxOutput); 2,000 of them weren't. One failing test's
+ * trace, video and screenshot are a few MiB, so a pass of a hundred failing tests fits.
+ */
+export const SANDBOX_COPY_MAX_BYTES = 1024 * 1024 * 1024;
+
+/**
+ * Every result's attachments, each mapped into the output folder and copied, or dropped with a note (condition 1). Each
+ * is read with what's left of `totalBytes` as its limit (finding 19), so past it one is dropped, and a smaller one that
+ * still fits is kept.
+ */
+export async function bringAttachments(report: JsonReport, outputDir: string, artifactDir: string, notes: string[], totalBytes: number = SANDBOX_COPY_MAX_BYTES) {
     // The files Mr Onion writes there itself (TFP-316's review): an attachment never replaces one, in any letter case.
     const reserved = new Set([PROGRESS_LINES_FILE, CONNECTION_LOG_FILES.proxy, CONNECTION_LOG_FILES.relay].map((name) => join(artifactDir, "sandbox", name).toLowerCase()));
     const results: JsonTestResult[] = [];
@@ -218,6 +229,7 @@ export async function bringAttachments(report: JsonReport, outputDir: string, ar
     };
     walk(report.suites);
     let dropped = 0;
+    let left = totalBytes;
     for (const result of results) {
         const kept: NonNullable<JsonTestResult["attachments"]> = [];
         for (const attachment of result.attachments ?? []) {
@@ -227,7 +239,7 @@ export async function bringAttachments(report: JsonReport, outputDir: string, ar
             }
             const path = attachment.path.replace(/\\/g, "/");
             const relative = path.startsWith(CONTAINER_OUT) ? path.slice(CONTAINER_OUT.length) : null;
-            const read = relative ? await readSandboxOutput(outputDir, relative) : { ok: false as const, reason: `${attachment.name ?? "an attachment"}: not a path in the output folder` };
+            const read = relative ? await readSandboxOutput(outputDir, relative, Math.min(SANDBOX_OUTPUT_MAX_BYTES, left)) : { ok: false as const, reason: `${attachment.name ?? "an attachment"}: not a path in the output folder` };
             if (!read.ok) {
                 dropped++;
                 notes.push(`Sandbox: an attachment wasn't kept: ${read.reason}.`);
@@ -241,6 +253,7 @@ export async function bringAttachments(report: JsonReport, outputDir: string, ar
             }
             await mkdir(dirname(copy), { recursive: true });
             await writeFile(copy, read.content);
+            left -= read.content.length;
             kept.push({ ...attachment, path: copy });
         }
         result.attachments = kept;
