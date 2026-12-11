@@ -199,6 +199,35 @@ test("TFP-230 (Gate A's condition 2): the scan never follows a link: a hard-link
     }
 });
 
+test("TFP-319 (finding 6): a zip that unpacks past the limit is removed unread, never unpacked into memory (a zip bomb in a trace)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-bomb-"));
+    try {
+        // 300 MiB of zeros, packed to well under 1 MiB, streamed in so the test itself never holds it.
+        const require = createRequire(import.meta.url);
+        const { yazl } = require("playwright-core/lib/utilsBundle");
+        const { Readable } = await import("node:stream");
+        const zip = new yazl.ZipFile();
+        const chunk = Buffer.alloc(1024 * 1024);
+        let left = 300;
+        zip.addReadStream(new Readable({ read() { this.push(left-- > 0 ? chunk : null); } }), "trace.trace", { mtime: new Date("2026-01-01T00:00:00Z") });
+        zip.end();
+        const packed: Buffer[] = [];
+        for await (const part of zip.outputStream) packed.push(part as Buffer);
+        writeFileSync(join(dir, "trace.zip"), Buffer.concat(packed));
+
+        const before = process.memoryUsage().arrayBuffers;
+        let peak = before;
+        const sampler = setInterval(() => { peak = Math.max(peak, process.memoryUsage().arrayBuffers); }, 5);
+        const notes = await scrubArtifactDirectory(dir, buildRedactor([SESSION])).finally(() => clearInterval(sampler));
+        const grew = Math.round((peak - before) / 1024 / 1024);
+        assert.equal(existsSync(join(dir, "trace.zip")), false, `a zip that unpacks past the limit isn't kept (memory grew ${grew} MiB): ${JSON.stringify(notes)}`);
+        assert.match(notes[0]?.reason ?? "", /unpacks to more than \d+ bytes/, JSON.stringify(notes));
+        assert.ok(grew < 64, `it was refused before it was unpacked: memory grew ${grew} MiB`);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test("TFP-319 (finding 5): on a run with nothing to redact (no login), a link in the evidence is still removed, so /api/run can't serve a host file through it", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-links-nologin-"));
     const host = mkdtempSync(join(tmpdir(), "mr-onion-redact-host-nologin-"));

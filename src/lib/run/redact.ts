@@ -165,8 +165,16 @@ export async function readZipEntries(buffer: Buffer): Promise<ZipEntryData[]> {
     return readZip(buffer);
 }
 
+/**
+ * TFP-319 (finding 6): the most a zip may unpack to, all its entries together. A zip is scanned in memory, so without
+ * a limit on what it unpacks to (the 64 MiB cap is on its packed size) a small zip bomb in a trace takes the server
+ * down. A trace is mostly JPEG screenshots, which unpack to about their packed size; one over this is removed, unread.
+ */
+export const MAX_UNPACKED_ZIP_BYTES = 256 * 1024 * 1024;
+
 function readZip(buffer: Buffer): Promise<ZipEntryData[]> {
     const { yauzl } = zipTools();
+    const tooBig = () => new Error(`it unpacks to more than ${MAX_UNPACKED_ZIP_BYTES} bytes`);
 
     return new Promise((resolve, reject) => {
         yauzl.fromBuffer(buffer, { lazyEntries: true }, (openError, zip) => {
@@ -176,11 +184,20 @@ function readZip(buffer: Buffer): Promise<ZipEntryData[]> {
             }
 
             const entries: ZipEntryData[] = [];
+            // What the entries say they unpack to, checked before each is opened; and what they do, counted as read
+            // (yauzl also refuses an entry that unpacks past its stated size).
+            let declared = 0;
+            let unpacked = 0;
             zip.on("error", reject);
             zip.on("end", () => resolve(entries));
-            zip.on("entry", (entry: { fileName: string; getLastModDate: () => Date }) => {
+            zip.on("entry", (entry: { fileName: string; uncompressedSize: number; getLastModDate: () => Date }) => {
                 if (entry.fileName.endsWith("/")) {
                     zip.readEntry();
+                    return;
+                }
+                declared += entry.uncompressedSize;
+                if (declared > MAX_UNPACKED_ZIP_BYTES) {
+                    reject(tooBig());
                     return;
                 }
 
@@ -191,7 +208,15 @@ function readZip(buffer: Buffer): Promise<ZipEntryData[]> {
                     }
 
                     const chunks: Buffer[] = [];
-                    stream.on("data", (chunk: Buffer) => chunks.push(chunk));
+                    stream.on("data", (chunk: Buffer) => {
+                        unpacked += chunk.length;
+                        if (unpacked > MAX_UNPACKED_ZIP_BYTES) {
+                            (stream as NodeJS.ReadableStream & { destroy?: () => void }).destroy?.();
+                            reject(tooBig());
+                            return;
+                        }
+                        chunks.push(chunk);
+                    });
                     stream.on("error", reject);
                     stream.on("end", () => {
                         entries.push({ name: entry.fileName, data: Buffer.concat(chunks), mtime: entry.getLastModDate() });
