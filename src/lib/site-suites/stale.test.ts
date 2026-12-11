@@ -33,6 +33,7 @@ const { runJobs } = await import("../run/jobs.ts");
 const { NextRequest } = await import("next/server");
 const { startRecordedFixture } = await import("../../test-support/comparison-fixture.ts");
 const { chromiumSkipReason } = await import("../../test-support/chromium.ts");
+const { dockerSkipReason } = await import("../../test-support/docker.ts");
 const { waitForSavedRun } = await import("../../test-support/saved-run.ts");
 const { parseTestUnits } = await import("./units.ts");
 const { describeSiteSuite } = await import("../report/site-suite-text.ts");
@@ -68,7 +69,7 @@ async function generate() {
 
 /** Runs the suite's tests of one page, as the app does, and waits for the finished run's report. */
 async function runPage(generated: { code: string; siteSuite: SiteSuiteRecord }, path: string, started: (runId: string) => void = () => {}): Promise<RunReport> {
-    const titles = parseTestUnits(generated.code).filter((unit) => unit.paths.includes(path)).map((unit) => `${unit.id}: ${unit.title}`);
+    const titles = parseTestUnits(generated.code).filter((unit) => unit.paths.includes(path)).map((unit) => (unit.id ? `${unit.id}: ${unit.title}` : unit.title));
     assert.ok(titles.length > 0, `tests on ${path}`);
     const response = await runRoute.POST(post("http://localhost/api/run", {
         code: generated.code,
@@ -232,4 +233,33 @@ test("TFP-230 (review, owner decision 1): a kept hand edit is never written to t
     assert.ok((report.generation?.siteSuite?.recheck?.regenerations[0]?.rerun ?? 0) > 0, "the re-check ran");
     assert.ok(hostFiles.length > 0, "its host files were seen");
     assert.ok(!hostFiles.some((code) => code.includes("EDITED-BY-HAND")), "the edited test isn't in a host file the re-check runs");
+});
+
+// TFP-319 (finding 11): the re-check re-runs on the host only the server's own tests (stale-recheck.ts), so a saved
+// gap test of the stale type isn't re-run there. Its result from the run's sandbox must stand, not vanish with the
+// stale type's other results.
+test("TFP-319 (finding 11): a gap test of a page type the re-check finds stale keeps its result from the run's sandbox", { skip: needsChromium || dockerSkipReason(), timeout: 600_000 }, async () => {
+    const { composeGapTest } = await import("../gap-writer/gap-run.ts");
+    const { GAP_DESCRIBE } = await import("../gap-writer/write.ts");
+    const { hashOf, unitFileName } = await import("./store.ts");
+    const reused = await reusedSuite();
+    // A gap test the writer saved for the contact page, as write.ts saves one.
+    const store = reused.siteSuite.store;
+    const manifest = JSON.parse(readFileSync(join(store, "manifest.json"), "utf8")) as { units: unknown[] };
+    const source = composeGapTest({ key: "element:contact-tfp319", page: "/types/account/contact", kind: "element", name: "Contact", label: "Contact" } as never, "await page.goto('/types/account/contact');");
+    const unit = parseTestUnits(`test.describe('${GAP_DESCRIBE}', () => {\n${source}\n});`)[0];
+    const file = unitFileName(unit.key);
+    writeFileSync(join(store, "tests", file), source, "utf8");
+    manifest.units.push({ unit: file, key: unit.key, describe: [GAP_DESCRIBE], title: unit.title, type: ACCOUNT, writtenHash: hashOf(source), writtenAt: new Date().toISOString(), origin: "gap-writer", covers: "element:contact-tfp319" });
+    writeFileSync(join(store, "manifest.json"), JSON.stringify(manifest), "utf8");
+    const withGap = await generate();
+    assert.ok(withGap.code.includes(unit.title), "the suite carries the gap test");
+
+    await fixture.control("/__fixture/defect?set=types-contact-subject-list");
+    let runId = "";
+    const report = await runPage(withGap, "/types/account/contact", (id) => (runId = id));
+    assert.ok((report.generation?.siteSuite?.recheck?.regenerations.length ?? 0) > 0, "the contact type was found stale and re-checked");
+    const gap = report.execution.find((record) => record.title.endsWith(unit.title));
+    assert.ok(gap, `the gap test's result is in the report: ${report.execution.map((record) => `${record.title}: ${record.status}`).join(" | ")} | output: ${runJobs.get(runId)?.result?.output.slice(-1500)}`);
+    assert.equal(gap.status, "Passed", gap.rawMessage);
 });
