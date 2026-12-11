@@ -255,3 +255,20 @@ test("a finished run's report carries its page types: found, covered, skipped an
     const result = (job as unknown as { result: { report: { generation: { pageTypes: unknown } } } }).result;
     assert.deepEqual(result.report.generation.pageTypes, pageTypes);
 });
+
+test("TFP-319 (part 2 review): a run with nothing to redact that had a link in its artifacts says it removed it, never that it redacted credentials", async () => {
+    const { linkSync, writeFileSync } = await import("node:fs");
+    const job = makeJob();
+    const host = join(scratchRoot, `host-${job.id}`);
+    mkdirSync(host, { recursive: true });
+    mkdirSync(job.artifactDir, { recursive: true });
+    writeFileSync(join(host, "settings.json"), "{}");
+    // A hard link needs no privilege on Windows, as a symbolic link would.
+    linkSync(join(host, "settings.json"), join(job.artifactDir, "settings.json"));
+
+    await finalizeRunJob(job as never);
+
+    const output = job.outputChunks.join("");
+    assert.match(output, /Mr Onion removed 1 captured artifact\(s\) it never reads or keeps/, output);
+    assert.doesNotMatch(output, /redacted this run's login credentials/, output);
+});
