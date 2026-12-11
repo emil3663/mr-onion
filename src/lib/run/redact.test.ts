@@ -251,6 +251,37 @@ test("TFP-319 (finding 18): an image, video or PDF holding a secret is removed, 
     }
 });
 
+// Folder permissions decide what can be listed only on POSIX, and never for root.
+const permissionsHold = process.platform !== "win32" && process.getuid?.() !== 0;
+
+test("TFP-319 (finding 21): a folder the scan can't list, or whose entries it can't look at, is still scanned: nothing in the evidence escapes the scan unread", { skip: permissionsHold ? false : "folder permissions don't stop a read on Windows or for root: runs on Linux and macOS (CI)" }, async () => {
+    const { chmodSync } = await import("node:fs");
+    const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-unlisted-"));
+    // Write and run, no read: readdir fails, but a file inside is still reachable by its name (as the run's records name it).
+    const unlisted = join(dir, "test-1");
+    // Read, no run: its names are listed, but lstat on each fails.
+    const unlooked = join(dir, "test-2");
+    try {
+        mkdirSync(unlisted);
+        mkdirSync(unlooked);
+        writeFileSync(join(unlisted, "trace.zip"), await makeZip({ "0-trace.trace": `{"v":"${SESSION}"}` }));
+        writeFileSync(join(unlooked, "error-context.md"), `snapshot ${SESSION} end`);
+        chmodSync(unlisted, 0o300);
+        chmodSync(unlooked, 0o600);
+
+        const notes = await scrubArtifactDirectory(dir, buildRedactor([SESSION]));
+        chmodSync(unlisted, 0o700);
+        chmodSync(unlooked, 0o700);
+        const zip = join(unlisted, "trace.zip");
+        assert.ok(!existsSync(zip) || !(await readZipEntries(readFileSync(zip))).some((entry) => entry.data.toString().includes(SESSION)), `the trace behind a folder it couldn't list holds no secret: ${JSON.stringify(notes)}`);
+        const context = join(unlooked, "error-context.md");
+        assert.ok(!existsSync(context) || !readFileSync(context, "utf8").includes(SESSION), `a file it couldn't look at holds no secret: ${JSON.stringify(notes)}`);
+    } finally {
+        for (const folder of [unlisted, unlooked]) try { chmodSync(folder, 0o700); } catch { /* already gone */ }
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
 test("TFP-319 (finding 5): on a run with nothing to redact (no login), a link in the evidence is still removed, so /api/run can't serve a host file through it", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mr-onion-redact-links-nologin-"));
     const host = mkdtempSync(join(tmpdir(), "mr-onion-redact-host-nologin-"));

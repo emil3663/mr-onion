@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import { createRequire } from "node:module";
-import { lstat, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { chmod, lstat, readdir, readFile, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 
 // Phase 20 (TFP-094): a run that logged in must not hand back its credentials
@@ -306,24 +307,30 @@ export interface ScrubNote {
  * a link is never followed. A symbolic link or junction is a link; so is a file with other names (a hard link), whose
  * other name may be outside the folder. Each is listed apart, to be removed, never read or written.
  */
-async function listFiles(dir: string): Promise<{ files: string[]; links: string[] }> {
-    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+async function listFiles(dir: string): Promise<{ files: string[]; links: string[]; unlisted: string[] }> {
+    // TFP-319 (finding 21): it fails closed. A folder is made its owner's to list and enter first (the run's own
+    // folders are Mr Onion's); one that still can't be listed is returned, to be taken out of the evidence; an entry it
+    // can't look at is removed as an entry, never read. Before, both were skipped, and a file behind them kept unread.
+    await chmod(dir, 0o700).catch(() => { });
+    const entries = await readdir(dir, { withFileTypes: true }).catch(() => null);
+    if (!entries) return { files: [], links: [], unlisted: [dir] };
     const files: string[] = [];
     const links: string[] = [];
+    const unlisted: string[] = [];
     for (const entry of entries) {
         const path = join(dir, entry.name);
         const stats = await lstat(path).catch(() => null);
-        if (!stats) continue;
-        if (stats.isSymbolicLink() || (stats.isFile() && stats.nlink > 1)) links.push(path);
+        if (!stats || stats.isSymbolicLink() || (stats.isFile() && stats.nlink > 1)) links.push(path);
         else if (stats.isDirectory()) {
             const nested = await listFiles(path);
             files.push(...nested.files);
             links.push(...nested.links);
+            unlisted.push(...nested.unlisted);
         } else if (stats.isFile()) files.push(path);
         // Anything else (a FIFO, a socket) is neither read nor kept.
         else links.push(path);
     }
-    return { files, links };
+    return { files, links, unlisted };
 }
 
 async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | null> {
@@ -367,7 +374,14 @@ async function scrubFile(file: string, redactor: Redactor): Promise<ScrubNote | 
 // scrubbed is deleted.
 export async function scrubArtifactDirectory(dir: string, redactor: Redactor): Promise<ScrubNote[]> {
     const notes: ScrubNote[] = [];
-    const { files, links } = await listFiles(dir);
+    const { files, links, unlisted } = await listFiles(dir);
+
+    // A folder it can't list is removed; if it can't be, it's renamed, so no path the run recorded reaches into it.
+    for (const folder of unlisted) {
+        const gone = await rm(folder, { recursive: true, force: true }).then(() => true, () => false)
+            || await rename(folder, `${folder}.unscanned-${randomUUID()}`).then(() => true, () => false);
+        notes.push({ file: folder, action: "removed", reason: gone ? "a folder the scan couldn't list: never read, and left out of the run's evidence" : "a folder the scan couldn't list, remove or move: never read" });
+    }
 
     // A link, or anything that isn't a regular file, is removed as an entry: unlink takes the link, not what it names.
     for (const link of links) {
