@@ -144,6 +144,7 @@ async function standInEngine(info: Record<string, unknown>) {
         res.setHeader("Content-Type", "application/json");
         if (path === "/_ping") return res.end("OK");
         if (path === "/version") return res.end(JSON.stringify({ Version: "29.4.0", ApiVersion: "1.47", MinAPIVersion: "1.24", Os: "linux", Arch: "amd64" }));
+        if (path === "/info" && info.failInfo) return (res.statusCode = 500, res.end(JSON.stringify({ message: "info unavailable" })));
         if (path === "/info") return res.end(JSON.stringify({ NCPU: 12, MemoryLimit: true, SwapLimit: true, PidsLimit: true, ...info }));
         if (/^\/images\/.+\/json$/.test(path)) return res.end(JSON.stringify({ Id: "sha256:0" }));
         res.statusCode = 404;
@@ -191,7 +192,7 @@ test("TFP-319 (finding 24): an engine that can't enforce the memory, swap or pro
 test("TFP-319 (finding 24, code review): limits that can't be read are refused, never taken as enforced", () => {
     // `docker info` failing (no read: ""), or a CLI or engine without the fields (the Podman shim's template error):
     // finding 24's engine could be behind either, so neither counts as ready.
-    for (const info of ["", "12", "12\n", "12 true true"]) {
+    for (const info of ["", "12", "12\n", "12 true true", "0 false false false\n"]) {
         const ready = readinessFromInfo(info, 4);
         assert.ok("problem" in ready, `${JSON.stringify(info)}: ${JSON.stringify(ready)}`);
         assert.match(ready.problem, /couldn't read whether/);
@@ -213,4 +214,24 @@ test("TFP-319 (finding 24, code review): a refusal for the limits isn't kept: th
     await dockerCpuCount(able);
     assert.equal(fine, 1, "an engine that enforces them is read once, as its count is");
     forgetDockerCpuCount();
+});
+
+test("TFP-319 (finding 24, the planning session): limits docker info can't report are refused under their own reason, not \"start Docker Desktop\"", { skip: needsDocker }, async () => {
+    const { mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { runInSandbox } = await import("./sandbox.ts");
+    forgetDockerCpuCount();
+    // `docker version` answers; `docker info` fails, so whether the engine enforces the limits can't be read.
+    const engine = await standInEngine({ failInfo: true });
+    const outputDir = mkdtempSync(join(tmpdir(), "mr-onion-limits-"));
+    try {
+        const result = await runInSandbox({ specs: [{ name: "a.spec.ts", content: "" }], outputDir, docker: "docker", dockerEnv: engine.env });
+        assert.equal(result.status, "unavailable");
+        assert.match(result.status === "unavailable" ? `${result.reason} | ${result.detail}` : "", /^sandbox refused: this Docker engine can't enforce the sandbox's limits \| Mr Onion couldn't read whether/);
+    } finally {
+        await engine.close();
+        rmSync(outputDir, { recursive: true, force: true });
+        forgetDockerCpuCount();
+    }
 });
