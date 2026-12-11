@@ -358,7 +358,10 @@ test.describe('Gap tests', () => {
         assert.equal(outcome.ran, true, outcome.notes.join(" | "));
         await markCapStarved(reportFile, timingFile);
         const [record] = flattenSuites((JSON.parse(readFileSync(reportFile, "utf8")) as { suites: import("../report/types.ts").JsonSuite[] }).suites);
-        assert.equal(record?.status, "Not run", `${record?.status}: ${record?.skipReason ?? record?.rawMessage?.slice(0, 200)}`);
+        // Why it was or wasn't starved: the test's waiting spans and its steps' times, which decide it (cap-starved.ts).
+        const waits = /"type":\s*"request-cap-waits",\s*"description":\s*("(?:\\.|[^"\\])*")/.exec(readFileSync(reportFile, "utf8"))?.[1];
+        const steps = existsSync(timingFile) ? JSON.stringify((JSON.parse(readFileSync(timingFile, "utf8")) as { tests?: Array<{ steps?: unknown }> }).tests?.map((entry) => entry.steps)) : "no timing file";
+        assert.equal(record?.status, "Not run", `${record?.status}: ${record?.skipReason ?? record?.rawMessage?.slice(0, 200)} | waits ${waits ? JSON.parse(waits) : "none"} | steps ${steps}`);
         assert.match(record?.skipReason ?? "", /^starved by the request cap/);
     } finally {
         await cap.close();
