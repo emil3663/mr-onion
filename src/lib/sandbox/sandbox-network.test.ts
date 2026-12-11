@@ -333,17 +333,23 @@ test("TFP-230 (owner, 2026-11-29): a sandboxed test the request cap slowed is No
     const { runSandboxPass } = await import("./run-pass.ts");
     const { markCapStarved } = await import("../run/cap-starved.ts");
     const { flattenSuites } = await import("../report/execution.ts");
-    const images = Array.from({ length: 40 }, (_, index) => `<img src="/img/${index}.png" alt="">`).join("");
+    // TFP-319 (part 4): the images are asked for late (1.5 s after the page runs), as on a loaded machine, where part 3
+    // measured only 124 ms between the waiting this test sees and the 4,900 ms that counts as starved.
+    const lateImages = `setTimeout(() => { let left = 40; for (let index = 0; index < 40; index++) { const image = new Image(); image.onload = image.onerror = () => { if (--left === 0) document.getElementById('state').textContent = 'loaded'; }; image.src = '/img/' + index + '.png'; document.body.append(image); } }, 1500);`;
     const site = await loopbackServer((url) => url.startsWith("/img/")
         ? { type: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>" }
-        : { type: "text/html", body: `<!doctype html><title>slow</title><p id="state">loading</p>${images}<script>window.addEventListener('load', () => { document.getElementById('state').textContent = 'loaded'; });</script>` });
-    // One slot: each image holds it a second past its answer, so 40 take about 40 s, far past the assertion's 5 s.
+        : { type: "text/html", body: `<!doctype html><title>slow</title><p id="state">loading</p><script>${lateImages}</script>` });
+    // One slot: each image holds it a second past its answer, so 40 take about 40 s, far past the assertion's 5 s. The
+    // assertion starts once the first image is answered, with 39 still waiting, however late they were asked for.
     const cap = await startRequestCap(1);
     try {
         const code = `import { test, expect } from '@playwright/test';
 test.describe('Gap tests', () => {
   test('gap test: a slow page loads on /', async ({ page }) => {
+    // The first image's answer: by then the other 39 already wait for its slot, so the assertion is waited through.
+    const first = page.waitForResponse((response) => response.url().endsWith('/img/0.png'));
     await page.goto('http://localhost:${site.port}/', { waitUntil: 'commit' });
+    await first;
     await expect(page.locator('#state')).toHaveText('loaded');
   });
 });
