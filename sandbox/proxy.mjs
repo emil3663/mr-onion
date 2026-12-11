@@ -6,8 +6,9 @@
  * It lets a request through only to an exact host:port pair in the run's allowed set (`allow`, `local`); anything
  * else gets 403 and one line in its refusal log, which Mr Onion reads back to name the host in the results.
  * - A remote host is looked up once, here. If any address it resolves to isn't a public unicast one (addresses.mjs:
- *   private, loopback, link-local, IPv4-mapped and the like), it's refused; otherwise the proxy connects to the
- *   address it checked, never looking the name up again, so a second DNS answer can't steer it.
+ *   private, loopback, link-local, IPv4-mapped and the like), it's refused; otherwise the proxy connects only to
+ *   the addresses it checked, each in turn while one can't be reached (TFP-319 finding 14), never looking the name up
+ *   again, so a second DNS answer can't steer it.
  * - A local target (`localhost:4200`) goes to Mr Onion's relay on the host (`via`), which connects to that one port on
  *   the host's loopback. The request passes through unchanged, its Host header included.
  * - A local port named in `own` (Mr Onion's own server, the local model) is refused with that reason, whatever else
