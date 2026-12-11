@@ -175,6 +175,16 @@ test("TFP-230 (owner, 2026-11-29): the proxy's pool is keyed as the slot server'
     }
 });
 
+test("TFP-319 (part 2 review): a run that selects some IDed tests, with the sandbox unavailable, lists exactly those Not run: the selection matches the title as Playwright sees it, id included", async () => {
+    const { buildRunSelection } = await import("../run/selection.ts");
+    const { sandboxResults } = await import("../../test-support/sandbox-report.ts");
+    const code = "import { test } from '@playwright/test';\ntest.describe('Gap tests', () => {\n  test('TFFU-001: a', async () => {});\n  test('TFFU-002: b', async () => {});\n  test('TFFU-003: c', async () => {});\n});\n";
+    const chosen = buildRunSelection(code, [], ["TFFU-001: a", "TFFU-003: c"]);
+    const reportFile = join(dir("selection-report"), "report.json");
+    const outcome = await runSandboxPass({ code, baseUrl: "", reportFile, artifactDir: dir("selection-artifacts"), redactions: [], timeoutMs: 60_000, selection: { grep: chosen.grepPattern, grepInvert: chosen.grepInvertPattern || null }, docker: join(scratch, "no-such-docker") });
+    assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["a: skipped", "c: skipped"], outcome.notes.join(" | "));
+});
+
 test("TFP-230 (review): a pass stopped before its container ran is Not run as stopped, not as the sandbox being unavailable", async () => {
     const stop = new AbortController();
     stop.abort();
