@@ -206,7 +206,7 @@ test('TFFN-002: the heading reads', async ({ page }) => { await page.goto('/'); 
         const records = (job.result?.report?.execution ?? []) as ExecutionRecord[];
         const output = job.outputChunks.join("");
         const shown = `${name}: ${records.map((record) => `${record.title}: ${record.status} (${record.skipReason ?? ""})`).join(" | ")} | ${output.slice(-800)}`;
-        // A record's title is the test's without its TFxx-NNN id.
+        // Matched without the TFxx-NNN id, which the record's title carries too (TFP-319 part 4).
         for (const title of ["the home page answers", "the heading reads"]) {
             const record = records.find((entry) => entry.title.includes(title));
             assert.equal(record?.status, "Not run", shown);
