@@ -8,11 +8,19 @@
  *
  * Each part of the path is checked with lstat, which doesn't follow a link; the file is then opened without
  * following one where the platform can (O_NOFOLLOW; Windows has none), and the opened file must be the one that was
- * checked (same device and inode), so a part swapped for a link in between isn't read either. At most maxBytes are
- * read. runInSandbox reads only once the container is confirmed gone; these checks hold even if it weren't.
+ * checked (same device and inode). At most maxBytes are read. runInSandbox reads only once the container is confirmed
+ * gone.
+ *
+ * TFP-319 (finding 20): O_NOFOLLOW covers only the last part, and the checks above read the path again, so a live
+ * writer that swaps a folder on the way for a link to a host folder, after that folder's check and before the open,
+ * had the host's file read (shown on Linux: 284 of 20,000 reads with a writer swapping as fast as it could). So on
+ * Linux the opened file's real path, from /proc/self/fd, must be the one asked for under the folder's real path: a
+ * swap undone after the open doesn't change where the file was opened. Where that can't be checked the read is refused.
+ * Elsewhere it can't be asked: a Windows host can't follow a link the container makes (the reads below refuse it), and
+ * on macOS this reader relies on the container being gone.
  */
 import { constants } from "node:fs";
-import { lstat, open } from "node:fs/promises";
+import { lstat, open, readlink, realpath } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 
 export type SandboxOutputRead = { ok: true; content: Buffer } | { ok: false; reason: string };
@@ -69,6 +77,11 @@ export async function readSandboxOutput(outputDir: string, relativePath: string,
         const opened = await handle.stat({ bigint: true });
         if (opened.dev !== checked!.dev || opened.ino !== checked!.ino || !opened.isFile() || opened.nlink !== BigInt(1)) {
             return refuse(`${relativePath} changed while it was being read`);
+        }
+        if (process.platform === "linux") {
+            const where = await readlink(`/proc/self/fd/${handle.fd}`).catch(() => null);
+            const asked = join(await realpath(outputDir), ...parts);
+            if (where !== asked) return refuse(where === null ? `${relativePath}: where it was opened can't be confirmed (/proc/self/fd)` : `${relativePath} changed while it was being read`);
         }
         if (opened.size > BigInt(maxBytes)) return refuse(`${relativePath} is ${opened.size} bytes, over the ${maxBytes}-byte limit`);
         // Read no more than was measured, whatever the file does meanwhile.
