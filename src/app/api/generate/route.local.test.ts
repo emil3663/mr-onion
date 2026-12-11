@@ -183,7 +183,7 @@ test("Option B: a gap is filled - template suite first, then the local tests in 
     assert.deepEqual(findTypeErrors(body.code), []);
     assert.deepEqual(
         body.gates.map((g: { gate: string; verdict: string }) => `${g.gate}: ${g.verdict}`),
-        ["time budget: kept", "type check: kept", "unawaited assertions: kept", "promise to plain matcher: kept", "duplicate tests: kept", "merged suite type check: kept"]
+        ["time budget: kept", "type check: kept", "unawaited assertions: kept", "promise to plain matcher: kept", "duplicate tests: kept", "model code in its block: kept", "merged suite type check: kept"]
     );
 });
 
@@ -245,6 +245,38 @@ test("Option B: a configured local model fills gaps even when an OpenAI key is s
     assert.equal(body.generatedBy, "template+ollama");
     assert.equal(chatBodies.length, 1);
     assert.equal(chatBodies[0].model, CATALOG_ID);
+});
+
+// TFP-319 (finding 10): parsed alone, this is a comment and one string, so every local gate passes it. The merge drops
+// its second line (it ends like a @playwright/test import), so the comment runs on, the two `});` close the gap-fill
+// block and its area block, and the test lands outside the block's `test.skip`: it ran with MRONION_INTERACTIVE=0.
+const OUT_OF_BLOCK = [
+    "/*",
+    "import */ ` from '@playwright/test';",
+    "*/",
+    "});",
+    "});",
+    "test('a saved note is still shown after a reload', async ({ page }) => {",
+    "  await page.goto('/notes');",
+    "  await expect(page.locator('body')).toBeVisible();",
+    "});",
+    "test.describe('Database', () => {",
+    "test.describe('Notes', () => {",
+    "//`",
+].join("\n");
+
+test("TFP-319 (finding 10): local code that would leave its block once merged is refused - template kept, the gate says why", async (t) => {
+    t.mock.method(console, "error", () => {});
+    fakeOpenAi([CATALOG_ID], (_req, res) => json(res, 200, completion(OUT_OF_BLOCK)));
+    useOllama();
+    const body = await expectFallback("invalid_output");
+    assert.deepEqual(body.gates.at(-1), {
+        gate: "model code in its block",
+        bar: "0 ways out of its block",
+        measured: "1 ways out of its block",
+        verdict: "rejected",
+        evidence: ["code outside its own function body"],
+    });
 });
 
 // --- every Phase 30-33 gate still applies; the template survives each --------

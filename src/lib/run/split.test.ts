@@ -399,7 +399,6 @@ test("TFP-230: a suite a model wrote whole (OpenAI's) goes to the sandbox as one
 
 test("TFP-230 (provenance): with the server's record, an untrusted top-level statement sends the whole suite to the sandbox, an untrusted describe shell its tests, an untrusted test itself; the recorded suite splits as before (decision table)", async () => {
     const { provenanceParts } = await import("./split.ts");
-    const { mergeLocalSuite } = await import("../generate/gap-fill.ts");
     const generated = `import { test, expect } from '@playwright/test';
 
 test.use({ baseURL: 'http://site.test' });
@@ -430,8 +429,20 @@ test.describe('Functional Coverage', () => {
     const headerChanged = generated.replace("test.use({ baseURL: 'http://site.test' });", "test.use({ baseURL: 'http://site.test' });\nconsole.log('top level');");
     assert.deepEqual(splitSuite(headerChanged, { trusted }).map((unit) => unit.kind), ["sandbox"]);
     // A local model's text that breaks out of its describe lands at the top level: the whole suite goes too.
-    // With one gap area the merge wraps the model's code in two describes: closing both reaches the top level.
-    const breakout = mergeLocalSuite(generated, "});\n});\nconsole.log('broke out');\ntest.describe('x', () => {\n  test.describe('y', () => {\n    test('inner', async () => {});", "mr-onion-qwen7b", ["functional"]);
+    // With one gap area the merge wraps the model's code in two describes: closing both reaches the top level. Since
+    // TFP-319 (finding 10) the merge refuses such text; the split doesn't rely on that, so the result is written here.
+    const breakout = `${generated}
+test.describe('Local model (mr-onion-qwen7b)', () => {
+    test.describe('Functional Coverage', () => {
+        });
+        });
+        console.log('broke out');
+        test.describe('x', () => {
+          test.describe('y', () => {
+            test('inner', async () => {});
+    });
+});
+`;
     const headers = (code: string) => provenanceParts(code).filter((part) => part.startsWith("header:")).length;
     assert.ok(headers(breakout) > headers(generated), "the break-out line is a top-level statement");
     assert.deepEqual(splitSuite(breakout, { trusted }).map((unit) => unit.kind), ["sandbox"], "code that broke out of the model's block isn't the server's");

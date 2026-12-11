@@ -9,7 +9,7 @@ import {
 } from "@/lib/generate/normalize";
 import { pickModel } from "@/lib/generate/models";
 import { countGate, type GateVerdict } from "@/lib/generate/gates";
-import { findGapAreas, gateOpenAiSuite, mergeLocalSuite, openAiGate } from "@/lib/generate/gap-fill";
+import { findGapAreas, gateOpenAiSuite, mergeLocalSuite, ModelCodeOutsideBlock, openAiGate } from "@/lib/generate/gap-fill";
 import { getBestPracticeAreas } from "@/lib/generate/mock/areas";
 import { generateLocalSuite, type LocalFailureReason } from "@/lib/generate/local-generation";
 import { findTypeErrors } from "@/lib/generate/validate";
@@ -211,14 +211,16 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
         const area = [normalizedRunMode.area];
         const local = await generateLocalSuite(localModel, buildGenerationMessages(requestContext, area), area);
         if (!local.ok) return respond({ code: suite, generatedBy: "fallback", fallbackReason: local.reason, ...(local.model ? { model: local.model } : {}), ...scope, gates: local.gates });
-        const merged = mergeComprehensiveScenarios(suite, local.code, local.model, normalizedRunMode);
+        const placed = placeInBlock(() => mergeComprehensiveScenarios(suite, local.code, local.model, normalizedRunMode));
+        if (placed.merged === null) return respond({ code: suite, generatedBy: "fallback", fallbackReason: "invalid_output", model: local.model, ...scope, gates: [...local.gates, placed.gate] });
+        const merged = placed.merged;
         let mergeErrors: string[];
         try {
             mergeErrors = findTypeErrors(merged);
         } catch (checkError) {
             mergeErrors = [`type check could not run: ${checkError instanceof Error ? checkError.message : checkError}`];
         }
-        const gates = [...local.gates, countGate("merged suite type check", "type errors", mergeErrors)];
+        const gates = [...local.gates, placed.gate, countGate("merged suite type check", "type errors", mergeErrors)];
         if (mergeErrors.length > 0) return respond({ code: suite, generatedBy: "fallback", fallbackReason: "invalid_output", model: local.model, ...scope, gates });
         return respond({ code: merged, generatedBy: "template+ollama", model: local.model, ...scope, gates });
     }
@@ -254,14 +256,19 @@ export async function generateSuite(input: Record<string, unknown>, { models = t
 
         // The merged file is checked again: the wrapping can fail on code the
         // standalone check accepted (another import, a clashing name).
-        const merged = mergeLocalSuite(generated.code, local.code, local.model, gapAreas);
+        const placed = placeInBlock(() => mergeLocalSuite(generated.code, local.code, local.model, gapAreas));
+        if (placed.merged === null) {
+            console.error(`[api/generate] ${local.model}'s tests could leave their block once appended to the template suite, using template alone: ${placed.gate.evidence[0]}`);
+            return respond(gapFillFallback(generated.code, "invalid_output", gapAreas, notApplicableAreas, [...local.gates, placed.gate], local.model));
+        }
+        const merged = placed.merged;
         let mergeErrors: string[];
         try {
             mergeErrors = findTypeErrors(merged);
         } catch (checkError) {
             mergeErrors = [`type check could not run: ${checkError instanceof Error ? checkError.message : checkError}`];
         }
-        const gates = [...local.gates, countGate("merged suite type check", "type errors", mergeErrors)];
+        const gates = [...local.gates, placed.gate, countGate("merged suite type check", "type errors", mergeErrors)];
         if (mergeErrors.length > 0) {
             console.error(`[api/generate] ${local.model}'s tests do not type-check once appended to the template suite, using template alone:\n  ${mergeErrors.slice(0, 5).join("\n  ")}`);
             return respond(gapFillFallback(generated.code, "invalid_output", gapAreas, notApplicableAreas, gates, local.model));
@@ -314,6 +321,20 @@ type FallbackReason = "openai_error" | "timeout" | "empty_completion" | "no_cand
 
 function fallback(code: string, fallbackReason: FallbackReason, model?: string) {
     return { code, generatedBy: "fallback", fallbackReason, ...(model ? { model } : {}) };
+}
+
+/**
+ * TFP-319 (finding 10): a merge, with whether the model's code stays inside its block recorded as a gate (Phase 34
+ * Decision 8). `merged` is null when the merge refused it: the template is then used alone.
+ */
+function placeInBlock(merge: () => string): { merged: string | null; gate: GateVerdict } {
+    const gate = (found: string[]) => countGate("model code in its block", "ways out of its block", found);
+    try {
+        return { merged: merge(), gate: gate([]) };
+    } catch (error) {
+        if (!(error instanceof ModelCodeOutsideBlock)) throw error;
+        return { merged: null, gate: gate([error.message]) };
+    }
 }
 
 /**

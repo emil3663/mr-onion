@@ -46,6 +46,23 @@ test("mergeLocalSuite: several gap areas are not forced under one area block", (
     assert.match(merged, /for the selected areas the template\n\/\/ generator left without tests: security, database/);
 });
 
+test("TFP-319 (finding 10): code that could leave the model's block, as the merge places it, is refused; code that stays is merged", async () => {
+    const { ModelCodeOutsideBlock } = await import("./gap-fill.ts");
+    const ways: Record<string, string> = {
+        // Parses alone (a comment, then one string); the merge drops line 2, so the comment runs on and `});` closes.
+        "a dropped import line that closed a comment": ["/*", "import */ ` from '@playwright/test';", "*/", "});", "});", "test('out', async () => {});", "test.describe('a', () => {", "test.describe('b', () => {", "//`"].join("\n"),
+        "its own closing lines": "});\n});\ntest('out', async () => {});\ntest.describe('a', () => {\ntest.describe('b', () => {",
+        "a comment it never closes": "test('in', async () => {});\n/*",
+    };
+    for (const [way, local] of Object.entries(ways)) {
+        for (const areas of [["database"], ["security", "database"]] as const) {
+            assert.throws(() => mergeLocalSuite(TEMPLATE, local, "m", areas), ModelCodeOutsideBlock, `${way}, ${areas.length} area(s)`);
+        }
+    }
+    const kept = mergeLocalSuite(TEMPLATE, "/* a note */\ntest('in', async () => { const s = `});`; });", "m", ["database"]);
+    assert.deepEqual(findTypeErrors(kept), [], "a comment, and `});` inside a string, stay inside");
+});
+
 test("localModelSuiteTitle: the prefix the run report recognises", () => {
     assert.equal(localModelSuiteTitle("mr-onion-qwen7b:latest"), "Local model (mr-onion-qwen7b:latest)");
 });

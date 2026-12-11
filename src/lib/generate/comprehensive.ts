@@ -8,7 +8,7 @@ import { guessableIdsTest, knownPathsTest, PROBE_HELPERS, PROBE_STANDARDS } from
 import { apiFieldsTest } from "./api-fields";
 import { entryApplies } from "@/lib/library/entries";
 import { escapeForSingleQuotedString } from "./mock/format";
-import { localModelSuiteTitle } from "./gap-fill";
+import { assertInsideBlock, localModelSuiteTitle } from "./gap-fill";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { gateDetails, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
 import { SUITE_AREA_CODES, SUITE_TITLES } from "./mock/suite";
@@ -99,6 +99,7 @@ export function scenarioSkip(mode: ComprehensiveRunMode, model: string): string 
  * Appends the local model's scenarios to a Comprehensive suite, in their own
  * describe titled as Option B's ("Local model (<model>)"), so the report
  * knows them as the model's and keeps them outside the verdict.
+ * Throws ModelCodeOutsideBlock when the model's code could leave its block.
  */
 export function mergeComprehensiveScenarios(suiteCode: string, localCode: string, model: string, mode: ComprehensiveRunMode): string {
     const body = localCode
@@ -109,6 +110,8 @@ export function mergeComprehensiveScenarios(suiteCode: string, localCode: string
         .trim();
     // TFP-168: the scenarios' page visits go through tfGoto, defined once: the suite's, or added here before the block.
     const routed = routeAddedVisits(suiteCode, body);
+    // TFP-319 (finding 10): checked as placed, so it can't close this block and run outside its skip.
+    assertInsideBlock(routed.code);
     return `${suiteCode}${routed.helper}
 // Written by the local model (${model}): site-specific ${mode.area} scenarios,
 // shown in their own report section and kept outside the verdict (Phase 35

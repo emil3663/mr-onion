@@ -84,7 +84,7 @@ test("TFP-135: with a local model, a Comprehensive request asks it for that area
     assert.equal(chatBodies.length, 1);
     const user = chatBodies[0].messages?.find((m) => m.role === "user")?.content ?? "";
     assert.match(user, /Selected best-practice coverage: accessibility\n/, "Phase 37's plain request for the one area");
-    assert.deepEqual(body.gates.map((g: { gate: string; verdict: string }) => `${g.gate}: ${g.verdict}`), ["time budget: kept", "type check: kept", "unawaited assertions: kept", "promise to plain matcher: kept", "duplicate tests: kept", "merged suite type check: kept"]);
+    assert.deepEqual(body.gates.map((g: { gate: string; verdict: string }) => `${g.gate}: ${g.verdict}`), ["time budget: kept", "type check: kept", "unawaited assertions: kept", "promise to plain matcher: kept", "duplicate tests: kept", "model code in its block: kept", "merged suite type check: kept"]);
 });
 
 test("TFP-135, TFP-146: in a passive security run the model's scenarios are at the active gate, so never run - they may send input", async () => {
@@ -104,6 +104,21 @@ test("TFP-135: a rejected model suite leaves the template's suite alone, labelle
     assert.equal(body.generatedBy, "fallback");
     assert.equal(body.fallbackReason, "invalid_output");
     assert.equal(body.code, templateOnly.code);
+});
+
+test("TFP-319 (finding 10): scenarios that would leave their block once merged are refused - the template's suite alone, the gate says why", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const templateOnly = await comprehensive("accessibility");
+    // Parsed alone, a comment and one string; the merge drops the import-shaped line, so the comment runs on, `});`
+    // closes the model's block, and the test lands outside its `test.skip`.
+    const outOfBlock = ["/*", "import */ ` from '@playwright/test';", "*/", "});", ...SCENARIO.split("\n").slice(1), "test.describe('Login', () => {", "//`"].join("\n");
+    fakeOpenAi([CATALOG_ID], (_req, res) => json(res, 200, completion(outOfBlock)));
+    useOllama();
+    const body = await comprehensive("accessibility");
+    assert.equal(body.generatedBy, "fallback");
+    assert.equal(body.fallbackReason, "invalid_output");
+    assert.equal(body.code, templateOnly.code);
+    assert.deepEqual(body.gates.at(-1), { gate: "model code in its block", bar: "0 ways out of its block", measured: "1 ways out of its block", verdict: "rejected", evidence: ["code outside its own function body"] });
 });
 
 test("TFP-135: with no local model configured, the template's suite alone, and the model is not called", async () => {
