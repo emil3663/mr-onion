@@ -23,7 +23,7 @@ import { buildRedactor, redactDeep, type Redactor } from "@/lib/run/redact";
 import { countsAgainstCap } from "@/lib/run/host-limits";
 import { buildTimingReporterSource, TIMING_FILE_ENV_VAR } from "@/lib/run/timing";
 import { REQUEST_CAP_MODULE, withRequestCap } from "@/lib/run/request-cap";
-import { parseTestUnits } from "@/lib/site-suites/units";
+import { parseTestUnits, playwrightTitle } from "@/lib/site-suites/units";
 import type { ProxyConnections, RelayConnections } from "./connections";
 import { describeRefusal, mrOnionOwnPorts, sandboxAllowList, showEndpoint, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
@@ -115,7 +115,7 @@ export function notRunReport(code: string, reason: string, selection?: { grep?: 
             }
             suite = next;
         }
-        const ended = finished?.take(unit.title);
+        const ended = finished?.take(playwrightTitle(unit));
         if (ended && ended.status !== "skipped" && ended.status !== "interrupted") {
             // TFP-230 (owner, 2026-11-30): after a stop, a test that finished keeps its result, from the progress lines.
             const passed = ended.status === "passed";
@@ -141,7 +141,8 @@ export interface FinishedBeforeStop {
 export function finishedBeforeStop(events: SandboxProgressEvent[], redact: (text: string) => string, code: string): FinishedBeforeStop {
     // A title two of the unit's tests share can't say which one finished: neither takes a result (the review).
     const count = new Map<string, number>();
-    for (const unit of parseTestUnits(code)) count.set(redact(unit.title), (count.get(redact(unit.title)) ?? 0) + 1);
+    // By the title the reporter sends, its id included (finding 17).
+    for (const unit of parseTestUnits(code)) count.set(redact(playwrightTitle(unit)), (count.get(redact(playwrightTitle(unit))) ?? 0) + 1);
     const byTitle = new Map<string, Array<{ status: SandboxTestStatus; duration: number }>>();
     for (const event of events) {
         if (event.type !== "test-end") continue;
@@ -291,7 +292,8 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
         : {};
     const redactor = buildRedactor(options.redactions);
     const redactText = (text: string) => redactor.redact(text);
-    const progress = sandboxProgressReader(new Set(parseTestUnits(options.code).map((unit) => unit.title)), redactText, (event) => options.onProgress?.(event));
+    // The titles as the reporter sends them, ids included: by the id-less title, every line of an IDed test was dropped (finding 17).
+    const progress = sandboxProgressReader(new Set(parseTestUnits(options.code).map(playwrightTitle)), redactText, (event) => options.onProgress?.(event));
     const outputDir = await mkdtemp(join(tmpdir(), "mr-onion-sandbox-out-"));
     try {
         const result = await runInSandbox({
