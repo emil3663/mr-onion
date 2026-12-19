@@ -3160,6 +3160,54 @@ fixture.
     top-level statement escaped its block; the stand-in engine test skips
     without a running engine, though it needs only the Docker CLI.
 
+### TFP-320 — December's security upgrades, before Gate B's final suites
+
+- **Phase:** 45 (placed before Gate B's final suites, owner, 2026-12-20, so
+  one full run covers both) · **Priority:** P0 · **Labels:** `security`,
+  `dependencies`
+- **Problem it solves:** the monthly dependency check of 2026-12-07 (its
+  report pasted to the planning session on 2026-12-20; the GitHub issue
+  failed with 403, the task still on the old repo name, since corrected)
+  found two security releases for code that ships in the image, and
+  Dependabot's eight dev-only alerts (D80).
+  - **Next.js:** the December security release (2026-12-15) fixes six high
+    and two medium vulnerabilities and is published only as 16.5.2 and
+    15.5.31 ([release](https://nextjs.org/blog/december-2026-security-release)).
+    The repo pins `next` and `eslint-config-next` at 16.4.6; no 16.4 patch
+    exists.
+  - **Node in the image:** `Dockerfile` pins
+    `node:24.14.1-bookworm-slim` by digest. Node's security releases since
+    include 24.22.3 (2026-11-11) and 24.24.0 (2026-12-09, high)
+    ([release](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)).
+    CI follows `.nvmrc` (24) and isn't affected.
+- **Scope:**
+  1. `next` and `eslint-config-next` to 16.5.2 (exact pins, as today).
+  2. The image's `NODE_IMAGE` to the newest 24.x at least 24.24.0, pinned
+     by digest, checked with `scripts/image/verify-image.mjs`.
+  3. Dev-only (D80): `cross-spawn` to 7.1.1 or later (lockfile); `allure`
+     to 3.33.0 and `overrides.dompurify` removed (or raised to 3.5.0 or
+     later if Allure still pins lower); `fast-xml-parser` 5.12.1 or later;
+     `typescript-eslint` to 8.74 (moves minimatch off 10.x on that path);
+     `tldts` and its `tldts-core` override to 7.5.5 together (the newest
+     at least two weeks old, TFP-297's rule).
+  - **Not in this ticket:** Playwright 1.65 (not a security fix; the sandbox
+    image is pinned by digest to 1.62.1, so it needs its own image, pin and
+    template check: D82); the glob and minimatch advisories that need glob
+    15, which waits on an Allure release (stay on the watch list).
+- **Acceptance:**
+  - `npm ls next` 16.5.2; `npm ls cross-spawn` 7.1.1 or later; `npm ls
+    dompurify` 3.5.0 or later; `npm audit --omit=dev` 0; `npm audit`
+    lists only what waits on Allure, each named.
+  - The image builds and `verify-image.mjs` passes with the new Node.
+  - The Next.js 16.5 release notes read for breaking changes that touch
+    Mr Onion (routes, proxy, config), each named in the PR or "none".
+  - `dependency-upkeep-2026-11-08.md`'s watch list updated (W2, W3, W5,
+    W8 and the new items), and each package.json comment that names a
+    version kept true.
+  - Both reviews on the diff; then Gate B's final suites (the full unit
+    suite, the regression run, `check:template-unchanged`) run once, on
+    `main` after this ticket, as TFP-319's and this ticket's evidence.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -3174,6 +3222,7 @@ fixture.
 10. TFP-317 (Gate B's speed decision: a real generation measured, the checks judged against it; Verified 2026-12-08: the CPU fix built and the per-check baseline recorded, 4.86 s at 4 CPUs).
 11. TFP-318 (the tests that fail only when the machine is busy; before Gate B).
 12. TFP-319 (the Gate B review's findings, the full list, Emil 2026-12-09; after TFP-318).
+13. TFP-320 (December's security upgrades: Next.js 16.5.2, the image's Node, D80; before the final suites, Emil 2026-12-20).
 
 ## Suggested Milestone Gates
 
@@ -3201,7 +3250,7 @@ green** (merged 2026-11-29). The evidence:
 - TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
 - The 60 s rule is applied and recorded (per run 60 s; per generation, as amended later on 2026-12-08: the CPU fix built and its per-check overhead measured and recorded as the regression baseline; TFP-317).
 - The phase's independent review, as scoped in `phase-45-gate-b-review-scope.md` (planning session, 2026-12-09; approved by Emil the same day).
-- TFP-318 and TFP-319 landed and independently verified.
+- TFP-318, TFP-319 and TFP-320 landed and independently verified.
 
 **Result (2026-12-04, TFP-231):**
 - **The 60 s rule** was applied and recorded. Per run it **passed** (median
