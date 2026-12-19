@@ -42,6 +42,27 @@ the report and the CI command are declared stable, after Phase 47.
   tests that had finished keep their results (from the sandbox's progress
   lines, and the run says so).
 
+### Security
+
+- **Next.js 16.5.2** (from 16.4.6), for the December 2026 security
+  release: GHSA-4f2j-f7g9-g3gf, GHSA-rq6j-fh97-5944, GHSA-88fg-wmqf-r2vf,
+  GHSA-8887-pcm3-cj28 and GHSA-7v27-pfr2-q832 (High), GHSA-v7pf-f7p7-pj9g,
+  GHSA-v3w4-h9c5-whmh and GHSA-ccxq-p9j9-rxm5 (Moderate). The app and the
+  image both run it
+  ([TFP-320](docs/decisions/phase-45-docker-sandbox-decision-record.md)).
+- **The image's Node is 24.24.0** (from 24.14.1), for Node's November and
+  December security releases. Rebuild or pull the image to get it.
+- Development dependencies only, not in the app, the command or the
+  image: cross-spawn 7.1.2, Allure 3.33.0 (its dompurify 3.5.1),
+  fast-xml-parser 5.12.1, typescript-eslint 8.74.0, semver 6.3.2 and
+  7.8.6 (GHSA-rfgr-cjwv-66j6; the copy of 7.8.6 under `sharp`, which
+  Next.js uses for images, is in the app and the image too).
+
+### Changed
+
+- The site-host check's tldts moves to 7.5.5 (from 7.4.19), for its newer
+  list of public suffixes (TFP-320).
+
 ## [0.5.1] — 2026-11-22
 
 ### Changed

@@ -13,7 +13,7 @@
 #   docker run --rm --init --ipc=host --network host --user "$(id -u):$(id -g)" -v "$PWD:/work" mr-onion run --url http://localhost:4200 --out out
 #
 # Moving a pin: change it here, rebuild, and run scripts/image/verify-image.mjs; the release workflow does the same.
-ARG NODE_IMAGE=node:24.14.1-bookworm-slim@sha256:b506e7321f176aae77317f99d67a24b272c1f09f1d10f1761f2773447d8da26c
+ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ARG BASE_IMAGE=ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
 
 FROM ${NODE_IMAGE} AS node

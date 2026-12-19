@@ -16,9 +16,9 @@ reproduced below. `tldts` builds in the Public Suffix List
 | `nspell` | 2.1.5 | MIT |
 | `dictionary-en` (en_US Hunspell, from SCOWL) | 4.0.0 | SCOWL's notices (Kevin Atkinson, Ispell BSD, ENABLE, UKACD, WordNet, VarCon) |
 | `dictionary-en-gb` (en_GB-ise Hunspell, from SCOWL) | 3.0.0 | the same notices |
-| `tldts` | 7.4.19 | MIT |
-| `tldts-core` | 7.4.19 | MIT (the same notice as `tldts`) |
-| The Public Suffix List, built into `tldts` | as `tldts` 7.4.19 ships it | Mozilla Public License 2.0 |
+| `tldts` | 7.5.5 | MIT |
+| `tldts-core` | 7.5.5 | MIT (the same notice as `tldts`) |
+| The Public Suffix List, built into `tldts` | as `tldts` 7.5.5 ships it | Mozilla Public License 2.0 |
 
 ## nspell
 
