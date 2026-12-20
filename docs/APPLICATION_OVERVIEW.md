@@ -162,19 +162,18 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   (2026-11-13, `v0.4.0`). Phase 43, ownership confirmation and the active
   gate (2026-11-16), and Phase 46, the app screens (2026-11-19), released
   with TFP-292 as `v0.5.0` (2026-11-21). TFP-293, login variables must
-  start with `MRONION_LOGIN_`, released as `v0.5.1` (2026-11-22).
+  start with `MRONION_LOGIN_`, released as `v0.5.1` (2026-11-22). Phase
+  45, the Docker sandbox for model-written and unrecorded code (complete
+  2026-12-20, Gate B passed; on `main`, not yet in a tagged release).
+  Open, not blocking: D51's cause, D81, engines other than Docker
+  Desktop; before the 0.6.0 tag: D73 1 and 2, D79.
 - **Next:** the triaged build
-  order (`product-roadmap.md`), with Phase 45 moved up to first (owner,
-  2026-11-21): Phase 45; retention for saved runs (D29); the
+  order (`product-roadmap.md`): retention for saved runs (D29); the
   remaining Standard sets (SEO, the WAI-ARIA APG patterns, the rest of
   accessibility and security); failure triage; a measured comparison with
   an outside QA tool (D27); Phase 44; authenticated and active
   security; Comprehensive negative tests and SEO; all-areas runs; load
   testing.
-- **In progress:** Phase 45, the Docker sandbox: every ticket finished
-  (TFP-228 to TFP-231 and TFP-312 to TFP-321; TFP-314 needed no build),
-  and Gate B's final suites verified (2026-12-20). Gate B awaits the
-  planning session's ruling.
 - **Locked, not started:** Phase 44 scenario gaps.
 - **Deferred, not cancelled:** a hosted SaaS version
   (`saas-prerequisites.md`); the OpenAI path (Phase 28, parked).
