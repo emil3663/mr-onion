@@ -28,6 +28,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
 import { SANDBOX_BASE_IMAGE, SANDBOX_NODE_IMAGE, SANDBOX_NODE_VERSION, SANDBOX_PLAYWRIGHT_VERSION, sandboxBuildArgs, sandboxImageTag } from "./image.ts";
+import { measureOutput } from "./output-watch.ts";
 import { runInSandbox, SANDBOX_LABEL, SANDBOX_UNAVAILABLE, sandboxConfig, sandboxReady, sandboxRunArgs } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-test-"));
@@ -167,7 +168,8 @@ test("TFP-228: with Docker installed but not answering, the run is unavailable w
 });
 
 test("TFP-228: the module has no way to run a spec on the host", () => {
-    const source = readFileSync("src/lib/sandbox/sandbox.ts", "utf8");
+    // TFP-322: and the Docker CLI's runner, moved out of it.
+    const source = ["sandbox.ts", "docker-cli.ts"].map((file) => readFileSync(`src/lib/sandbox/${file}`, "utf8")).join("\n");
     // The only Playwright it names is the container's, at /sandbox/node_modules.
     assert.doesNotMatch(source, /cli\.js|process\.execPath|(?<!\/sandbox\/)node_modules/, "it never starts the host's Playwright");
     assert.doesNotMatch(source, /fallback\s*[:=]|onHost|allowHost|unsandboxed/i, "and has no option that would");
@@ -457,4 +459,36 @@ test('reads its environment', () => {
     assert.equal(result.status, "ran", result.status === "unavailable" ? result.detail : "");
     const [only] = reportTests(result.status === "ran" ? result.report : null);
     assert.equal(only?.status, "passed", result.status === "ran" ? (result.report ?? "").match(/"message": ?"(\\.|[^"\\])*"/)?.[0]?.replace(/\\u001b\[[0-9;]*m/g, "").slice(0, 900) : "");
+});
+
+// TFP-322 (D79): the output folder is a writable bind mount in the host's temp folder; nothing limited it while the
+// container ran, so a test could write until the host's disk was full within its time limit. A watchdog on the host
+// measures it during the run and stops the container past a cap; the run then has no test result, with a reason that
+// names the cap. The test passes a small cap (64 MiB) so it trips in seconds; the product's is SANDBOX_OUTPUT_CAP.
+const MIB = 1024 * 1024;
+
+test("TFP-322 (D79): a test that fills its output folder is stopped at the cap while it runs, and its run says why", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const outputDir = emptyDir("fill-out");
+    // 8 MiB every 100 ms, up to 1 GiB: about 13 s unstopped. The cap is 64 MiB.
+    const spec = `import { test } from '@playwright/test';
+import * as fs from 'node:fs';
+test('fills its output folder', async () => {
+    const chunk = Buffer.alloc(8 * 1024 * 1024, 120);
+    for (let i = 0; i < 128; i++) {
+        fs.writeFileSync('/sandbox/out/fill-' + i + '.bin', chunk);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+});
+`;
+    const started = Date.now();
+    const result = await runInSandbox({ specs: [{ name: "fill.spec.ts", content: spec }], outputDir, outputCap: { bytes: 64 * MIB, entries: 100_000 } });
+    const seconds = (Date.now() - started) / 1000;
+    const left = await measureOutput(outputDir, { bytes: Infinity, entries: Infinity });
+    const shown = `status ${result.status}, ${(left.bytes / MIB).toFixed(0)} MiB in ${left.entries} entries left after ${seconds.toFixed(1)} s`;
+    console.log(`TFP-322 (D79) fill: ${shown}`);
+    assert.equal(result.status, "unavailable", `the run wasn't stopped at the cap: ${shown}`);
+    if (result.status !== "unavailable") return;
+    assert.match(result.reason, /output folder/, "the reason says it was the output folder");
+    assert.match(`${result.reason} ${result.detail}`, /64 MiB/, "and names the cap");
+    assert.ok(left.bytes < 1024 * MIB, `stopped before the test wrote its 1 GiB: ${shown}`);
 });

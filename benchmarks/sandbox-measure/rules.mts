@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { isLocalDevelopmentHost } from "@/lib/comprehensive/run-mode";
 import { splitSuite } from "@/lib/run/split";
-import { SANDBOX_CPU_REFUSED, SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
+import { SANDBOX_CPU_REFUSED, SANDBOX_OUTPUT_CAPPED, SANDBOX_UNAVAILABLE } from "@/lib/sandbox/sandbox";
 import { parseTestUnits } from "@/lib/site-suites/units";
 import { BAND_MS, CHECKS_PER_GENERATION, LIMIT_MS, MAX_REPEATS_IN_A_ROW, PAIRS, QUIET_BUSY_PERCENT, QUIET_WAIT_LIMIT_MS, REGRESSION_MARGIN } from "./constants.mts";
 
@@ -153,8 +153,8 @@ export function statusesOf(report: unknown, spec: string): Record<string, Status
 /** What runGapSpec says when the sandbox gave no test result (gap-run.ts and sandbox.ts's own wording). */
 // The product's own constant for no sandbox (so a change to its wording can't slip past), and gap-run.ts's wording for
 // a report that never came or was cut short: every other "failed" runGapSpec returns comes from a parsed report.
-// TFP-317's code review: a CPU limit Docker refused is no test result either.
-const NO_TEST_RESULT = [(message: string) => message.includes(SANDBOX_UNAVAILABLE), (message: string) => message.includes(SANDBOX_CPU_REFUSED),(message: string) => message.startsWith("Playwright reported no result"), (message: string) => message.startsWith("Playwright's report couldn't be read")];
+// TFP-317's code review: a CPU limit Docker refused is no test result either; nor, since TFP-322, a run stopped at its output cap.
+const NO_TEST_RESULT = [(message: string) => message.includes(SANDBOX_UNAVAILABLE), (message: string) => message.includes(SANDBOX_CPU_REFUSED), (message: string) => message.includes(SANDBOX_OUTPUT_CAPPED),(message: string) => message.startsWith("Playwright reported no result"), (message: string) => message.startsWith("Playwright's report couldn't be read")];
 
 /**
  * A gap check's verdict as a test result (the build review, round 2): "passed", or "failed" from a test that ran and
