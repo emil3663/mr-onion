@@ -1,0 +1,8 @@
+commit: def283df0dc74b73cfbd12eeffd9f75013f87c5d  main: def283df0dc74b73cfbd12eeffd9f75013f87c5d
+status: 0 changed files
+node: v24.14.1  npm: 11.11.0
+docker: 29.4.0 Docker Desktop cpus=12 mem=20816998400
+PLAYWRIGHT_BROWSERS_PATH=<home>\AppData\Local\ms-playwright
+os: Microsoft Windows [Version 10.0.26300.10251]
+(c) Microsoft Corporation. All rights reserved.
+<home>\source\repos\testforge>

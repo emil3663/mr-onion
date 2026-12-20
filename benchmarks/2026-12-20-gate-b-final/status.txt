@@ -1,0 +1,9 @@
+2026-12-20T02:58:02+02:00 start npm-ci: npm ci --no-audit --no-fund
+2026-12-20T02:58:41+02:00 end npm-ci: exit 0 in 39 s
+2026-12-20T02:58:41+02:00 start unit: npm run test:unit
+2026-12-20T03:20:35+02:00 end unit: exit 1 in 1314 s
+2026-12-20T03:20:35+02:00 start regression: npm run test:regression
+2026-12-20T03:32:13+02:00 end regression: exit 0 in 698 s
+2026-12-20T03:32:13+02:00 start template: npm run check:template-unchanged -- main
+2026-12-20T03:32:17+02:00 end template: exit 0 in 4 s
+2026-12-20T03:32:17+02:00 all done
