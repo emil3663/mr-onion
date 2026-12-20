@@ -65,3 +65,29 @@ test("POST /api/crawl: when the browser can't start, the crawl ends as failed wi
     assert.equal(snapshot.crawlStatus, "failed");
     assert.equal(snapshot.error, "The browser for the crawl could not start: browserType.launch: Executable doesn't exist at /no/such/chrome");
 });
+
+// TFP-323 (D73 finding 3): a finished crawl stayed in memory for as long as the server ran. The page reads a crawl only by
+// polling it until its result, so only the 20 most recently finished stay. Each crawl here ends at once: no browser.
+test("only the 20 most recently finished crawls stay in memory; older ones are dropped (TFP-323, D73)", async (t) => {
+    const { chromium } = await import("@playwright/test");
+    t.mock.method(chromium, "launch", async () => {
+        throw new Error("no browser in this test");
+    });
+    const ask = async (crawlId: string) => GET(new NextRequest(new URL(`http://localhost/api/crawl?crawlId=${crawlId}`)));
+    const ids: string[] = [];
+    for (let index = 0; index < 22; index++) {
+        let snapshot = await (await POST(new NextRequest(new URL("http://localhost/api/crawl"), {
+            method: "POST",
+            body: JSON.stringify({ baseUrl: "http://localhost:4399" }),
+            headers: { "content-type": "application/json" },
+        }))).json();
+        ids.push(snapshot.crawlId);
+        for (let poll = 0; poll < 40 && snapshot.crawlStatus === "running"; poll++) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+            snapshot = await (await ask(snapshot.crawlId)).json();
+        }
+        assert.equal(snapshot.crawlStatus, "failed");
+    }
+    const statuses = await Promise.all(ids.map(async (crawlId) => (await ask(crawlId)).status));
+    assert.deepEqual(statuses, [404, 404, ...Array(20).fill(200)], "the 2 oldest are gone, the 20 most recent are kept");
+});
