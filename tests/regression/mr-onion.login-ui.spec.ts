@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
+import { setting } from "../../src/lib/settings";
 import {
     AUTH_FIXTURE_PASS,
     AUTH_FIXTURE_PASS_ENV,
@@ -9,6 +10,9 @@ import {
     AUTH_FIXTURE_USER_ENV,
     startAuthFixture,
 } from "./auth-fixture";
+
+// TFP-323 (D84): the server's run records are in the runs folder the config gives it, never the repo's own runs/.
+const RUNS_ROOT = setting("RUNS_ROOT") ?? (() => { throw new Error("MRONION_RUNS_ROOT is not set: playwright.regression.config.ts sets it for the server and the workers"); })();
 
 // Phase 20 (TFP-097): the "Authenticated Run" section. Real app, real fixture
 // with a real cookie login: what the user types must produce the same
@@ -133,7 +137,7 @@ test.describe("Login config in the UI (TFP-097)", () => {
         expect(uiRecords.map((record) => record.status)).toEqual(["Passed", "Passed"]);
 
         // Same persisted run config, references only.
-        const persisted = async (runId: string) => JSON.parse(await readFile(join(process.cwd(), "runs", runId, "run.json"), "utf8"));
+        const persisted = async (runId: string) => JSON.parse(await readFile(join(RUNS_ROOT, runId, "run.json"), "utf8"));
         const [uiRecord, apiRecord] = [await persisted(uiRun.runId), await persisted(apiRunId)];
         expect(uiRecord.login).toEqual(apiRecord.login);
         expect(JSON.stringify(uiRecord)).not.toContain(AUTH_FIXTURE_PASS);
