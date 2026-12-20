@@ -15,7 +15,7 @@
  */
 import assert from "node:assert";
 import { mkdtempSync, rmSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before, test } from "node:test";
@@ -454,9 +454,19 @@ test("record writes are atomic: a write that fails leaves the previous run.json 
     await persistRunJob(job as never);
     const before = await readFile(join(setting("RUNS_ROOT")!, job.id, "run.json"), "utf8");
 
-    // Something already sits where the temporary file goes, so the write fails before it can replace run.json.
-    await mkdir(join(setting("RUNS_ROOT")!, job.id, "run.json.tmp"));
-    await assert.rejects(setRunPinned(job.id, true));
+    // The write can't land: on Linux the run's folder takes no new file (the temporary one), and on Windows a read-only
+    // run.json can't be renamed over. (TFP-322: each write's temporary file has a name of its own, so a folder can no
+    // longer be put where it goes.)
+    const dir = join(setting("RUNS_ROOT")!, job.id);
+    await chmod(join(dir, "run.json"), 0o444);
+    await chmod(dir, 0o555);
+    try {
+        await assert.rejects(setRunPinned(job.id, true));
+    } finally {
+        await chmod(dir, 0o755);
+        await chmod(join(dir, "run.json"), 0o644);
+    }
+    assert.deepEqual((await readdir(dir)).filter((name) => name.endsWith(".tmp")), [], "and leaves no temporary file");
 
     const after = await readFile(join(setting("RUNS_ROOT")!, job.id, "run.json"), "utf8");
     assert.equal(after, before, "run.json is exactly what it was");
