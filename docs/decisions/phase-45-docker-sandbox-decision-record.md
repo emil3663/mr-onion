@@ -2955,6 +2955,11 @@ fixture.
 
 ### TFP-319 — Fix the Gate B review's findings
 
+- **Status:** **Verified** (planning session, 2026-12-20), with Gate B's
+  final suites on `a922fe8` (see Gate B's result). One stale test after
+  part 4's `dafec50` (`sandbox-pass.test.ts:45`, finding 17) was red in the
+  first final unit run and fixed in `a922fe8` (PR #142, its expected titles
+  only).
 - **Phase:** 45 (before Gate B, owner, 2026-12-09) · **Priority:** P0
   (blocks Gate B) · **Labels:** `security`, `sandbox`, `test`
 - **Problem it solves:** Gate B's independent review
@@ -3162,6 +3167,8 @@ fixture.
 
 ### TFP-320 — December's security upgrades, before Gate B's final suites
 
+- **Status:** **Verified** (planning session, 2026-12-20). PR #137, merged
+  2026-12-20 (`5440e35`), with Gate B's final suites after it.
 - **Phase:** 45 (placed before Gate B's final suites, owner, 2026-12-20, so
   one full run covers both) · **Priority:** P0 · **Labels:** `security`,
   `dependencies`
@@ -3212,6 +3219,8 @@ fixture.
 
 ### TFP-321 — The sandbox image's Node, before Gate B's final suites
 
+- **Status:** **Verified** (planning session, 2026-12-20). PR #139, merged
+  2026-12-20 (`def283d`), with Gate B's final suites after it.
 - **Phase:** 45 (placed before Gate B's final suites, owner, 2026-12-20)
   · **Priority:** P0 · **Labels:** `security`, `sandbox`, `dependencies`
 - **Problem it solves (D83):** the sandbox image takes its Node from its
@@ -3311,3 +3320,19 @@ amended later on 2026-12-08:
 - **Evidence:** `benchmarks/2026-12-08-tfp-317-baseline/README.md`.
 - **After Gate B, before the 0.6.0 tag:** D73's findings 1 and 2 (the
   deferred-work register).
+
+**Result (2026-12-20, Gate B's final suites): everything verified except
+the living-docs check, which comes next** (planning session, 2026-12-20).
+TFP-318 was verified on 2026-12-10; TFP-319, TFP-320 and TFP-321 are
+verified with these suites:
+
+| Evidence | Result |
+|---|---|
+| Full unit suite (`a922fe8`) | 1,226 tests: 1,221 passed, 0 failed, 5 known skips (POSIX only; folder permissions on Windows; no symbolic links on this machine; a Linux-only race; the local Toolshop) |
+| Full local regression run (`def283d`; a unit-test-only change since) | 142 of 142 passed |
+| `check:template-unchanged v0.5.1 main` (`669d8ab` → `a922fe8`, the phase's start to its end) | 172 of 172 identical |
+
+- The first final unit run (`def283d`) failed one stale test, fixed in
+  `a922fe8` (TFP-319's status), and its template check compared `main`
+  with itself; neither counts.
+- **Evidence:** `benchmarks/2026-12-20-gate-b-final/README.md`.
