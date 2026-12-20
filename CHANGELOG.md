@@ -57,6 +57,9 @@ the report and the CI command are declared stable, after Phase 47.
   run:** every test in it is Not run, with the gate's reason (TFP-319).
 - **The sandbox turns downloads off**, as the host's runs already did,
   and copies out at most 64 MiB a file and 1 GiB a pass (TFP-319).
+- **A sandboxed run that fills its output folder is stopped** once the
+  folder passes 2 GiB or 100,000 files and folders, and its tests are Not run with that
+  reason (TFP-322). Before, it could write until the disk was full.
 - **A Docker engine that can't enforce the sandbox's limits is refused**
   with "sandbox refused: this Docker engine can't enforce the sandbox's
   limits", and its tests are Not run (TFP-319).
@@ -84,6 +87,17 @@ the report and the CI command are declared stable, after Phase 47.
 
 - The site-host check's tldts moves to 7.5.5 (from 7.4.19), for its newer
   list of public suffixes (TFP-320).
+
+### Fixed
+
+- **A second Mr Onion process no longer removes a run that is still going.**
+  Its start-up sweep took run folders over an hour old, but a capped run
+  is allowed 60 minutes and another run its budget and then a re-check;
+  it now waits twice the longest run budget, two hours (TFP-322).
+- **Saving a candidate, a site suite, a site's gap-writer setting or a
+  run's record twice at once no longer fails or leaves a half-written file:** each save
+  writes a temporary file of its own, and one that fails leaves none
+  behind (TFP-322).
 
 ## [0.5.1] — 2026-11-22
 
