@@ -164,10 +164,9 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   with TFP-292 as `v0.5.0` (2026-11-21). TFP-293, login variables must
   start with `MRONION_LOGIN_`, released as `v0.5.1` (2026-11-22). Phase
   45, the Docker sandbox for model-written and unrecorded code (complete
-  2026-12-20, Gate B passed; on `main`, not yet in a tagged release).
-  Open, not blocking: D51's cause, D81, engines other than Docker
-  Desktop. D73 1 and 2 and D79, due before the 0.6.0 tag, are fixed
-  (TFP-322).
+  2026-12-20, Gate B passed), with TFP-322's fixes (D73 1 and 2, D79),
+  released as `v0.6.0` (2026-12-20). Open, not blocking: D51's cause,
+  D81, D85, engines other than Docker Desktop.
 - **Next:** the triaged build
   order (`product-roadmap.md`): retention for saved runs (D29); the
   remaining Standard sets (SEO, the WAI-ARIA APG patterns, the rest of
