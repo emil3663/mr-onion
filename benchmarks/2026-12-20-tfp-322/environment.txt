@@ -1,0 +1,9 @@
+commit: 1095432f432b55d0501f96d06366e804f05b82c9  origin/main: 1095432f432b55d0501f96d06366e804f05b82c9  v0.5.1: 669d8ab6ed8c92beebbfe449c0c757d0967f5f4c
+status: 0 changed files
+node: v24.14.1  npm: 11.11.0
+docker: 29.4.0 Docker Desktop cpus=12 mem=20816998400
+os: Microsoft Windows [Version 10.0.26300.10251]
+(c) Microsoft Corporation. All rights reserved.
+<home>\source\repos\testforge>
+PLAYWRIGHT_BROWSERS_PATH=<home>\AppData\Local\ms-playwright
+sandbox image: mr-onion-sandbox:1.62.1-87ee6ea248b8
