@@ -1,0 +1,7 @@
+2026-12-20T03:52:24+02:00 start npm-ci: npm ci --no-audit --no-fund
+2026-12-20T03:53:00+02:00 end npm-ci: exit 0 in 36 s
+2026-12-20T03:53:00+02:00 start unit: npm run test:unit
+2026-12-20T04:18:16+02:00 end unit: exit 0 in 1516 s
+2026-12-20T04:18:16+02:00 start template-v0.5.1: npm run check:template-unchanged -- v0.5.1 main
+2026-12-20T04:18:21+02:00 end template-v0.5.1: exit 0 in 5 s
+2026-12-20T04:18:21+02:00 all done

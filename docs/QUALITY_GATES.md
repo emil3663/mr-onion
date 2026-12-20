@@ -20,6 +20,21 @@ the same commit (standing execution policy, rule 2).
   outputs and the script that produced them. `examples/` is committed too.
   `comparisons/` and `runs/` are gitignored, so anything a decision rests
   on is copied into `benchmarks/` or summarised in the decision record.
+- **What an evidence folder keeps** (owner decision, 2026-12-20, when
+  `benchmarks/` had reached 295 MB, most of it October's traces, screenshots
+  and video). Committed evidence proves a claim; it isn't every byte a run
+  produced.
+  - **Always:** a README with the commit, the commands run and the counts;
+    each failure's raw output; the summary data a decision rests on.
+  - **Full raw logs:** for gate runs and for any run that failed, gzipped
+    when a file is over 5 MB.
+  - **Not committed:** traces, videos, screenshots in bulk, and repeated
+    per-run logs that add nothing a summary doesn't. One a decision rests on
+    is kept outside git (a GitHub release attachment), and its README gives
+    where it is and its SHA-256, so it can still be checked.
+  - **A folder over 10 MB** says in its README why.
+  - What is already committed stays: removing it would mean rewriting the
+    repo's history.
 - **Every hand-classified failure is labelled.**
   `docs/decisions/data/labelled-failures.md` holds the verdict for each one
   (real, template error, model error, unclear), with its evidence, source

@@ -1,0 +1,6 @@
+commit: a922fe8b53f23cf29e250ef0dae84fcce34e3e46  main: a922fe8b53f23cf29e250ef0dae84fcce34e3e46  v0.5.1: 669d8ab6ed8c92beebbfe449c0c757d0967f5f4c
+status: 0 changed files
+node: v24.14.1  npm: 11.11.0
+docker: 29.4.0 Docker Desktop cpus=12 mem=20816998400
+sandbox image: mr-onion-sandbox:1.62.1-87ee6ea248b8
+PLAYWRIGHT_BROWSERS_PATH=<home>\AppData\Local\ms-playwright
