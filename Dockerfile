@@ -13,6 +13,7 @@
 #   docker run --rm --init --ipc=host --network host --user "$(id -u):$(id -g)" -v "$PWD:/work" mr-onion run --url http://localhost:4200 --out out
 #
 # Moving a pin: change it here, rebuild, and run scripts/image/verify-image.mjs; the release workflow does the same.
+# NODE_IMAGE moves with SANDBOX_NODE_VERSION and SANDBOX_NODE_IMAGE in src/lib/sandbox/image.ts (TFP-321; sandbox.test.ts).
 ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ARG BASE_IMAGE=ubuntu:26.04@sha256:065aa8626841f16057b78b027b464cd59c4fac36c204c72dcbf48d66f5fa8a96
 

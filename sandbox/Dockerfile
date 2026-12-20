@@ -4,12 +4,25 @@
 # installed at /sandbox. The image carries the browsers but not the package, and a spec imports '@playwright/test'.
 # Installing it here means no part of the repo (node_modules included) is mounted into the container.
 #
-# Built on first use by src/lib/sandbox/image.ts, which passes both build arguments from its own constants:
+# Built on first use by src/lib/sandbox/image.ts, which passes every build argument from its own constants:
 # src/lib/sandbox/sandbox.test.ts fails if they, this folder's lockfile and the repo's disagree, so a Playwright
 # upgrade moves the pin in the same commit. Ubuntu 26.04 ("resolute"), as in Mr Onion's own image and CI.
+#
+# TFP-321 (D83): the Node is Mr Onion's own image's pin (the main Dockerfile's NODE_IMAGE), copied over the base image's
+# /usr/bin/node, which lags Node's security releases, with that release's npm in place of the base's. The model-written
+# tests and the proxy both run on it. dpkg still lists the base's nodejs package, whose files these replace.
+ARG NODE_IMAGE
 ARG BASE_IMAGE
+FROM ${NODE_IMAGE} AS node
+
 FROM ${BASE_IMAGE}
 ARG PLAYWRIGHT_VERSION
+ARG NODE_VERSION
+COPY --from=node /usr/local/bin/node /usr/bin/node
+RUN rm -rf /usr/lib/node_modules/npm
+COPY --from=node /usr/local/lib/node_modules/npm /usr/lib/node_modules/npm
+RUN test -n "$NODE_VERSION" && test "$(node --version)" = "v$NODE_VERSION" \
+    || { echo "node is $(node --version), not the pinned v$NODE_VERSION" >&2; exit 1; }
 
 WORKDIR /sandbox
 # Exactly the repo's lockfile entries, integrity hashes included (scripts/sandbox/sync-lock.mjs writes these two files
@@ -19,6 +32,7 @@ COPY package.json package-lock.json ./
 RUN test -n "$PLAYWRIGHT_VERSION" \
     && npm ci --no-audit --no-fund --ignore-scripts \
     && node -e "for (const p of ['@playwright/test', 'playwright', 'playwright-core']) { const v = require(p + '/package.json').version; if (v !== process.env.PLAYWRIGHT_VERSION) { console.error(p + ' resolved ' + v); process.exit(1) } }" \
+    && test "$(npx --no-install playwright --version)" = "Version $PLAYWRIGHT_VERSION" \
     && rm -rf /root/.npm /tmp/* \
     && mkdir -p /sandbox/specs /sandbox/out
 

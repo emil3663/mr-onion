@@ -52,6 +52,12 @@ the report and the CI command are declared stable, after Phase 47.
   ([TFP-320](docs/decisions/phase-45-docker-sandbox-decision-record.md)).
 - **The image's Node is 24.24.0** (from 24.14.1), for Node's November and
   December security releases. Rebuild or pull the image to get it.
+- **The sandbox runs on that same Node 24.24.0** (from its Playwright
+  base image's 24.18.1): the model-written tests and the sandbox's proxy
+  both. A new sandbox image builds the first time a run needs it; the
+  old one stays until you remove it (`docker image ls mr-onion-sandbox`,
+  then `docker image rm` the older tag)
+  ([TFP-321](docs/decisions/phase-45-docker-sandbox-decision-record.md)).
 - Development dependencies only, not in the app, the command or the
   image: cross-spawn 7.1.2, Allure 3.33.0 (its dompurify 3.5.1),
   fast-xml-parser 5.12.1, typescript-eslint 8.74.0, semver 6.3.2 and

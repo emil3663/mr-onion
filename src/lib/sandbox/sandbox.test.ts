@@ -27,7 +27,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { dockerSkipReason } from "../../test-support/docker.ts";
-import { SANDBOX_BASE_IMAGE, SANDBOX_PLAYWRIGHT_VERSION, sandboxBuildArgs, sandboxImageTag } from "./image.ts";
+import { SANDBOX_BASE_IMAGE, SANDBOX_NODE_IMAGE, SANDBOX_NODE_VERSION, SANDBOX_PLAYWRIGHT_VERSION, sandboxBuildArgs, sandboxImageTag } from "./image.ts";
 import { runInSandbox, SANDBOX_LABEL, SANDBOX_UNAVAILABLE, sandboxConfig, sandboxReady, sandboxRunArgs } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-sandbox-test-"));
@@ -76,6 +76,21 @@ test("TFP-228: the sandbox image is pinned to the lockfile's Playwright, by tag 
     assert.match(dockerfile, /npm ci /);
     const check = spawnSync(process.execPath, ["scripts/sandbox/sync-lock.mjs", "--check"], { encoding: "utf8" });
     assert.equal(check.status, 0, `sandbox/package-lock.json matches the repo's lockfile; run node scripts/sandbox/sync-lock.mjs (${check.stderr.trim()})`);
+});
+
+// TFP-321 (D83): the sandbox runs on the Node Mr Onion's own image pins, not its base image's, so a Node security
+// release reaches the model-written tests and the proxy together with the main image.
+test("TFP-321: the sandbox's Node is the main image's pin, by tag and by digest, and the build is given it", () => {
+    const mainNode = /^ARG NODE_IMAGE=(\S+)$/m.exec(readFileSync("Dockerfile", "utf8"))?.[1];
+    assert.equal(SANDBOX_NODE_IMAGE, mainNode, "the sandbox's Node is the main Dockerfile's NODE_IMAGE");
+    // Its version half holds by construction (image.ts builds the string from SANDBOX_NODE_VERSION): this checks the digest.
+    assert.match(SANDBOX_NODE_IMAGE, /^node:\d+\.\d+\.\d+-bookworm-slim@sha256:[0-9a-f]{64}$/);
+    assert.equal(SANDBOX_NODE_VERSION.split(".")[0], readFileSync(".nvmrc", "utf8").trim(), ".nvmrc's major");
+    const args = sandboxBuildArgs();
+    assert.ok(args.includes(`NODE_IMAGE=${SANDBOX_NODE_IMAGE}`) && args.includes(`NODE_VERSION=${SANDBOX_NODE_VERSION}`), "the build is given both");
+    const dockerfile = readFileSync("sandbox/Dockerfile", "utf8");
+    assert.match(dockerfile, /^FROM \$\{NODE_IMAGE\} AS node$/m);
+    assert.match(dockerfile, /^COPY --from=node \/usr\/local\/bin\/node \/usr\/bin\/node$/m, "over the base image's own Node");
 });
 
 // --- The container's arguments: every limit, and nothing from the host's environment.
@@ -319,6 +334,17 @@ test("TFP-228: one container holds the run's specs, and it's removed when they f
     assert.equal(hung.status, "ran");
     assert.ok(hung.status === "ran" && hung.timedOut, "the run was stopped at its time limit");
     assert.ok(hung.status === "ran" && containerGone(hung.args), "and its container removed");
+});
+
+test("TFP-321: the image a sandbox run uses runs the pinned Node and Playwright, so a stale image under the tag fails here", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    assert.equal(await sandboxReady(), null, "the sandbox image is here");
+    const inImage = (command: string) => {
+        const run = spawnSync("docker", ["run", "--rm", "--network", "none", "--entrypoint", "sh", sandboxImageTag(), "-c", command], { encoding: "utf8", timeout: 120_000 });
+        assert.equal(run.status, 0, `${command} in the image: ${run.error?.message ?? run.stderr.trim()}`);
+        return run.stdout.trim();
+    };
+    assert.equal(inImage("node --version"), `v${SANDBOX_NODE_VERSION}`, "the sandbox's Node is the pin");
+    assert.equal(inImage("cd /sandbox && npx --no-install playwright --version"), `Version ${SANDBOX_PLAYWRIGHT_VERSION}`);
 });
 
 test("TFP-228: a container whose client died, in a loop that blocks Node, ends by itself at its limit", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
