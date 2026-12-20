@@ -61,7 +61,9 @@ const fullTitle = (unit: TestUnit) => (unit.id ? `${unit.id}: ${unit.title}` : u
 export function buildCoverageMap(profile: ContentProfile | null, suiteCode: string | null): CoverageMap | null {
     const pages = profile?.pages ?? [];
     if (pages.length === 0 || suiteCode === null) return null;
-    const units = parseTestUnits(suiteCode);
+    // TFP-323: a test that never runs (declared skip or fixme, or in a skipped describe) covers nothing: its elements
+    // stay gaps, for the gap writer to fill.
+    const units = parseTestUnits(suiteCode).filter((unit) => !unit.skipped);
     const onPage = (path: string) => units.filter((unit) => unit.paths.includes(path));
     const siteWide = units.filter((unit) => unit.paths.length === 0);
     const touching = (candidates: TestUnit[], needle: string) => candidates.filter((unit) => unit.source.includes(needle)).map(fullTitle).slice(0, MAX_TESTS_PER_ENTRY);
