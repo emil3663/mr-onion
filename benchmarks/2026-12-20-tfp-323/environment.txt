@@ -1,0 +1,9 @@
+date: 2026-12-20T12:57:52+02:00
+head: c50f2aaa7c88a241f7735b6dc91ac0bf36b08bb4 (c50f2aa fix(report): let a test that never runs cover nothing in the coverage map)
+git status --short (empty = clean):
+node: v24.14.1
+docker: 29.4.0, 12 CPUs
+sandbox containers before: 0
+os: Microsoft Windows [Version 10.0.26300.10251]
+PLAYWRIGHT_BROWSERS_PATH: unset (LOCALAPPDATA is the real one: browsers in their default place)
+LOCALAPPDATA: <home>\AppData\Local

@@ -1,0 +1,10 @@
+runs/ before: 3779 folders at 2026-12-20T12:57:53+02:00
+unit start: 2026-12-20T12:57:53+02:00
+unit end: 2026-12-20T13:20:29+02:00 exit 0
+runs/ after unit: 3779 folders at 2026-12-20T13:20:29+02:00
+regression start: 2026-12-20T13:20:29+02:00
+regression end: 2026-12-20T13:31:47+02:00 exit 0
+runs/ after regression: 3779 folders at 2026-12-20T13:31:47+02:00
+sandbox containers after: 0
+git status --short after (empty = clean):
+done: 2026-12-20T13:31:48+02:00
