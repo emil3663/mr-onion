@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-// Moved out of sandbox.ts unchanged (TFP-322, to keep that file within the line limit): running the Docker CLI.
+// Moved out of sandbox.ts (TFP-322, to keep that file within the line limit): running the Docker CLI.
 
 export interface Exec {
     code: number | null;
@@ -39,12 +39,24 @@ export function exec(command: string, args: string[], env: NodeJS.ProcessEnv, ti
 
 /**
  * Removes the container if it's there; true once Docker says it's gone. A removal --rm already began is waited for.
- * At most five tries of 20 s, so an engine that went away costs under two minutes, not a hang.
+ * At most five failed tries of 20 s, so an engine that went away costs under two minutes, not a hang.
+ *
+ * TFP-322 follow-up (D77 finding 26): while `starting` says `docker run` may still make the container, "no such
+ * container" isn't gone: it may only be not made yet, so it's tried again every 250 ms until it's removed or the run
+ * has ended. A container removed before it starts can't be started. Those tries aren't counted: they last as long as
+ * `docker run` does, which its own time limit bounds (or, before that, an engine that never makes the container).
  */
-export async function removeContainer(docker: string, dockerEnv: NodeJS.ProcessEnv, name: string): Promise<boolean> {
-    for (let attempt = 0; attempt < 5; attempt++) {
+export async function removeContainer(docker: string, dockerEnv: NodeJS.ProcessEnv, name: string, starting: () => boolean = () => false): Promise<boolean> {
+    for (let attempt = 0; attempt < 5;) {
         const removed = await exec(docker, ["rm", "--force", name], dockerEnv, 20_000);
-        if (removed.code === 0 || /no such container/i.test(removed.stderr)) return true;
+        // Checked before the exit code: `rm --force` exits 0 for a container that isn't there (Docker 29, seen here).
+        if (/no such container/i.test(removed.stderr)) {
+            if (!starting()) return true;
+            await new Promise((resolve) => setTimeout(resolve, 250));
+            continue;
+        }
+        if (removed.code === 0) return true;
+        attempt++;
         await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     return false;
