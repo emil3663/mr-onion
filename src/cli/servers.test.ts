@@ -5,6 +5,7 @@
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/cli/servers.test.ts
  */
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { createServer, type AddressInfo } from "node:net";
 import { test } from "node:test";
 import { portAnswers, ServerStartError, startServers, stopAllServers, stopServers } from "./servers.ts";
@@ -104,5 +105,23 @@ test("a port already in use is refused before anything starts, and the servers s
         assert.equal(await portAnswers(free), false, "the server started first was stopped");
     } finally {
         await new Promise((resolve) => holder.close(resolve));
+    }
+});
+
+test("stopping a server that has already exited never kills the process that now holds its pid (TFP-323, D81)", { skip: process.platform !== "win32" ? "taskkill and PID reuse: Windows only" : false }, async () => {
+    // A stand-in for PID reuse: the exited child's pid is pointed at an unrelated, long-lived process.
+    const victim = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore", windowsHide: true });
+    try {
+        const dead = spawn(process.execPath, ["-e", "0"], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+        await new Promise((resolve) => dead.once("exit", resolve));
+        assert.ok(victim.pid !== undefined && alive(victim.pid), "the stand-in is running");
+        Object.defineProperty(dead, "pid", { value: victim.pid, configurable: true });
+
+        await stopServers([{ spec: { command: "unused", port: 0 }, child: dead, output: () => "" }], 100);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        assert.equal(alive(victim.pid), true, "the unrelated process is still running");
+    } finally {
+        victim.kill();
     }
 });
