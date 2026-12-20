@@ -143,8 +143,8 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
   generated and recorded them, run on the host with the user's privileges,
   behind the request guard and the gates. Model-written code, and any code
   the server didn't record, runs only in the Docker sandbox (Phase 45); without
-  Docker it is Not run. The sandbox doesn't yet cap its output folder's size
-  during a run (D79), and only Docker Desktop is tested.
+  Docker it is Not run. A sandboxed run is stopped once its output folder
+  passes 2 GiB or 100,000 files and folders (TFP-322), and only Docker Desktop is tested.
 - **Tests of Mr Onion itself.** Node unit tests, a Playwright self-test and
   regression suite against a built instance, Allure reports; CI runs PR
   validation, regression, self-test and the nightly unit and template
@@ -166,7 +166,8 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   45, the Docker sandbox for model-written and unrecorded code (complete
   2026-12-20, Gate B passed; on `main`, not yet in a tagged release).
   Open, not blocking: D51's cause, D81, engines other than Docker
-  Desktop; before the 0.6.0 tag: D73 1 and 2, D79.
+  Desktop. D73 1 and 2 and D79, due before the 0.6.0 tag, are fixed
+  (TFP-322).
 - **Next:** the triaged build
   order (`product-roadmap.md`): retention for saved runs (D29); the
   remaining Standard sets (SEO, the WAI-ARIA APG patterns, the rest of

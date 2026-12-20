@@ -18,9 +18,10 @@ the user running Mr Onion, behind the request guard and the gates.
 Model-written code, and any code the server didn't record (a hand-edited
 suite, a kept site-suite edit, a suite a client wrote and sent), runs only
 in Phase 45's Docker sandbox; without Docker it is Not run, with the
-reason. The sandbox doesn't yet limit the size of its output folder while a
-run is going (D79), and it is tested on Docker Desktop only: other engines
-are untested.
+reason. A sandboxed run is stopped, its tests Not run, once its output
+folder passes 2 GiB or 100,000 files and folders (TFP-322; checked every second, so a fast
+write gets past it before the stop: `SECURITY.md`, Known gaps). The sandbox is tested on Docker Desktop
+only: other engines are untested.
 
 So Mr Onion listens on `127.0.0.1` only, and its API refuses any request
 whose `Host` isn't local, whose `Origin` isn't Mr Onion's own, or whose
