@@ -20,6 +20,9 @@ the report and the CI command are declared stable, after Phase 47.
   with `test.skip`, `test.fixme` or `test.fail`, are no longer left out**
   of a run's planned list or of a Not-run report, for example when Docker
   isn't running (TFP-323).
+- **A server left running no longer keeps every finished run and crawl in
+  memory.** It keeps the 20 most recent of each; an older run is read
+  from its saved record, as the history already reads it (TFP-323).
 
 ## [0.6.0] — 2026-12-20
 

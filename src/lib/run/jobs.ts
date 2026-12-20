@@ -13,6 +13,7 @@ import { buildRedactor, redactDeep, scrubArtifactDirectory } from "@/lib/run/red
 import { countDeclaredTests, estimateTestCount } from "@/lib/run/selection";
 import { removeRunFolder } from "@/lib/run/run-folders";
 import { readRunTiming } from "@/lib/run/timing";
+import { dropOldFinishedJobs } from "@/lib/finished-jobs";
 import type { RunMode } from "@/lib/comprehensive/run-mode";
 
 export type RunLifecycleStatus = "queued" | "running" | "passed" | "failed" | "cancelled" | "empty";
@@ -138,6 +139,8 @@ export interface RunJob {
     // (its evidence moved into the run's folder and artifactFiles pointing there). Until then
     // artifactFiles still names the files where Playwright left them, while they are being moved.
     saving?: Promise<void>;
+    /** TFP-323: set once the run is saved; only then may it leave memory, as GET /api/run reads it from disk. */
+    saved?: boolean;
     result: RunResultPayload | null;
 }
 
@@ -196,6 +199,10 @@ async function saveRunJob(job: RunJob) {
         job.artifactFiles = new Map(Object.entries(files));
     });
     await job.saving;
+    // TFP-323 (D73 finding 3): the 20 most recently saved runs stay in memory. One still going, or whose save failed
+    // (its only copy is here), is never dropped.
+    job.saved = true;
+    dropOldFinishedJobs(runJobs, (kept) => (kept.saved ? kept.finishedAt : null));
 }
 
 export async function finalizeRunJob(job: RunJob) {

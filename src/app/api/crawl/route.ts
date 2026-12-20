@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { crawlSite, createEmptyCrawlProgress, normalizeCrawlBaseUrl, type CrawlProgressSnapshot, type CrawlResultPayload } from "@/lib/pipeline/crawl";
+import { dropOldFinishedJobs } from "@/lib/finished-jobs";
 
 type CrawlLifecycleStatus = "running" | "completed" | "failed" | "cancelled";
 
@@ -59,6 +60,9 @@ async function runCrawlJob(job: CrawlJob) {
         job.result = outcome.result;
     }
     job.status = outcome.status;
+    // TFP-323 (D73 finding 3): the 20 most recently finished crawls stay in memory. A crawl is never saved: the page's
+    // poll reads it until its result and never asks again, so an older one has nobody left to read it.
+    dropOldFinishedJobs(crawlJobs, (kept) => (kept.status === "running" ? null : kept.finishedAt));
 }
 
 export async function POST(req: NextRequest) {

@@ -23,7 +23,8 @@ import { randomUUID } from "node:crypto";
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-jobs-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { createEmptyProgress, finalizeRunJob } = await import("./jobs.ts");
+const { createEmptyProgress, finalizeRunJob, runJobs } = await import("./jobs.ts");
+const { loadRunRecord } = await import("./persistence.ts");
 // Every module is loaded here, before the first test() is registered: on
 // Node 22 a top-level await between tests lets the file's after() hook run
 // early, removing scratchRoot before the tests registered after it.
@@ -107,6 +108,34 @@ test("corrupted JSON report while cancelled: terminal status is 'cancelled', not
     assert.equal(job.result?.runStatus, "cancelled");
 });
 
+// TFP-323 (D73 finding 3): a finished run stayed in memory for as long as the server ran. Once saved it is read from
+// disk (GET /api/run, the history), so only the 20 most recently finished stay.
+test("only the 20 most recently finished and saved runs stay in memory; a run still going and one whose save failed stay too (TFP-323, D73)", async () => {
+    const running = makeJob();
+    runJobs.set(running.id, running as never);
+    // Its save can't make the run's folder: a file sits where the folder goes.
+    const unsaved = makeJob();
+    mkdirSync(process.env.MRONION_RUNS_ROOT!, { recursive: true });
+    await writeFile(join(process.env.MRONION_RUNS_ROOT!, unsaved.id), "not a folder", "utf8");
+    runJobs.set(unsaved.id, unsaved as never);
+    await assert.rejects(finalizeRunJob(unsaved as never));
+    const finished: ReturnType<typeof makeJob>[] = [];
+    try {
+        for (let index = 0; index < 22; index++) {
+            const job = makeJob();
+            runJobs.set(job.id, job as never);
+            await finalizeRunJob(job as never);
+            finished.push(job);
+        }
+        assert.deepEqual(finished.filter((job) => runJobs.has(job.id)).map((job) => job.id), finished.slice(2).map((job) => job.id), "the 20 most recently finished stay; the 2 oldest are dropped");
+        assert.ok(runJobs.has(running.id), "a run still going is never dropped");
+        assert.ok(runJobs.has(unsaved.id), "a run whose save failed keeps its only copy, in memory");
+        for (const job of finished.slice(0, 2)) assert.equal((await loadRunRecord(job.id))?.result.runStatus, "failed", "a dropped run is read from disk");
+    } finally {
+        for (const job of [running, unsaved, ...finished]) runJobs.delete(job.id);
+    }
+});
+
 // --- Phase 36 TFP-125: a suite with nothing to run is not a failed run ------
 
 const NO_TESTS_REPORT = JSON.stringify({ suites: [], errors: [{ message: "Error: No tests found.\nMake sure that arguments are regular expressions matching test files." }], stats: { duration: 1, expected: 0, unexpected: 0, flaky: 0, skipped: 0 } });
@@ -160,7 +189,6 @@ test("an empty suite with any other error is still a failed run", async () => {
 // --- Phase 35 TFP-132: a Comprehensive run is reported and saved as one ----
 
 const { normalizeRunMode } = await import("../comprehensive/run-mode.ts");
-const { loadRunRecord } = await import("./persistence.ts");
 
 function passingReport(page: string) {
     return JSON.stringify({
