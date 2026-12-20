@@ -21,10 +21,6 @@ export function escapeForRegExpLiteral(value: string) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function escapeRegExp(value: string) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export function toSentenceCase(value: string) {
     if (!value) {
         return "Generated scenario";
@@ -45,7 +41,7 @@ export function summarizeDescription(description: string) {
 export function includesAny(text: string, keywords: string[]) {
     return keywords.some((keyword) => {
         if (/^[a-z0-9]+$/i.test(keyword)) {
-            return new RegExp(`\\b${escapeRegExp(keyword)}\\b`, "i").test(text);
+            return new RegExp(`\\b${escapeForRegExpLiteral(keyword)}\\b`, "i").test(text);
         }
 
         return text.includes(keyword);
