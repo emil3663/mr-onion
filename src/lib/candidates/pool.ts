@@ -1,9 +1,10 @@
 import { createHash } from "crypto";
-import { mkdir, readdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readdir, readFile } from "fs/promises";
 import { join } from "path";
 import ts from "typescript";
 import { escapeForSingleQuotedString } from "@/lib/generate/mock/format";
 import { forbiddenConstruct } from "@/lib/gap-writer/code-check";
+import { writeFileAtomic } from "@/lib/storage/atomic-write";
 import { dataDir } from "@/lib/storage/data-dir";
 
 /**
@@ -158,8 +159,7 @@ export async function loadCandidate(id: string): Promise<Candidate | null> {
 export async function saveCandidate(candidate: Candidate): Promise<void> {
     await mkdir(poolDir(), { recursive: true });
     const file = join(poolDir(), `${candidate.id}.json`);
-    await writeFile(`${file}.tmp`, JSON.stringify(candidate, null, 2), "utf8");
-    await rename(`${file}.tmp`, file);
+    await writeFileAtomic(file, JSON.stringify(candidate, null, 2));
 }
 
 /**

@@ -8,6 +8,7 @@ import type { RunJob, RunResultPayload } from "@/lib/run/jobs";
 import { isComprehensive, type RunMode } from "@/lib/comprehensive/run-mode";
 import { removeStaleRunFolders, STALE_RUN_FOLDER_MS } from "@/lib/run/run-folders";
 import { setting } from "@/lib/settings";
+import { writeFileAtomic } from "@/lib/storage/atomic-write";
 
 export type RunRetention = "full" | "archived";
 
@@ -72,7 +73,7 @@ export interface RunVerdict {
 // TFP-198 (run-evidence-sweep backlog, Decision 3): run storage assumes one
 // Mr Onion process at a time. Nothing here locks: two processes sharing a
 // runs/ directory could interleave a record's read-modify-write (pin, first
-// access, archive) and lose one update, and would share run.json.tmp. Each
+// access, archive) and lose one update. Each
 // record write is atomic (a temporary file, then a rename), so a write that
 // is interrupted leaves the previous record, never truncated JSON.
 
@@ -117,12 +118,12 @@ export function runEvidenceDir(runId: string) {
     return join(runDir(runId), "evidence");
 }
 
-/** TFP-198: written whole to run.json.tmp, then renamed over run.json, so a failed write never leaves a truncated record. */
+/**
+ * TFP-198: written whole to a temporary file, then renamed over run.json, so a failed write never leaves a truncated
+ * record. TFP-322: each write's temporary file is its own, so two at once (a pin, a first access) never share one.
+ */
 async function writeRunRecord(record: RunRecord) {
-    const target = runJsonPath(record.runId);
-    const temporary = `${target}.tmp`;
-    await writeFile(temporary, JSON.stringify(record, null, 2), "utf8");
-    await rename(temporary, target);
+    await writeFileAtomic(runJsonPath(record.runId), JSON.stringify(record, null, 2));
 }
 
 /** TFP-246 (ruling 2): the CLI's verdict, added to a saved run's record. False when the run wasn't saved. */
@@ -252,7 +253,7 @@ async function savedRunNeedsFolder(runId: string, dir: string) {
 }
 
 /**
- * TFP-242: artifacts-<id> folders a crash left behind, older than the hour, of no active run and needed by no saved
+ * TFP-242: artifacts-<id> folders a crash left behind, older than STALE_RUN_FOLDER_MS, of no active run and needed by no saved
  * run. If persistRunJob's move and its clean-up both fail, a saved run's record can still point in. A folder is only
  * ever its own run's, so each is checked against that one record, not all of runs/. Saved runs are D29's.
  */

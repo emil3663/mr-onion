@@ -1,6 +1,7 @@
-import { mkdir, readFile, rename, writeFile } from "fs/promises";
+import { mkdir, readFile } from "fs/promises";
 import { join } from "path";
 import { siteFolderName } from "@/lib/site-suites/store";
+import { writeFileAtomic } from "@/lib/storage/atomic-write";
 import { dataDir } from "@/lib/storage/data-dir";
 
 /**
@@ -36,6 +37,5 @@ export async function loadSiteSettings(origin: string): Promise<SiteSettings> {
 export async function saveSiteSettings(origin: string, settings: SiteSettings): Promise<void> {
     const file = settingsFile(origin);
     await mkdir(join(file, ".."), { recursive: true });
-    await writeFile(`${file}.tmp`, JSON.stringify(settings, null, 2), "utf8");
-    await rename(`${file}.tmp`, file);
+    await writeFileAtomic(file, JSON.stringify(settings, null, 2));
 }

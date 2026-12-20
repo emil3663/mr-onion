@@ -1,8 +1,9 @@
 import { createHash } from "crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "fs/promises";
+import { mkdir, readFile, rm, writeFile } from "fs/promises";
 import { isAbsolute, join, relative, resolve } from "path";
 import type { RunMode } from "@/lib/comprehensive/run-mode";
 import type { BestPracticeArea, ContentProfile, ContentRules, TestAuditMode } from "@/lib/generate/mock/types";
+import { writeFileAtomic } from "@/lib/storage/atomic-write";
 import { dataDir, underCurrentName } from "@/lib/storage/data-dir";
 
 /**
@@ -168,7 +169,7 @@ export async function loadSiteSuiteAt(dir: string): Promise<LoadedSiteSuite | nu
 
 /**
  * Writes the suite whole: each unit's file, then the manifest (to a
- * temporary file and renamed, as run records are since TFP-198). Files of
+ * temporary file of its own and renamed: writeFileAtomic, TFP-322). Files of
  * units the new manifest no longer lists are removed. One Mr Onion process
  * at a time (the run-evidence-sweep backlog's Decision 3).
  */
@@ -196,11 +197,9 @@ export async function saveSiteSuite(manifest: SiteSuiteManifest, files: Map<stri
         if (!kept.has(unit.unit)) await rm(join(testsDir, unit.unit), { force: true });
     }
     if (profile) {
-        await writeFile(join(dir, "profile.json.tmp"), JSON.stringify(profile), "utf8");
-        await rename(join(dir, "profile.json.tmp"), join(dir, "profile.json"));
+        await writeFileAtomic(join(dir, "profile.json"), JSON.stringify(profile));
     }
     const target = join(dir, "manifest.json");
-    await writeFile(`${target}.tmp`, JSON.stringify(manifest, null, 2), "utf8");
-    await rename(`${target}.tmp`, target);
+    await writeFileAtomic(target, JSON.stringify(manifest, null, 2));
     return dir;
 }
