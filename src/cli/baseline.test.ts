@@ -8,9 +8,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-baseline-test-"));
@@ -282,11 +282,22 @@ test("the verdict is saved with the run, and is in --out's run.json", async () =
 
     // A verdict that can't be saved is said, and the reports are still written.
     const stuck = await store({ ...record({ finishedAt: "2026-11-09T08:40:00.000Z" }), result: { runId: "d", runStatus: "failed", passed: false, output: "", report: full("Failed") } } as never);
-    await mkdir(`${runJsonPath(stuck.runId)}.tmp`, { recursive: true });
+    // The save can't land: on Linux the run's folder takes no new file (the temporary one), and on Windows a read-only
+    // run.json can't be renamed over. (TFP-322: each write's temporary file has a name of its own, so a folder put
+    // where one fixed name went no longer blocks it.)
+    const stuckDir = dirname(runJsonPath(stuck.runId));
     const stuckJob = { id: stuck.runId, result: { runId: stuck.runId, runStatus: "failed", passed: false, output: "", duration: 1, progress: createEmptyProgress(), report: full("Failed") }, artifactFiles: new Map() } as never;
     const lines: string[] = [];
     const stuckOut = join(scratch, "out-stuck");
-    assert.equal(await finishRun(config({ out: stuckOut }), stuckJob, "", {}, (line) => lines.push(line), null), EXIT.failed);
+    await chmod(runJsonPath(stuck.runId), 0o444);
+    await chmod(stuckDir, 0o555);
+    try {
+        assert.equal(await finishRun(config({ out: stuckOut }), stuckJob, "", {}, (line) => lines.push(line), null), EXIT.failed);
+    } finally {
+        await chmod(stuckDir, 0o755);
+        await chmod(runJsonPath(stuck.runId), 0o644);
+    }
+    assert.equal(JSON.parse(await readFile(runJsonPath(stuck.runId), "utf8")).verdict, undefined, "the verdict really wasn't saved");
     assert.ok(lines.some((line) => /The verdict couldn't be saved with the run/.test(line)), lines.join("\n"));
     for (const file of ["report.json", "junit.xml", "run.json"]) await readFile(join(stuckOut, file), "utf8");
 

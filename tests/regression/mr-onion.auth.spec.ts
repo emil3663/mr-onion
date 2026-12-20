@@ -223,7 +223,9 @@ test.describe("Nothing leaks from an authenticated run (TFP-094)", () => {
         const saved = join(process.cwd(), "runs", runId, "run.json");
         await expect.poll(async () => {
             snapshot = await (await request.get(`/api/run?runId=${runId}`)).json();
-            return Boolean(snapshot.result?.report) && existsSync(saved) && !existsSync(`${saved}.tmp`);
+            // TFP-322: each write's temporary file is its own (run.json.<pid>.<id>.tmp), so none of them may be left.
+            const writing = existsSync(saved) && (await readdir(join(process.cwd(), "runs", runId))).some((name) => name.startsWith("run.json.") && name.endsWith(".tmp"));
+            return Boolean(snapshot.result?.report) && existsSync(saved) && !writing;
         }, { timeout: 120_000, intervals: [2_000] }).toBe(true);
 
         // The attempt really happened: the test failed on the assertion that echoes the session.
