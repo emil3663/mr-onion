@@ -3170,8 +3170,10 @@ fixture.
   failed with 403, the task still on the old repo name, since corrected)
   found two security releases for code that ships in the image, and
   Dependabot's eight dev-only alerts (D80).
-  - **Next.js:** the December security release (2026-12-15) fixes six high
-    and two medium vulnerabilities and is published only as 16.5.2 and
+  - **Next.js:** the December security release (2026-12-15) fixes five high
+    and three medium vulnerabilities (corrected 2026-12-20 from the Next.js
+    blog and release page; the planning session had first taken "six high,
+    two medium" from a secondary source) and is published only as 16.5.2 and
     15.5.31 ([release](https://nextjs.org/blog/december-2026-security-release)).
     The repo pins `next` and `eslint-config-next` at 16.4.6; no 16.4 patch
     exists.
@@ -3208,6 +3210,36 @@ fixture.
     suite, the regression run, `check:template-unchanged`) run once, on
     `main` after this ticket, as TFP-319's and this ticket's evidence.
 
+### TFP-321 — The sandbox image's Node, before Gate B's final suites
+
+- **Phase:** 45 (placed before Gate B's final suites, owner, 2026-12-20)
+  · **Priority:** P0 · **Labels:** `security`, `sandbox`, `dependencies`
+- **Problem it solves (D83):** the sandbox image takes its Node from its
+  Playwright base image: v24.18.1, older than Node's security releases
+  24.22.3 (2026-11-11) and 24.24.0 (2026-12-09). The model-written tests
+  run on it, and so does the sandbox's proxy, which parses every request a
+  hostile test sends. TFP-320 moved only the main image's Node.
+- **Scope:** a digest-pinned Node (the same `node:24.24.0-bookworm-slim` or
+  newer 24.x that TFP-320 pinned, or the slim image's Ubuntu equivalent if
+  the base needs it) copied into `sandbox/Dockerfile` as the main
+  `Dockerfile` does (`FROM ${NODE_IMAGE} AS node`, then `COPY --from=node`),
+  passed from `image.ts`'s constants like the other build arguments.
+  - **Not in this ticket:** Playwright 1.65 (D82). The base image and the
+    Playwright pin stay as they are.
+- **Acceptance:**
+  - `node --version` in the built sandbox image is the pinned version, and
+    `npx playwright --version` still 1.62.1; checked in the build, so a
+    wrong Node fails it.
+  - `image.ts`'s tag hashes the new pin, so a changed Node builds a new
+    image (an existing `mr-onion-sandbox:` image is never reused), shown
+    by the tag changing.
+  - `sandbox.test.ts`'s pin check covers the Node pin as it covers the
+    Playwright one: red first with the two disagreeing.
+  - The Docker tests (`sandbox.test.ts`, `sandbox-network.test.ts`,
+    `connect-retry.test.ts`, `connections.test.ts`) pass on the new image.
+  - Both reviews on the diff. Then Gate B's final suites run once, after
+    this ticket.
+
 ## Recommended Execution Order
 
 1. TFP-228.
@@ -3223,6 +3255,7 @@ fixture.
 11. TFP-318 (the tests that fail only when the machine is busy; before Gate B).
 12. TFP-319 (the Gate B review's findings, the full list, Emil 2026-12-09; after TFP-318).
 13. TFP-320 (December's security upgrades: Next.js 16.5.2, the image's Node, D80; before the final suites, Emil 2026-12-20).
+14. TFP-321 (D83: the sandbox image's Node; before the final suites, Emil 2026-12-20).
 
 ## Suggested Milestone Gates
 
@@ -3250,7 +3283,7 @@ green** (merged 2026-11-29). The evidence:
 - TFP-230, TFP-312, TFP-313, TFP-231, TFP-314 and TFP-315 landed and independently verified, and the sandbox-only stalls cleared as TFP-315 sets out (fixed with 100 clean sandbox runs after, the Toolshop's, or not seen in 100 sandbox runs at the product's CPU setting with the host side in the same loop and Decision 7's pairs passing).
 - The 60 s rule is applied and recorded (per run 60 s; per generation, as amended later on 2026-12-08: the CPU fix built and its per-check overhead measured and recorded as the regression baseline; TFP-317).
 - The phase's independent review, as scoped in `phase-45-gate-b-review-scope.md` (planning session, 2026-12-09; approved by Emil the same day).
-- TFP-318, TFP-319 and TFP-320 landed and independently verified.
+- TFP-318, TFP-319, TFP-320 and TFP-321 landed and independently verified.
 
 **Result (2026-12-04, TFP-231):**
 - **The 60 s rule** was applied and recorded. Per run it **passed** (median
