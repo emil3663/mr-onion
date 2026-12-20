@@ -90,6 +90,10 @@ the report and the CI command are declared stable, after Phase 47.
 
 ### Fixed
 
+- **A Stop pressed just as the sandbox starts its tests now stops them.**
+  A stop that came before Docker had made the container was taken as done,
+  and the container then ran its tests to their own limit; the sandbox now
+  keeps removing it until `docker run` ends (TFP-322 follow-up).
 - **A second Mr Onion process no longer removes a run that is still going.**
   Its start-up sweep took run folders over an hour old, but a capped run
   is allowed 60 minutes and another run its budget and then a re-check;

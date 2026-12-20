@@ -360,12 +360,14 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         const args = sandboxRunArgs(name, image, specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs, network ? netName : "none", options.selection, readiness.cpus);
         // The host's limit is a little past the container's own, which should end it first.
         let stopping: Promise<boolean> | undefined;
-        // TFP-230: a run the tester stops stops its sandbox too: the container is removed, as at the time limit.
+        let running = true;
+        // TFP-230: a run the tester stops stops its sandbox too: the container is removed, as at the time limit. Until
+        // `docker run` ends, a container not there yet may still be made, so the removal keeps at it (D77 finding 26).
         const stop = () => {
-            stopping ??= removeContainer(docker, dockerEnv, name);
+            stopping ??= removeContainer(docker, dockerEnv, name, () => running);
         };
-        // A stop during the set-up (the readiness check, the prune, the network, the proxy) ends the run here: removing a
-        // container not yet made would do nothing, and `docker run` would start it anyway (TFP-230's review).
+        // A stop during the set-up (the readiness check, the prune, the network, the proxy) ends the run here, so
+        // `docker run` never starts (TFP-230's review).
         if (options.signal?.aborted) return unavailable("stopped: the run was stopped before the sandbox's tests began");
         options.signal?.addEventListener("abort", stop, { once: true });
         // TFP-322 (D79): the output folder, walked from the host while the container runs; past the cap the container is
@@ -377,6 +379,7 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
             stop();
         });
         const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, stop, options.onStdout).finally(() => {
+            running = false;
             watch.stop();
             options.signal?.removeEventListener("abort", stop);
         });
