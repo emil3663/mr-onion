@@ -72,8 +72,9 @@ export function doneGaps(manifest: SiteSuiteManifest): Set<string> {
     ]);
 }
 
+/** TFP-323: a blank value is unset (Number("") is 0, which would silently write no gap tests); "0" still turns them off. */
 export function gapLimit(): number {
-    const configured = Number(setting("GAP_LIMIT"));
+    const configured = Number(setting("GAP_LIMIT")?.trim() || DEFAULT_GAP_LIMIT);
     return Number.isInteger(configured) && configured >= 0 ? configured : DEFAULT_GAP_LIMIT;
 }
 
