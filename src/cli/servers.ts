@@ -83,6 +83,9 @@ function waitForExit(child: ChildProcess, timeoutMs: number): Promise<boolean> {
 function killTree(child: ChildProcess) {
     if (child.pid === undefined) return;
     if (process.platform === "win32") {
+        // TFP-323 (D81): once the shell has exited, Windows may hand its pid to an unrelated process, and /T /F would kill
+        // that one and its tree. POSIX needs no guard: it kills the group, whose id isn't reused while a member lives.
+        if (exited(child)) return;
         spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
     } else {
         try {
@@ -107,7 +110,8 @@ export async function stopServers(servers: StartedServer[], graceMs = STOP_GRACE
         }
         await waitForExit(child, graceMs);
         // Its tree: on POSIX its whole process group, even once the shell has exited; on Windows, what is still
-        // below the shell (taskkill finds no tree under a shell that has already exited).
+        // below the shell, and only while the shell is alive (taskkill finds no tree under a shell that has already
+        // exited, and its pid may by then be another process's: TFP-323, D81).
         killTree(child);
         // A killed process is gone only once the system has ended it, not when the signal is sent: on 2-core Linux the
         // port still answered at +0 ms and was free by +100 ms (Cowork, 2026-11-08). Bounded, so a stop never hangs.
