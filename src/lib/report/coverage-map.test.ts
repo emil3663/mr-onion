@@ -120,6 +120,21 @@ test("an element no test touches is listed by name in its page type's row, and s
     assert.ok(html.includes("/types/account/contact: subject [input]"));
 });
 
+// TFP-323 (D78, the round's fresh-context review): since a declared test.skip / test.fixme, or a test in a
+// test.describe.skip / .fixme, is a unit, it must not count as covering what its source names: it never runs, so the
+// element is a gap the gap writer should fill. A declared test.fail does run, so it still covers.
+test("a test that never runs (declared skip or fixme, or in a skipped describe) covers nothing; a test.fail one does (TFP-323)", { skip: needsChromium }, () => {
+    const subject = parseTestUnits(code).find((unit) => unit.title === SUBJECT)!;
+    const withSubject = (source: string) => withoutLinkChecks(code.slice(0, subject.start) + source + code.slice(subject.end));
+    const declaredAs = (head: string) => withSubject(subject.source.replace(/\btest\(/, `${head}(`));
+    const subjectCovered = (suite: string) => !untouched(buildCoverageMap(profile, suite)!).some((entry) => entry.kind === "element" && entry.name === "subject [input]");
+    assert.equal(subjectCovered(declaredAs("test.fixme")), false, "declared test.fixme");
+    assert.equal(subjectCovered(declaredAs("test.skip")), false, "declared test.skip");
+    assert.equal(subjectCovered(withSubject(`test.describe.skip('switched off', () => {\n${subject.source}\n});`)), false, "inside test.describe.skip");
+    assert.equal(subjectCovered(declaredAs("test.fail")), true, "declared test.fail runs, so it covers");
+    assert.equal(subjectCovered(withSubject(subject.source)), true, "the check as generated covers");
+});
+
 test("the index selects the tests for one changed element: a run of just those (TFP-192)", { skip: needsChromium }, () => {
     const map = buildCoverageMap(profile, code)!;
     const subject = map.entries.find((entry) => entry.page === "/types/account/contact" && entry.name === "subject [input]")!;

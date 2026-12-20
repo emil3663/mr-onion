@@ -27,6 +27,8 @@ export interface TestUnit {
     end: number;
     /** The pages it visits: string literals given to tfGoto / page.goto, and its `page` annotation; or the describe's "Page /x". */
     paths: string[];
+    /** TFP-323: never runs: declared `test.skip` / `test.fixme`, or inside a `test.describe.skip` / `.fixme`. */
+    skipped: boolean;
 }
 
 const ID = /^(TF[A-Z]+-\d+): /;
@@ -45,6 +47,15 @@ const isOnly = (node: ts.Expression): node is ts.PropertyAccessExpression => ts.
 
 const DESCRIBE_MODIFIERS = new Set(["only", "serial", "parallel", "skip", "fixme"]);
 const DECLARING_MODIFIERS = new Set(["skip", "fixme", "fail"]);
+/** The modifiers that keep a test or a describe's tests from running (`fail` runs, expecting a failure). */
+const NEVER_RUNS = new Set(["skip", "fixme"]);
+
+/** The names a call's callee chains after `test` (`test.describe.skip.only` gives describe, skip, only). */
+function chainOf(call: ts.CallExpression): string[] {
+    const names: string[] = [];
+    for (let callee: ts.Expression = call.expression; ts.isPropertyAccessExpression(callee); callee = callee.expression) names.push(callee.name.text);
+    return names;
+}
 
 function isTestCall(node: ts.Node): node is ts.CallExpression {
     if (!ts.isCallExpression(node)) return false;
@@ -103,17 +114,18 @@ export function parseTestUnits(code: string): TestUnit[] {
     const units: TestUnit[] = [];
     const seen = new Map<string, number>();
 
-    const walk = (statements: ts.NodeArray<ts.Statement>, describe: string[]) => {
+    const walk = (statements: ts.NodeArray<ts.Statement>, describe: string[], skippedDescribe: boolean) => {
         for (const statement of statements) {
             if (!ts.isExpressionStatement(statement)) continue;
             const call = statement.expression;
             if (isDescribeCall(call)) {
                 const title = literal(call.arguments[0]) ?? "";
                 const body = call.arguments.find((argument) => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument)) as ts.ArrowFunction | ts.FunctionExpression | undefined;
-                if (body && ts.isBlock(body.body)) walk(body.body.statements, [...describe, title]);
+                if (body && ts.isBlock(body.body)) walk(body.body.statements, [...describe, title], skippedDescribe || chainOf(call).some((name) => NEVER_RUNS.has(name)));
                 continue;
             }
             if (!isTestCall(call)) continue;
+            const skipped = skippedDescribe || chainOf(call).some((name) => NEVER_RUNS.has(name));
             const fullTitle = literal(call.arguments[0]) ?? "";
             const id = ID.exec(fullTitle)?.[1] ?? "";
             const title = fullTitle.replace(ID, "");
@@ -123,10 +135,10 @@ export function parseTestUnits(code: string): TestUnit[] {
             seen.set(base, occurrence + 1);
             const start = code.lastIndexOf("\n", statement.getStart(file)) + 1;
             const end = statement.getEnd();
-            units.push({ key: `${base}#${occurrence}`, describe, title, id, source: code.slice(start, end), start, end, paths });
+            units.push({ key: `${base}#${occurrence}`, describe, title, id, source: code.slice(start, end), start, end, paths, skipped });
         }
     };
-    walk(file.statements, []);
+    walk(file.statements, [], false);
     return units;
 }
 
