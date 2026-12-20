@@ -1,5 +1,7 @@
 @AGENTS.md
 
+*Last reviewed 2026-12-20 (the 0.6.0 living-docs check).*
+
 Quality gates, evidence rules and the verification checklist: `docs/QUALITY_GATES.md`.
 How work is decided, built and recorded, and what *owner decision* and
 *confirmation required* mean: `docs/WORKING_AGREEMENTS.md`.

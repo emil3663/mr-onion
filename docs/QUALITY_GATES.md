@@ -2,6 +2,8 @@
 
 Status: living document, started 2026-10-01.
 
+*Last reviewed 2026-12-20 (the 0.6.0 living-docs check).*
+
 This page brings together, in one place:
 - what counts as evidence in this repo;
 - which gates stand between generated output and a verdict;

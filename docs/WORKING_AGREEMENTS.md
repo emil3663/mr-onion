@@ -255,9 +255,8 @@ never in the main clone.
 
 Each of these should carry its last-reviewed date near the top. On
 2026-12-20 the README, the overview, the roadmap, `TEST_PLAN.md`,
-`SECURITY.md`, `CHANGELOG.md`, this file and every area file but `GEN.md`
-and `RUN.md` do; `QUALITY_GATES.md`, the register, `GEN.md` and `RUN.md`
-don't yet. The weekly
+`SECURITY.md`, `CHANGELOG.md`, `QUALITY_GATES.md`, `CLAUDE.md`, this file
+and every area file but `RUN.md` do; the register and `RUN.md` don't yet. The weekly
 living-docs check reports any that is older than the last phase completion,
 and `docs/QUALITY_GATES.md` §4 makes this table part of every phase's last
 gate.

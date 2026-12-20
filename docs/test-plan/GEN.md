@@ -2,6 +2,8 @@
 
 Section 3.2 of the [test plan](../../TEST_PLAN.md), which keeps the app overview, the feature status, the known limitations and the index of areas. Since TFP-253 each area's cases are in a file of their own; a ticket names the area it touches.
 
+*Last reviewed 2026-12-20 (the 0.6.0 living-docs check).*
+
 | ID | Test | Expected Result | Status |
 |----|------|-----------------|--------|
 | GEN-01 | Suite-creation UI renders (automated smoke: "renders critical suite creation UI") | Header shows "Mr Onion"; the "Test Suite Creation" panel and the "Generated Suite" section are both visible before any suite is generated. | ✅ |

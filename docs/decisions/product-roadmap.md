@@ -46,7 +46,7 @@ SaaS version are both deliberate, deferred extensions of this same foundation
 
 ## Scope
 
-### In scope (locked for Phase 16, in progress)
+### In scope (locked for Phase 16; complete 2026-09-17)
 1. Local-only posture; no deployment surface.
 2. Removal of the FastAPI backend and the proxy layer.
 3. Chromium-only execution scope.
@@ -78,7 +78,7 @@ SaaS version are both deliberate, deferred extensions of this same foundation
 
 ## Development Phases
 
-### Phase 17 — Run persistence and honest coverage
+### Phase 17 — Run persistence and honest coverage (complete 2026-09-22)
 Runs get identity and land on disk: the config that produced the suite, the
 suite itself, the result, and the captured evidence. Coverage is recomputed
 against the discovered surface from crawl and introspect — pages, actionable
@@ -95,7 +95,7 @@ run: TFP-040/041/042 (`examples/`) exercised the real generator against
 `docs/decisions/phase-17-walkthrough-backlog.md` — read that before drafting
 this phase's decision record, not just this outline.
 
-### Phase 18 — Integration mapping and failure injection
+### Phase 18 — Integration mapping and failure injection (complete 2026-09-23)
 During crawl and introspect, Mr Onion records every outbound dependency a
 page talks to — XHR/fetch targets, form action hosts, third-party scripts,
 iframes, auth redirects, cookies set — and aggregates it into a dependency
@@ -124,14 +124,14 @@ phase's own decision record, when drafted, locks the specifics (which
 storage entry points, which corruption shapes) but does not need to
 re-litigate whether local failure injection is in scope at all.
 
-### Phase 19 — Path and journey mapping
+### Phase 19 — Path and journey mapping (complete 2026-09-24)
 The page graph from crawl and the actionable elements from introspect combine
 into a walkable graph of the site. Mr Onion surfaces likely user journeys —
 sequences of pages and actions — for review, and generates tests that walk
 selected paths end to end rather than page by page. Independent of Phase 18;
 sequencing between the two is a scheduling choice, not a dependency.
 
-### Phase 20 — Authenticated testing
+### Phase 20 — Authenticated testing (complete 2026-09-24)
 A site owner provisions a dedicated automation account, following setup
 instructions Mr Onion ships with the product (the same pattern used for
 Selenium automation accounts: exempted from lockout, rate-limiting, MFA
@@ -143,7 +143,7 @@ generated code, and never captured in traces, screenshots or the HTML report.
 Deliberately sequenced after Phases 17–19 are proven on public surface, where
 the blast radius of a mistake is zero.
 
-### Phase 21 — AI-assisted generation as a measured alternative
+### Phase 21 — AI-assisted generation as a measured alternative (complete 2026-09-28)
 The existing OpenAI-backed generation path is brought back into active
 development: given CI coverage, and evaluated against the deterministic
 generator on the same sites using Phase 17's run persistence and diffing.
@@ -167,7 +167,7 @@ inspects pages itself when none are supplied (TFP-122), and the accessibility
 template checks every form field has an accessible name (TFP-121). A depth role for
 the local model is Phase 35's question, not a wider definition of a gap.
 
-### Phase 35 — Comprehensive testing (outline added 2026-09-28; first slice locked 2026-09-30)
+### Phase 35 — Comprehensive testing (outline added 2026-09-28; first slice locked 2026-09-30, built and verified 2026-10-01)
 **First slice locked 2026-09-30** (`phase-35-comprehensive-testing-decision-record.md`):
 - a Comprehensive run for one chosen area, beside the unchanged Standard run;
 - passive security on every inspected page;
@@ -186,9 +186,9 @@ on the-internet (TFP-136). There is no unexplained failure on the real
 site. Two follow-ups were added at the gate: TFP-139 (a model accessibility
 suite that imports axe) and TFP-140 (server-error pages checked for leaks).
 
-The permission confirmation for active testing is decided (a typed domain,
-saved with the run) and will be built with the active level. The outline
-below remains the longer-term direction.
+The permission confirmation for active testing was built with the active
+level in Phase 43: a typed domain, saved once per site
+(`/api/site-ownership`). The outline below remains the longer-term direction.
 
 The best-practice suite is breadth: the same checks for every site, a few
 tests per area, safe to run anywhere. A deep dive is depth: a separate run
@@ -247,7 +247,7 @@ Direction so far (Emil, 2026-09-28; to be locked in the decision record):
   scheduled or overnight jobs, each area its own job so partial results
   survive, is still to be decided; they were not measured.
 
-### Phase 36 — Trust in results, and measuring the local model (locked 2026-09-29)
+### Phase 36 — Trust in results, and measuring the local model (locked 2026-09-29, complete 2026-09-30)
 Before comprehensive testing leans on the local model, Mr Onion stops
 turning healthy sites red and finds out what the model can do on this
 machine. Four suspected false failures on the-internet are resolved, not
@@ -257,7 +257,7 @@ configurations for speed, memory fit and code quality, and picks a winner
 by a rule fixed in advance. See
 `phase-36-trust-and-local-model-measurement-decision-record.md`.
 
-### Phase 37 — Gap-fill prompt fix and two new model gates (locked 2026-09-30)
+### Phase 37 — Gap-fill prompt fix and two new model gates (locked 2026-09-30, complete 2026-09-30)
 Phase 36's hand-read check found the local model's reliability and database
 suites dropped from 3/3 to 1/3, and a six-call diagnostic traced the drop to
 one sentence the gap-fill request appends. The request now names only the

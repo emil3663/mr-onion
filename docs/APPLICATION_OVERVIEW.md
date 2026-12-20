@@ -184,6 +184,7 @@ A parallel track, not a replacement: `skills/` packages the testing and
 engineering judgment behind Mr Onion as an installable Claude Code plugin
 (`mr-onion-skills`, 12 skills under `skills/testing/` and
 `skills/engineering/`), usable without the app. `skills/proposed/` holds
-SRE and DORA skills under review, four of them being adopted (TFP-236).
+SRE and DORA skills under review; four of them were chosen for adoption
+(TFP-236) but not yet built (D72).
 Rewriting TestForge as skills only was considered and declined
 (`docs/REIMAGINING.md`, `REIMAGINING-RESPONSE.md`).

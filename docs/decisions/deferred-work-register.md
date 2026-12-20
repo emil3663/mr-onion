@@ -61,7 +61,8 @@ without renumbering the items below, which the tables' Order columns cite).
   Phase 43.
 
 2. **Phase 43 (D8): the ownership confirmation, once per site.** **Complete
-   2026-11-16** (Gate B passed, owner ruling; no version tag yet). TFP-288
+   2026-11-16** (Gate B passed, owner ruling; released as 0.5.0,
+   2026-11-21). TFP-288
    follows it as D45; notes in the app's report tabs go to Phase 46.
    - **Before it: TFP-287** (owner decision, 2026-11-14), the read-only
      guard's dormant wrapper, so the covered-host guard is built on it.
