@@ -1,5 +1,5 @@
 import { isIdSegment } from "../../../selection/page-types";
-import { escapeForDoubleQuotedSelector, escapeForSingleQuotedString, escapeRegExp, quoteSelector } from "../format";
+import { escapeForDoubleQuotedSelector, escapeForRegExpLiteral, escapeForSingleQuotedString, quoteSelector } from "../format";
 import { buildLinkLocatorExpression } from "../locators";
 import type { ContentProfile, LinkDetail } from "../types";
 import { buildHiddenLinkLocatorExpression } from "./reveal";
@@ -198,7 +198,7 @@ export function buildLinkInventoryTests(
                         );
                     }
                     lines.push(
-                        `      if (!new RegExp('^${escapeForSingleQuotedString(escapeRegExp(group.hrefPrefix))}[^/?#]+$').test(href)) problems.push(label + ': does not link to ${pattern}');`,
+                        `      if (!new RegExp('^${escapeForSingleQuotedString(escapeForRegExpLiteral(group.hrefPrefix))}[^/?#]+$').test(href)) problems.push(label + ': does not link to ${pattern}');`,
                         `      else try { new URL(href, page.url()); } catch { problems.push(label + ': has an invalid href'); }`,
                         `    }`,
                         `    expect(problems, problems.length + ' of ' + count + ' cards on ${path} failed:\\n' + problems.join('\\n')).toEqual([]);`,
