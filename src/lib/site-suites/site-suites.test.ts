@@ -85,6 +85,69 @@ test("TFP-319: parseTestUnits counts test.only inside test.describe.only, so a N
     assert.deepEqual(units.map((unit) => ({ describe: unit.describe, title: unit.title })), [{ describe: ["d"], title: "a" }]);
 });
 
+// TFP-323 (D78): serial / parallel / skip / fixme describes and declared skip / fixme / fail tests are units; modifier calls of the same names are not.
+const D78_SUITE = [
+    "import { test } from '@playwright/test';",
+    "test('plain', async () => {});",
+    "test.describe.serial('serial block', () => { test('in serial', async () => {}); });",
+    "test.describe.parallel('parallel block', () => { test('in parallel', async () => {}); });",
+    "test.describe.skip('skipped block', () => { test('in skipped describe', async () => {}); });",
+    "test.describe.fixme('fixme block', () => { test('in fixme describe', async () => {}); });",
+    "test.skip('declared skip', async () => {});",
+    "test.fixme('declared fixme', async () => {});",
+    "test.fail('declared fail', async () => {});",
+    "test.describe('modifiers only', () => {",
+    "  test.skip(process.env.X !== '1', 'needs X');",
+    "  test.skip(true, 'reason');",
+    "  test('real one', async () => {});",
+    "});",
+    "",
+].join("\n");
+
+test("parseTestUnits counts tests in serial / parallel / skipped describes and declared skip / fixme / fail tests, not modifier calls (TFP-323, D78)", () => {
+    const units = parseTestUnits(D78_SUITE);
+    assert.deepEqual(units.map((unit) => ({ describe: unit.describe, title: unit.title })), [
+        { describe: [], title: "plain" },
+        { describe: ["serial block"], title: "in serial" },
+        { describe: ["parallel block"], title: "in parallel" },
+        { describe: ["skipped block"], title: "in skipped describe" },
+        { describe: ["fixme block"], title: "in fixme describe" },
+        { describe: [], title: "declared skip" },
+        { describe: [], title: "declared fixme" },
+        { describe: [], title: "declared fail" },
+        { describe: ["modifiers only"], title: "real one" },
+    ]);
+});
+
+test("parseTestUnits counts test.describe.serial.only and test.describe.parallel.only blocks (TFP-323, D78)", () => {
+    const units = parseTestUnits("test.describe.serial.only('s', () => { test('a', async () => {}); });\ntest.describe.parallel.only('p', () => { test('b', async () => {}); });\n");
+    assert.deepEqual(units.map((unit) => unit.describe.concat(unit.title)), [["s", "a"], ["p", "b"]]);
+});
+
+test("parseTestUnits gives no unit for describe-level modifiers, configure, hooks or steps (TFP-323, D78)", () => {
+    const units = parseTestUnits([
+        "test.describe('d', () => {",
+        "  test.skip(true, 'x');",
+        "  test.skip();",
+        "  test.skip(process.env.MRONION_INTERACTIVE !== '1', 'reason');",
+        "  test.fixme(({ browserName }) => browserName === 'webkit');",
+        "  test.fixme(({ browserName }) => browserName === 'webkit', 'x');",
+        "  test.describe.configure({ mode: 'serial' });",
+        "  test.beforeEach(async () => {});",
+        "  test.use({ locale: 'en' });",
+        "});",
+        "test.describe.configure({ mode: 'serial' });",
+        "",
+    ].join("\n"));
+    assert.deepEqual(units, []);
+});
+
+test("withId rewrites the id of test.skip / .fixme / .fail / .only declarations as well as test (TFP-323, D78)", () => {
+    for (const head of ["test", "test.skip", "test.fixme", "test.fail", "test.only"]) {
+        assert.equal(withId(`${head}('TFS-001: t', async () => {});`, "TFS-009"), `${head}('TFS-009: t', async () => {});`, head);
+    }
+});
+
 test("an unchanged site: the second run reuses every test and generates none (TFP-190)", { skip: needsChromium }, async () => {
     const folder = freshDataDir();
     await fixture.control("/__fixture/defect?set=none");

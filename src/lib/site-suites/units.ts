@@ -6,7 +6,8 @@ import ts from "typescript";
  * compiler, not by indentation: the templates close tests at differing
  * indents, so a `});` at some depth doesn't mark a test's end.
  *
- * A unit is one `test(...)` statement: its describe chain (the titles of the
+ * A unit is one test declaration (`test(...)`, `test.only(...)`, and since TFP-323 (D78) a declared
+ * `test.skip` / `.fixme` / `.fail` with a title and a body): its describe chain (the titles of the
  * `test.describe` blocks around it), its title without the `TFxx-NNN: ` id,
  * its exact text, and the pages it visits. Its key - the chain, the title,
  * the pages and an occurrence number for repeats - stays the same across runs
@@ -36,17 +37,31 @@ function literal(node: ts.Node | undefined): string | null {
 
 // TFP-319: `test.only` and `test.describe.only` are units too, so a suite refused for its `.only` (forbidOnly) still
 // lists every test Not run, the focused ones included.
+// TFP-323 (D78): so are tests inside `test.describe.serial` / `.parallel` / `.skip` / `.fixme` (and their `.only`
+// forms), and tests declared as `test.skip(title, fn)` / `.fixme` / `.fail`, so none drops out of the planned list
+// or a Not-run report. A call of those names that doesn't declare a test (`test.skip(cond, 'why')`, `test.skip()`,
+// `test.fixme(({ browserName }) => ..., 'why')`) is a modifier, never a unit.
 const isOnly = (node: ts.Expression): node is ts.PropertyAccessExpression => ts.isPropertyAccessExpression(node) && node.name.text === "only";
+
+const DESCRIBE_MODIFIERS = new Set(["only", "serial", "parallel", "skip", "fixme"]);
+const DECLARING_MODIFIERS = new Set(["skip", "fixme", "fail"]);
 
 function isTestCall(node: ts.Node): node is ts.CallExpression {
     if (!ts.isCallExpression(node)) return false;
     const callee = isOnly(node.expression) ? node.expression.expression : node.expression;
-    return ts.isIdentifier(callee) && callee.text === "test";
+    if (ts.isIdentifier(callee)) return callee.text === "test";
+    // TFP-323 (D78): `test.skip` / `.fixme` / `.fail` declare a test only with a title first and a function body.
+    if (!ts.isPropertyAccessExpression(callee) || !ts.isIdentifier(callee.expression) || callee.expression.text !== "test" || !DECLARING_MODIFIERS.has(callee.name.text)) return false;
+    const [first] = node.arguments;
+    const hasTitle = !!first && (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first) || ts.isTemplateExpression(first));
+    return hasTitle && node.arguments.some((argument) => ts.isArrowFunction(argument) || ts.isFunctionExpression(argument));
 }
 
 function isDescribeCall(node: ts.Node): node is ts.CallExpression {
     if (!ts.isCallExpression(node)) return false;
-    const callee = isOnly(node.expression) ? node.expression.expression : node.expression;
+    // `test.describe` then any chain of modifiers; `test.describe.configure(...)` is not one.
+    let callee: ts.Expression = node.expression;
+    while (ts.isPropertyAccessExpression(callee) && DESCRIBE_MODIFIERS.has(callee.name.text)) callee = callee.expression;
     return ts.isPropertyAccessExpression(callee)
         && ts.isIdentifier(callee.expression)
         && callee.expression.text === "test"
@@ -120,8 +135,8 @@ export function playwrightTitle(unit: Pick<TestUnit, "id" | "title">): string {
     return unit.id ? `${unit.id}: ${unit.title}` : unit.title;
 }
 
-/** A unit's source with its id replaced by another (or left as it is when either has none). */
+/** A unit's source with its id replaced by another (or left as it is when either has none). TFP-323 (D78): also in `test.skip` / `.fixme` / `.fail` / `.only` declarations. */
 export function withId(source: string, id: string): string {
     if (!id) return source;
-    return source.replace(/(test\(\s*['"`])TF[A-Z]+-\d+: /, `$1${id}: `);
+    return source.replace(/(\btest(?:\.(?:only|skip|fixme|fail))?\(\s*['"`])TF[A-Z]+-\d+: /, `$1${id}: `);
 }
