@@ -465,7 +465,7 @@ The gap writer's new purpose: behaviour and edge cases nothing exercises.
 
 See `phase-44-scenario-gaps-decision-record.md`.
 
-### Phase 45 — The Docker sandbox for model-written tests (locked 2026-10-20, complete 2026-12-20: Gate A passed 2026-11-29, Gate B passed 2026-12-20; on `main`, not yet in a tagged release; open, not blocking: D51's cause, D81, engines other than Docker Desktop; before the 0.6.0 tag: D73 1 and 2, D79)
+### Phase 45 — The Docker sandbox for model-written tests (locked 2026-10-20, complete 2026-12-20: Gate A passed 2026-11-29, Gate B passed 2026-12-20; in 0.6.0, with TFP-322's fixes (D73 1 and 2, D79); open, not blocking: D51's cause, D81, D85, engines other than Docker Desktop)
 Gap tests, candidates and scenario tests run in a container:
 - the image pinned to the repo's Playwright version;
 - read-only mounts, no secrets, a non-root user;

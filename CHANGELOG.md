@@ -11,6 +11,8 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-20
+
 *Last reviewed 2026-12-20 (Gate B's living-docs check).*
 
 ### Model-written tests run again, inside the sandbox (Phase 45)
@@ -496,7 +498,8 @@ TestForge from a FastAPI backend to Next.js ([history](docs/consolidation/README
 - The `testforge-skills` Claude Code plugin: 12 testing and engineering
   skills, usable without the app ([`skills/README.md`](skills/README.md)).
 
-[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/emil3663/mr-onion/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/emil3663/mr-onion/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/emil3663/mr-onion/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/emil3663/mr-onion/compare/v0.3.0...v0.4.0
