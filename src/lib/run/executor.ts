@@ -15,6 +15,7 @@ import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import type { RunJob } from "@/lib/run/jobs";
 import { appendProcessOutput } from "@/lib/run/output";
 import { buildRunSelection, estimateTestCount, extractSeedableTitles } from "@/lib/run/selection";
+import { CAPPED_RUN_BUDGET_MS, DEEP_RUN_MAX_MS, FAST_RUN_MAX_MS } from "@/lib/run/run-budget";
 import { createRunFolder, PLAYWRIGHT_RUNS_DIR, removeRunFolder, removeStaleRunFolders, STALE_RUN_FOLDER_MS } from "@/lib/run/run-folders";
 import { removeOrphanedArtifactFolders } from "@/lib/run/persistence";
 import { recheckSiteSuiteAfterRun } from "@/lib/run/stale-recheck";
@@ -56,16 +57,13 @@ function seededTitles(units: Array<{ kind: string; code: string }>, runnable: st
     });
 }
 
-/** Ruling 5: a run on a capped host gets 60 minutes, whatever the suite's size. */
-export const CAPPED_RUN_BUDGET_MS = 3_600_000;
-
 function getRunTimeoutBudget(auditMode: TestAuditMode, isLinkHeavySuite: boolean) {
     if (auditMode === "deep") {
         return {
             baseTimeout: isLinkHeavySuite ? 300_000 : 180_000,
             perExecutionBudget: isLinkHeavySuite ? 30_000 : 20_000,
             minTimeout: 240_000,
-            maxTimeout: 2_700_000,
+            maxTimeout: DEEP_RUN_MAX_MS,
         };
     }
 
@@ -73,7 +71,7 @@ function getRunTimeoutBudget(auditMode: TestAuditMode, isLinkHeavySuite: boolean
         baseTimeout: 60_000,
         perExecutionBudget: isLinkHeavySuite ? 15_000 : 10_000,
         minTimeout: 120_000,
-        maxTimeout: 1_800_000,
+        maxTimeout: FAST_RUN_MAX_MS,
     };
 }
 

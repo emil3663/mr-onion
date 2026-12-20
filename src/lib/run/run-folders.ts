@@ -1,5 +1,6 @@
 import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { LONGEST_RUN_BUDGET_MS } from "@/lib/run/run-budget";
 
 /**
  * TFP-222: every Playwright run in a folder of its own. TFP-208 found the cause of the unit tests' runs that executed
@@ -11,10 +12,14 @@ import { join, relative } from "node:path";
  * Each run now gets a folder under its root with a config that is the repo's with testDir set to that folder, so its
  * walk sees only its own files, and making or removing another run's folder never touches it. Removing a folder can
  * fail for a while on Windows (EBUSY) as Chromium lets go of a failed test's video and trace: it is retried and then
- * left, never failing a run, and a later run removes it once it is over an hour old.
+ * left, never failing a run, and a later run removes it once it is older than STALE_RUN_FOLDER_MS.
  */
 export const PLAYWRIGHT_RUNS_DIR = join(process.cwd(), ".playwright-runs");
-export const STALE_RUN_FOLDER_MS = 60 * 60 * 1000;
+/**
+ * TFP-322 (D73 finding 1): a folder is stale only past twice the longest run budget. Another Mr Onion process sweeps by
+ * age alone; at one hour it took the folders of a capped run (60 minutes) still finishing, or of a run in its re-check.
+ */
+export const STALE_RUN_FOLDER_MS = 2 * LONGEST_RUN_BUDGET_MS;
 
 /** The folder for one run, with its config (the repo's, testDir the folder itself); `extra` adds config fields. */
 export async function createRunFolder(root: string, name: string, extra = ""): Promise<{ dir: string; config: string }> {

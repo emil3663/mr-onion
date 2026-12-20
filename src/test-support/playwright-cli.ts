@@ -27,7 +27,7 @@ import { underBothNames } from "../lib/settings.ts";
  *
  * Removing a run's folder can fail for a while on Windows (EBUSY) as Chromium lets go of a failed test's
  * video and trace, which the old shared test-results never had to wait for. It is retried and then
- * left: a leftover folder never fails a test, and each new run removes ones over an hour old. The folders are
+ * left: a leftover folder never fails a test, and each new run removes ones older than STALE_RUN_FOLDER_MS. The folders are
  * src/lib/run/run-folders.ts's, which the app's own runs use too (TFP-222).
  *
  * An env value of undefined removes that variable from the run's environment.
