@@ -110,6 +110,10 @@ test("in a real browser: two app runs started at once, while another run's folde
 });
 
 const HOUR = 60 * 60 * 1000;
+const { CAPPED_RUN_BUDGET_MS, DEEP_RUN_MAX_MS, FAST_RUN_MAX_MS, LONGEST_RUN_BUDGET_MS } = await import("./run-budget.ts");
+const { STALE_RUN_FOLDER_MS } = await import("./run-folders.ts");
+/** Past the sweep's age (TFP-322: twice the longest run budget), by an hour. */
+const AGED = STALE_RUN_FOLDER_MS + HOUR;
 
 /** An artifacts-<id> folder holding one file, last changed `ageMs` ago. */
 function artifactFolder(root: string, id: string, ageMs: number) {
@@ -131,14 +135,14 @@ function savedRun(id: string, filePath: string, text?: string) {
 const sweepRoot = join(scratch, "playwright-runs");
 
 test("TFP-242 removed: an aged artifacts folder of a run that was never saved", async () => {
-    const dir = artifactFolder(sweepRoot, randomUUID(), 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, randomUUID(), AGED);
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), false);
 });
 
 test("TFP-242 removed: an aged folder left behind by a saved run whose evidence moved out", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, join(setting("RUNS_ROOT")!, id, "evidence", "trace.zip"));
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), false);
@@ -146,7 +150,7 @@ test("TFP-242 removed: an aged folder left behind by a saved run whose evidence 
 
 test("TFP-242 removed: a saved run pointing at a folder whose name only starts with this one doesn't keep it", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, join(`${dir}0`, "trace.zip"));
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), false);
@@ -159,9 +163,9 @@ test("TFP-242 kept: an active run's folder, however old", async () => {
     assert.equal(existsSync(dir), true);
 });
 
-test("TFP-242 kept: a young folder; the hour is the boundary", async () => {
-    const young = artifactFolder(sweepRoot, randomUUID(), HOUR - 60_000);
-    const aged = artifactFolder(sweepRoot, randomUUID(), HOUR + 60_000);
+test("TFP-242 kept: a young folder; STALE_RUN_FOLDER_MS is the boundary (an hour until TFP-322)", async () => {
+    const young = artifactFolder(sweepRoot, randomUUID(), STALE_RUN_FOLDER_MS - 60_000);
+    const aged = artifactFolder(sweepRoot, randomUUID(), STALE_RUN_FOLDER_MS + 60_000);
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(young), true);
     assert.equal(existsSync(aged), false);
@@ -169,7 +173,7 @@ test("TFP-242 kept: a young folder; the hour is the boundary", async () => {
 
 test("TFP-242 kept: a folder a saved run still points to, its evidence not moved", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, join(dir, "trace.zip"));
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(join(dir, "trace.zip")), true);
@@ -177,17 +181,17 @@ test("TFP-242 kept: a folder a saved run still points to, its evidence not moved
 
 test("TFP-242 kept: a saved run whose record can't be read might point here", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, "", "{ not json");
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), true);
 });
 
 test("TFP-242 kept: anything that isn't artifacts-<a run id>", async () => {
-    const notARun = artifactFolder(sweepRoot, "not-a-run-id", 2 * HOUR);
+    const notARun = artifactFolder(sweepRoot, "not-a-run-id", AGED);
     const other = join(sweepRoot, `run-${randomUUID()}`);
     const samePrefixLength = join(sweepRoot, `artefacts-${randomUUID()}`);
-    const at = new Date(Date.now() - 2 * HOUR);
+    const at = new Date(Date.now() - AGED);
     for (const dir of [other, samePrefixLength]) {
         mkdirSync(dir, { recursive: true });
         utimesSync(dir, at, at);
@@ -201,7 +205,7 @@ test("TFP-242 kept: anything that isn't artifacts-<a run id>", async () => {
 
 test("TFP-242 removed: a saved run pointing at another drive doesn't keep it", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, "Z:\\elsewhere\\trace.zip");
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), false);
@@ -209,7 +213,7 @@ test("TFP-242 removed: a saved run pointing at another drive doesn't keep it", a
 
 test("TFP-242 kept: a saved run's path that differs only in the drive letter's case", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     const flipped = dir.replace(/^[a-z]:/i, (drive) => (drive === drive.toUpperCase() ? drive.toLowerCase() : drive.toUpperCase()));
     savedRun(id, join(flipped, "trace.zip"));
     await removeOrphanedArtifactFolders(sweepRoot, []);
@@ -218,7 +222,7 @@ test("TFP-242 kept: a saved run's path that differs only in the drive letter's c
 
 test("TFP-242 kept: a saved record's malformed entry keeps the folder and doesn't stop the sweep", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     savedRun(id, "", JSON.stringify({ runId: id, artifactFiles: { a: {} } }));
     await removeOrphanedArtifactFolders(sweepRoot, []);
     assert.equal(existsSync(dir), true);
@@ -226,7 +230,7 @@ test("TFP-242 kept: a saved record's malformed entry keeps the folder and doesn'
 
 test("TFP-242 kept: a real saved run, while a test points RUNS_ROOT at a scratch folder but shares .playwright-runs", async () => {
     const id = randomUUID();
-    const dir = artifactFolder(sweepRoot, id, 2 * HOUR);
+    const dir = artifactFolder(sweepRoot, id, AGED);
     const real = join(process.cwd(), "runs", id);
     mkdirSync(real, { recursive: true });
     try {
@@ -239,7 +243,7 @@ test("TFP-242 kept: a real saved run, while a test points RUNS_ROOT at a scratch
 
 test("TFP-242 in a real browser: starting a run sweeps an orphaned artifacts folder", { skip: needsChromium }, async () => {
     const root = join(process.cwd(), ".playwright-runs");
-    const dir = artifactFolder(root, randomUUID(), 2 * HOUR);
+    const dir = artifactFolder(root, randomUUID(), AGED);
     let id = "";
     try {
         id = (await startRunJob(suite, ["functional"], "fast", origin)).runId;
@@ -249,4 +253,41 @@ test("TFP-242 in a real browser: starting a run sweeps an orphaned artifacts fol
         rmSync(dir, { recursive: true, force: true });
         if (id) rmSync(join(root, `artifacts-${id}`), { recursive: true, force: true });
     }
+});
+
+// TFP-322 (D73 finding 1): a second Mr Onion process sweeps by age alone, since it can't see this process's runs. A
+// capped run is allowed 60 minutes (CAPPED_RUN_BUDGET_MS), a non-capped one its budget and then its stale re-check, so
+// a run still going can own folders older than an hour. The sweep must wait twice the longest run budget.
+const STILL_GOING = CAPPED_RUN_BUDGET_MS + 60_000;
+
+test("TFP-322 kept: another process's capped run, a minute past its hour, keeps its artifacts folder", async () => {
+    const dir = artifactFolder(sweepRoot, randomUUID(), STILL_GOING);
+    await removeOrphanedArtifactFolders(sweepRoot, []);
+    assert.equal(existsSync(dir), true, "a run another process may still be running lost its artifacts folder");
+});
+
+test("TFP-322 in a real browser: starting a run keeps another process's run folder a minute past the capped hour", { skip: needsChromium }, async () => {
+    const root = join(process.cwd(), ".playwright-runs");
+    const other = join(root, `run-${randomUUID()}`);
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(other, "sandbox.spec.ts"), "// another process's run");
+    const at = new Date(Date.now() - STILL_GOING);
+    utimesSync(other, at, at);
+    let id = "";
+    try {
+        id = (await startRunJob(suite, ["functional"], "fast", origin)).runId;
+        assert.equal(existsSync(other), true, "a run another process may still be running lost its run folder");
+        await finished(id, root, 180_000);
+    } finally {
+        rmSync(other, { recursive: true, force: true });
+        if (id) rmSync(join(root, `artifacts-${id}`), { recursive: true, force: true });
+    }
+});
+
+test("TFP-322: the sweep waits twice the longest run budget, and that budget is at least every run's", () => {
+    assert.equal(STALE_RUN_FOLDER_MS, 2 * LONGEST_RUN_BUDGET_MS);
+    assert.ok(LONGEST_RUN_BUDGET_MS >= CAPPED_RUN_BUDGET_MS);
+    assert.equal(STALE_RUN_FOLDER_MS, 2 * 60 * 60 * 1000, "two hours today, from the capped run's 60 minutes");
+    // The review: a non-capped run gets its budget, then its re-check the same again (executor.ts), then finalizes.
+    assert.ok(STALE_RUN_FOLDER_MS - 2 * Math.max(FAST_RUN_MAX_MS, DEEP_RUN_MAX_MS) >= 15 * 60_000, "a run and its re-check end with a quarter of an hour to spare");
 });
