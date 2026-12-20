@@ -44,7 +44,7 @@ const { loadSiteSuiteProfile } = await import("../site-suites/store.ts");
 const { parseTestUnits } = await import("../site-suites/units.ts");
 const { buildCoverageMap, untouched } = await import("../report/coverage-map.ts");
 const { describeSiteSuite } = await import("../report/site-suite-text.ts");
-const { writeGapTests } = await import("./write.ts");
+const { gapLimit, writeGapTests } = await import("./write.ts");
 const { claudeCodeWriter } = await import("./writers.ts");
 const needsChromium = await chromiumSkipReason();
 // TFP-292: these run model-written bodies, which don't run until Phase 45's sandbox; they come back with it.
@@ -103,6 +103,21 @@ test("the site setting: off by default, set and read through its route, anything
     assert.equal((await settingsRoute.POST(post("http://localhost/api/site-settings", { gapWriter: "claude-code" }))).status, 400, "a site must be named");
     assert.equal((await settingsRoute.POST(post("http://localhost/api/site-settings", { baseUrl: `${origin}/y`, gapWriter: "claude-code" }))).status, 200);
     assert.equal(await read(), "claude-code", "by origin, whatever the path");
+});
+
+test("a blank MRONION_GAP_LIMIT is unset, so the default of 5 applies; 0 still turns gap tests off (TFP-323)", () => {
+    const before = process.env.MRONION_GAP_LIMIT;
+    try {
+        delete process.env.MRONION_GAP_LIMIT;
+        assert.equal(gapLimit(), 5, "unset");
+        for (const [value, expected] of [["", 5], ["  ", 5], ["3", 3], ["0", 0]] as const) {
+            process.env.MRONION_GAP_LIMIT = value;
+            assert.equal(gapLimit(), expected, `MRONION_GAP_LIMIT=${JSON.stringify(value)}`);
+        }
+    } finally {
+        if (before === undefined) delete process.env.MRONION_GAP_LIMIT;
+        else process.env.MRONION_GAP_LIMIT = before;
+    }
 });
 
 test("opt-in off: Claude Code is never called and no gap test is written (TFP-194)", { skip: needsChromium }, async () => {

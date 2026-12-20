@@ -11,6 +11,12 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A blank `MRONION_GAP_LIMIT=` now means the default, 5 gaps per
+  generation,** instead of silently writing no gap tests (a line left empty
+  in a `.env` file did this); `0` still turns them off (TFP-323).
+
 ## [0.6.0] — 2026-12-20
 
 *Last reviewed 2026-12-20 (Gate B's living-docs check).*
