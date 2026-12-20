@@ -14,6 +14,7 @@
         { "path": "src/lib/settings.test.ts", "why": "compatibility tests: the fallback, setting the old names" },
         { "path": "src/lib/storage/data-dir.ts", "why": "compatibility: the data folder's 0.2.x names, for the one-time move (Decision 6)" },
         { "path": "src/lib/storage/data-dir.test.ts", "why": "compatibility tests: the move, on 0.2.x folders" },
+        { "path": "src/test-support/suite-isolation.test.ts", "line": "TESTFORGE_DATA_DIR|TESTFORGE_RUNS_ROOT", "why": "compatibility: clears the old names too, which setting() still falls back to, so a config's own defaults are what is checked (TFP-323)" },
         { "path": "src/lib/run/interactive.ts", "why": "compatibility: the interactive switch's old name, which suites saved by 0.2.0 check (Decision 8)" },
         { "path": "src/lib/generate/ollama.ts", "line": "OLD_LOCAL_MODEL_TAG|testforge-qwen7b", "why": "compatibility: the local model's old tag, used when only it is built (Decision 3)" },
         { "path": "src/lib/generate/ollama.test.ts", "why": "compatibility tests: the old tag's fallback" },
