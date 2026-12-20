@@ -16,6 +16,10 @@ the report and the CI command are declared stable, after Phase 47.
 - **A blank `MRONION_GAP_LIMIT=` now means the default, 5 gaps per
   generation,** instead of silently writing no gap tests (a line left empty
   in a `.env` file did this); `0` still turns them off (TFP-323).
+- **Tests inside `test.describe.serial` or `.parallel`, and tests declared
+  with `test.skip`, `test.fixme` or `test.fail`, are no longer left out**
+  of a run's planned list or of a Not-run report, for example when Docker
+  isn't running (TFP-323).
 
 ## [0.6.0] — 2026-12-20
 
