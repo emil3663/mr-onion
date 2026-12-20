@@ -63,8 +63,9 @@ test.describe('Functional Coverage', () => {
     // Without the stop the test would wait out its 60 s and pass the rest of this test; the stop never comes if no line is read.
     assert.deepEqual(seen, ["begin 2", "test-begin TFFU-001: first completes before stop", "test-end TFFU-001: first completes before stop", "test-begin TFFU-002: second is interrupted by stop"], `live, as they happened: ${outcome.notes.join(" | ")}`);
     assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status} (${entry.annotation})`), [
-        "first completes before stop: passed (progress-lines)",
-        "second is interrupted by stop: skipped (skip)",
+        // dafec50 (TFP-319 part 4): the entries kept after a stop carry the id, as Playwright reports a finished run's.
+        "TFFU-001: first completes before stop: passed (progress-lines)",
+        "TFFU-002: second is interrupted by stop: skipped (skip)",
     ]);
 });
 
