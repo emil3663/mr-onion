@@ -27,7 +27,8 @@ import { parseTestUnits, playwrightTitle } from "@/lib/site-suites/units";
 import type { ProxyConnections, RelayConnections } from "./connections";
 import { describeRefusal, mrOnionOwnPorts, sandboxAllowList, showEndpoint, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput, SANDBOX_OUTPUT_MAX_BYTES } from "./output";
-import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER } from "./sandbox";
+import type { OutputCap } from "./output-watch";
+import { runInSandbox, SANDBOX_ENV_ALLOWED, SANDBOX_OUTPUT_CAPPED, SANDBOX_PROGRESS_REPORTER, SANDBOX_PROXY, SANDBOX_TIMING_FILE, SANDBOX_TIMING_REPORTER } from "./sandbox";
 import { sandboxProgressReader, type SandboxProgressEvent, type SandboxTestStatus } from "./progress";
 import { buildProgressReporterSource } from "@/lib/run/progress-reporter";
 
@@ -70,9 +71,10 @@ export interface SandboxPassOptions {
     onProgress?: (event: SandboxProgressEvent) => void;
     /** TFP-319 (finding 31): the server has no record of the suite, so all of it is here (split.ts): said when it's Not run. */
     unrecorded?: true;
-    /** Tests only: the Docker CLI and its environment. */
+    /** Tests only: the Docker CLI and its environment, and a smaller output cap (TFP-322). */
     docker?: string;
     dockerEnv?: NodeJS.ProcessEnv;
+    outputCap?: OutputCap;
 }
 
 /** TFP-319 (finding 31): why a suite's own tests are in the sandbox, added to Docker's reason when it isn't there. */
@@ -334,9 +336,11 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             ...(options.storageState ? { storageState: options.storageState } : {}),
             ...(options.docker ? { docker: options.docker } : {}),
             ...(options.dockerEnv ? { dockerEnv: options.dockerEnv } : {}),
+            ...(options.outputCap ? { outputCap: options.outputCap } : {}),
         });
         // A stop first: a run stopped during the sandbox's set-up comes back unavailable, but it's Not run because it was stopped.
-        if (result.status === "unavailable" && options.signal?.aborted) {
+        // Not when the output cap stopped it: its tests ran, and the cap is why they're Not run (TFP-322's review).
+        if (result.status === "unavailable" && options.signal?.aborted && !result.reason.startsWith(SANDBOX_OUTPUT_CAPPED)) {
             const reason = "stopped: the run was stopped before the sandbox's tests began";
             notes.push(`Sandbox: the model-written tests are Not run: ${reason}.`);
             await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, reason, options.selection)), "utf8");

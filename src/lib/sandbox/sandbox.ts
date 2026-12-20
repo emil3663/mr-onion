@@ -32,7 +32,6 @@
  * the code check would refuse.
  */
 import { RUN_CONTEXT_OPTIONS } from "@/lib/run/browser-context";
-import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -47,9 +46,14 @@ import { readSandboxOutput } from "./output";
 import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
 export { SANDBOX_CPU_REFUSED, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
 import { localRoute, startRelays } from "./relay";
+import { exec, removeContainer } from "./docker-cli";
+import { describeCap, type OutputCap, SANDBOX_OUTPUT_CAP, watchOutput } from "./output-watch";
 
 /** Decision 5's reason, word for word. */
 export const SANDBOX_UNAVAILABLE = "sandbox unavailable: start Docker Desktop";
+/** TFP-322 (D79): the start of the reason a run stopped at its output cap is given; the cap follows in brackets. */
+export const SANDBOX_OUTPUT_CAPPED = "sandbox stopped: its output folder passed its cap";
+type OutputCappedReason = `${typeof SANDBOX_OUTPUT_CAPPED} (${string})`;
 
 
 /**
@@ -103,10 +107,13 @@ export interface SandboxRunOptions {
     root?: string;
     /** The run's allowed set (sandboxAllowList). Without it the container has no network at all. */
     network?: SandboxAllowList;
+    /** TFP-322 (D79): the output folder's cap while the container runs. For the tests; the product's is SANDBOX_OUTPUT_CAP. */
+    outputCap?: OutputCap;
 }
 
+/** "unavailable": no test result, and the reason why (no Docker, a limit refused, or TFP-322's output cap passed). */
 export type SandboxRunResult =
-    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | typeof SANDBOX_CPU_REFUSED | typeof SANDBOX_LIMITS_REFUSED; detail: string }
+    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | typeof SANDBOX_CPU_REFUSED | typeof SANDBOX_LIMITS_REFUSED | OutputCappedReason; detail: string }
     | {
           status: "ran";
           exitCode: number | null;
@@ -135,54 +142,6 @@ export type SandboxRunResult =
           /** TFP-316: the relay's connection log; null when the run had no local target. */
           relayConnections: RelayConnections | null;
       };
-
-interface Exec {
-    code: number | null;
-    stdout: string;
-    stderr: string;
-    error?: string;
-}
-
-function exec(command: string, args: string[], env: NodeJS.ProcessEnv, timeoutMs: number, onTimeout?: () => void, onStdout?: (chunk: string) => void): Promise<Exec & { timedOut: boolean }> {
-    return new Promise((resolve) => {
-        let stdout = "";
-        let stderr = "";
-        let timedOut = false;
-        let child;
-        try {
-            child = spawn(command, args, { env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-        } catch (error) {
-            resolve({ code: null, stdout, stderr, error: error instanceof Error ? error.message : String(error), timedOut });
-            return;
-        }
-        const timer = setTimeout(() => {
-            timedOut = true;
-            if (onTimeout) onTimeout();
-            else child.kill();
-        }, timeoutMs);
-        child.stdout.setEncoding("utf8");
-        child.stdout.on("data", (chunk: string) => {
-            stdout = (stdout + chunk).slice(-20_000);
-            onStdout?.(chunk);
-        });
-        child.stderr.on("data", (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-20_000); });
-        child.on("error", (error) => { clearTimeout(timer); resolve({ code: null, stdout, stderr, error: error.message, timedOut }); });
-        child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr, timedOut }); });
-    });
-}
-
-/**
- * Removes the container if it's there; true once Docker says it's gone. A removal --rm already began is waited for.
- * At most five tries of 20 s, so an engine that went away costs under two minutes, not a hang.
- */
-async function removeContainer(docker: string, dockerEnv: NodeJS.ProcessEnv, name: string): Promise<boolean> {
-    for (let attempt = 0; attempt < 5; attempt++) {
-        const removed = await exec(docker, ["rm", "--force", name], dockerEnv, 20_000);
-        if (removed.code === 0 || /no such container/i.test(removed.stderr)) return true;
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-    return false;
-}
 
 function unavailable(detail: string): SandboxRunResult {
     return { status: "unavailable", reason: SANDBOX_UNAVAILABLE, detail };
@@ -409,10 +368,25 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         // container not yet made would do nothing, and `docker run` would start it anyway (TFP-230's review).
         if (options.signal?.aborted) return unavailable("stopped: the run was stopped before the sandbox's tests began");
         options.signal?.addEventListener("abort", stop, { once: true });
-        const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, stop, options.onStdout).finally(() => options.signal?.removeEventListener("abort", stop));
+        // TFP-322 (D79): the output folder, walked from the host while the container runs; past the cap the container is
+        // removed, as at a stop, and nothing it wrote is read.
+        const cap = options.outputCap ?? SANDBOX_OUTPUT_CAP;
+        let over = null as OutputCap | null;
+        const watch = watchOutput(options.outputDir, cap, (size) => {
+            over = size;
+            stop();
+        });
+        const run = await exec(docker, args, dockerEnv, timeoutMs + 15_000, stop, options.onStdout).finally(() => {
+            watch.stop();
+            options.signal?.removeEventListener("abort", stop);
+        });
         // Nothing in the output folder is read unless the container is confirmed gone: the client can end with it
         // still running (the engine's connection lost, the client signalled).
         const gone = await (stopping ?? removeContainer(docker, dockerEnv, name));
+        if (over) {
+            const written = `${Math.round(over.bytes / 1024 ** 2)} MiB in ${over.entries} entries when it was stopped`;
+            return { status: "unavailable", reason: `${SANDBOX_OUTPUT_CAPPED} (${describeCap(cap)})`, detail: `${written}${gone ? "" : "; the container couldn't be confirmed gone"}` };
+        }
         const read = gone ? await readSandboxOutput(options.outputDir, "report.json") : { ok: false as const, reason: "report.json isn't read: the container couldn't be confirmed gone" };
         const report = read.ok ? read.content.toString("utf8") : null;
 

@@ -101,3 +101,24 @@ test('downloads a file', async ({ page }) => {
     const messages = readFileSync(reportFile, "utf8").match(/"message": ?"(\\.|[^"\\])*"/g)?.join(" | ").slice(0, 600) ?? "";
     assert.deepEqual(sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`), ["downloads a file: passed"], `${outcome.notes.join(" | ")} ${messages}`);
 });
+
+test("TFP-322 (D79): a pass whose tests fill the output folder past its cap comes back Not run, with a reason that names the cap", { skip: needsDocker, timeout: 25 * 60_000 }, async () => {
+    const { runSandboxPassOrNotRun } = await import("./run-pass.ts");
+    // 8 MiB every 100 ms, up to 1 GiB; the cap here is 64 MiB (the product's is SANDBOX_OUTPUT_CAP, 2 GiB).
+    const code = `import { test, expect } from '@playwright/test';
+import * as fs from 'node:fs';
+test('passes first', async () => { expect(1).toBe(1); });
+test('fills its output folder', async () => {
+    const chunk = Buffer.alloc(8 * 1024 * 1024, 120);
+    for (let i = 0; i < 128; i++) {
+        fs.writeFileSync('/sandbox/out/fill-' + i + '.bin', chunk);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+});
+`;
+    const reportFile = join(emptyDir("output-cap-report"), "report.json");
+    const outcome = await runSandboxPassOrNotRun({ code, baseUrl: "", reportFile, artifactDir: emptyDir("output-cap-artifacts"), redactions: [], timeoutMs: 10 * 60_000, outputCap: { bytes: 64 * 1024 * 1024, entries: 100_000 } });
+    const results = sandboxResults(reportFile).map((entry) => `${entry.title}: ${entry.status}`);
+    assert.deepEqual(results, ["passes first: skipped", "fills its output folder: skipped"], `every test Not run: ${outcome.notes.join(" | ")}`);
+    assert.match(outcome.notes.join(" | "), /Not run: sandbox stopped: its output folder passed its cap \(64 MiB or 100,000 files and folders\)/, "the reason names the cap");
+});
