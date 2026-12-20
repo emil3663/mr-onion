@@ -4,6 +4,13 @@ import os from "node:os";
 import { join } from "node:path";
 import { setting } from "./src/lib/settings";
 
+// Phase 48 (TFP-277): the server under test gets a temporary data folder, as the regression one does (TFP-190).
+// Before, it used the real one, and from TFP-277 resolving the real default can move a 0.2.x folder.
+// Set on this process too, so the workers that evaluate this config again reuse the one folder.
+const SELF_TEST_DATA_DIR = setting("DATA_DIR") || (process.env.MRONION_DATA_DIR = mkdtempSync(join(os.tmpdir(), "mr-onion-self-test-data-")));
+// TFP-323 (D84): run records default to <cwd>/runs, the repo's own folder, which the data folder doesn't move: keep them in the temporary one.
+const SELF_TEST_RUNS_ROOT = setting("RUNS_ROOT") || (process.env.MRONION_RUNS_ROOT = join(SELF_TEST_DATA_DIR, "runs"));
+
 export default defineConfig({
     testDir: "tests/smoke",
     timeout: 180_000,
@@ -44,9 +51,6 @@ export default defineConfig({
         url: "http://127.0.0.1:3001",
         reuseExistingServer: false,
         timeout: 120_000,
-        // Phase 48 (TFP-277): the server under test gets a temporary data folder, as the regression one does (TFP-190).
-        // Before, it used the real one, and from TFP-277 resolving the real default can move a 0.2.x folder.
-        // Set on this process too, so the workers that evaluate this config again reuse the one folder.
-        env: { MRONION_DATA_DIR: setting("DATA_DIR") || (process.env.MRONION_DATA_DIR = mkdtempSync(join(os.tmpdir(), "mr-onion-self-test-data-"))) },
+        env: { MRONION_DATA_DIR: SELF_TEST_DATA_DIR, MRONION_RUNS_ROOT: SELF_TEST_RUNS_ROOT },
     },
 });

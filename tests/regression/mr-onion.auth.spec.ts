@@ -5,6 +5,7 @@ import type { Server } from "node:http";
 import { devices, expect, type APIRequestContext, test } from "@playwright/test";
 import { buildReportHtmlDocument } from "../../src/lib/report/html";
 import { readZipEntries } from "../../src/lib/run/redact";
+import { setting } from "../../src/lib/settings";
 import {
     AUTH_FIXTURE_PASS,
     AUTH_FIXTURE_PASS_ENV,
@@ -22,6 +23,9 @@ import {
 // the built app's own /api/run - no stubbing. The credentials reach Mr Onion
 // only as environment variables (set for the server in
 // playwright.regression.config.ts), and the run request names them.
+
+// TFP-323 (D84): the server's run records are in the runs folder the config gives it, never the repo's own runs/.
+const RUNS_ROOT = setting("RUNS_ROOT") ?? (() => { throw new Error("MRONION_RUNS_ROOT is not set: playwright.regression.config.ts sets it for the server and the workers"); })();
 
 let fixture: Server;
 
@@ -220,11 +224,11 @@ test.describe("Nothing leaks from an authenticated run (TFP-094)", () => {
         // runs/<id> before it writes run.json (as waitForSavedRun waits in the unit tests). Read at the result alone,
         // the folder was once caught before its trace had moved in (2026-10-21).
         let snapshot: { result?: { report?: Record<string, unknown>; output: string } } = {};
-        const saved = join(process.cwd(), "runs", runId, "run.json");
+        const saved = join(RUNS_ROOT, runId, "run.json");
         await expect.poll(async () => {
             snapshot = await (await request.get(`/api/run?runId=${runId}`)).json();
             // TFP-322: each write's temporary file is its own (run.json.<pid>.<id>.tmp), so none of them may be left.
-            const writing = existsSync(saved) && (await readdir(join(process.cwd(), "runs", runId))).some((name) => name.startsWith("run.json.") && name.endsWith(".tmp"));
+            const writing = existsSync(saved) && (await readdir(join(RUNS_ROOT, runId))).some((name) => name.startsWith("run.json.") && name.endsWith(".tmp"));
             return Boolean(snapshot.result?.report) && existsSync(saved) && !writing;
         }, { timeout: 120_000, intervals: [2_000] }).toBe(true);
 
@@ -252,7 +256,7 @@ test.describe("Nothing leaks from an authenticated run (TFP-094)", () => {
         scan("HTML report", buildReportHtmlDocument(snapshot.result!.report as never, runId));
 
         // 3. Everything persisted for the run, including the inside of every zip.
-        const runDir = join(process.cwd(), "runs", runId);
+        const runDir = join(RUNS_ROOT, runId);
         const files: string[] = [];
         const walkDir = async (dir: string) => {
             for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -368,7 +372,7 @@ test.describe("Credentials are referenced by name, never inlined (TFP-093)", () 
         }, { timeout: 120_000, intervals: [2_000] }).toBe(true);
         grep("run status response", finalText);
 
-        const runDir = join(process.cwd(), "runs", runId);
+        const runDir = join(RUNS_ROOT, runId);
         const record = JSON.parse(await readFile(join(runDir, "run.json"), "utf8"));
         grep("run.json", JSON.stringify(record));
         grep("persisted suite.spec.ts", await readFile(join(runDir, "suite.spec.ts"), "utf8"));
