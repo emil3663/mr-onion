@@ -2,6 +2,8 @@
 
 Section 3.3 of the [test plan](../../TEST_PLAN.md), which keeps the app overview, the feature status, the known limitations and the index of areas. Since TFP-253 each area's cases are in a file of their own; a ticket names the area it touches.
 
+*Last reviewed 2026-12-20 (Gate B's living-docs check).*
+
 | ID | Test | Expected Result | Status |
 |----|------|-----------------|--------|
 | CRW-01 | Discovered-pages section, crawl lifecycle, and page selection (automated: "covers the discovered site pages section, crawl lifecycle, and page selection controls") | Crawl discovers same-origin pages, surfaces them for selection, and the UI reflects crawl-in-progress / crawl-complete states correctly. | ✅ |

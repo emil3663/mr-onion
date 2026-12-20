@@ -1,7 +1,7 @@
 # Mr Onion Product Roadmap
 
 **Version:** 1.1
-**Date:** 2026-08-28; header and Phase 39 status refreshed 2026-10-27
+**Date:** 2026-08-28; header and Phase 39 status refreshed 2026-10-27; Phase 45 status and review date 2026-12-20 (Gate B's living-docs check)
 **Status:** Living ledger. Each phase is locked by its own decision record
 before implementation starts; this file carries each phase's outline and
 current status in its heading.
@@ -465,7 +465,7 @@ The gap writer's new purpose: behaviour and edge cases nothing exercises.
 
 See `phase-44-scenario-gaps-decision-record.md`.
 
-### Phase 45 — The Docker sandbox for model-written tests (locked 2026-10-20, in progress: TFP-228 and TFP-229 done, Gate A passed 2026-11-29; TFP-230 next)
+### Phase 45 — The Docker sandbox for model-written tests (locked 2026-10-20, in progress: every ticket finished, TFP-228 to TFP-231 and TFP-312 to TFP-321 (TFP-314 needed no build); Gate A passed 2026-11-29; Gate B's final suites verified 2026-12-20; Gate B awaits the planning session's ruling)
 Gap tests, candidates and scenario tests run in a container:
 - the image pinned to the repo's Playwright version;
 - read-only mounts, no secrets, a non-root user;

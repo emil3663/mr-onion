@@ -3,17 +3,24 @@
 **Mr Onion is a test automation assistant that works alongside testers, not instead of them.**  
 Point it at a site. It crawls it, inspects one page of each kind, writes a real Playwright TypeScript suite from what it found, runs it, and reports what was tested, how, and what wasn't tested and why. The generator is deterministic and needs no AI or API key; a local model or Claude Code can optionally write tests for the gaps. You review the code, run it, and keep it: it's plain Playwright.
 
-*README last reviewed 2026-10-28 (TFP-256); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
+*README last reviewed 2026-12-20 (Gate B's living-docs check); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
 
 ---
 
 ## Security model
 
 Mr Onion is a local-only developer tool and is not designed to be deployed.
-`/api/run` executes caller-supplied code with the privileges of the user
-running the dev server — this is intended behaviour under the local-only
-model, not a vulnerability to be patched. There is no authentication,
-sandboxing, or multi-tenant isolation.
+`/api/run` runs the Playwright suite it is given — this is intended
+behaviour under the local-only model, not a vulnerability to be patched.
+There is no login and no multi-user isolation. The template's tests, as the
+server generated and recorded them, run on the host with the privileges of
+the user running Mr Onion, behind the request guard and the gates.
+Model-written code, and any code the server didn't record (a hand-edited
+suite, a kept site-suite edit, a suite a client wrote and sent), runs only
+in Phase 45's Docker sandbox; without Docker it is Not run, with the
+reason. The sandbox doesn't yet limit the size of its output folder while a
+run is going (D79), and it is tested on Docker Desktop only: other engines
+are untested.
 
 So Mr Onion listens on `127.0.0.1` only, and its API refuses any request
 whose `Host` isn't local, whose `Origin` isn't Mr Onion's own, or whose
@@ -97,9 +104,10 @@ uncovered elements written for, once per gap: `POST /api/site-settings`
 with `{ "baseUrl": "...", "gapWriter": "claude-code" }` (or
 `"local-model"`, which needs `MRONION_OLLAMA_MODEL`; `"off"` turns it
 back off). Turning it on sends that site's page structure to the writer.
-Each written test runs at the read-only gate, inside the request guard; one
-that passes joins the site suite, and one that breaches the gate is
-rejected. At most 5 gaps per generation (`MRONION_GAP_LIMIT`). The
+Each written test is checked by running it in the Docker sandbox, never on
+the host, at the read-only gate; one that passes joins the site suite, and
+one that breaches the gate is rejected. Without Docker a gap test can't be
+checked, so it isn't saved, and one already saved is Not run. At most 5 gaps per generation (`MRONION_GAP_LIMIT`). The
 report says what was written and what Claude Code reported it cost.
 
 Claude Code is called with every tool off (`--tools ""`,
@@ -108,10 +116,11 @@ without this machine's CLAUDE.md, auto memory or hooks (`--safe-mode`), from
 an empty temporary folder, and the page text is marked in the prompt as
 untrusted data. A written test may use only the page and `expect`: imports,
 Node, the network (`fetch`, `page.request` other than GET, routes) and code
-built at run time are refused before it runs. Every Playwright run, gap
-tests and candidates included, gets only the environment Playwright needs,
-plus the proxy settings when set: no keys, tokens or Mr Onion settings. This
-is not a sandbox.
+built at run time are refused before it runs. That check is a first filter,
+not the boundary: the sandbox is. Every Playwright run on the host gets only
+the environment Playwright needs, plus the proxy settings when set: no keys,
+tokens or Mr Onion settings. In the sandbox a run gets none of Mr Onion's
+environment and no proxy setting.
 
 **Ownership confirmation (Phases 43 and 46).** A site you own or may test is
 confirmed once, in the app's site lookup (`/sites`) or through
@@ -133,7 +142,9 @@ verdict, and each run adds to its evidence. On a Standard run, a candidate
 matching a gap becomes that gap's test: bound to the site, run through the
 same gates, and saved in the site suite under "Gap tests" if it passes. One
 that fails the gates there is not bound, and not tried again while the
-page type holds.
+page type holds. Candidates are model-written, so they run only in the
+Docker sandbox, as do promoted library entries (below); without Docker each
+is Not run, with the reason.
 
 A candidate that has passed the gates on every run, and has either caught
 a real defect or run clean on 3 sites, is offered for promotion
@@ -184,7 +195,7 @@ The gap between these two worlds is brutal. Testers are told: "Learn to code." T
 | Tool | Purpose |
 |---|---|
 | **Node.js 24** (`.nvmrc`) | Mr Onion runs on Next.js; the unit tests and scripts need 22.6 or later for `--experimental-strip-types`, and CI uses `.nvmrc` |
-| **Docker Desktop** | Runs local test targets: the Toolshop copies (`scripts/toolshop-local/`) and, optionally, Plane |
+| **Docker Desktop** | Runs the sandbox that every model-written or hand-edited test runs in (without it, those tests are Not run), and the local test targets: the Toolshop copies (`scripts/toolshop-local/`) and, optionally, Plane |
 | **VS Code** | Code editor — open this repo as a workspace (optional) |
 | **Claude Code** | Optional: the gap writer can call its CLI (`claude` on the PATH) to write tests for coverage gaps; it's also how this repo is developed |
 | **Git** | Version control |
@@ -196,7 +207,7 @@ The gap between these two worlds is brutal. Testers are told: "Learn to code." T
 - **Deterministic generation, no API key needed.** A template generator writes a standard Playwright TypeScript suite from what Mr Onion actually finds on the site. A local model (Ollama) can fill only the areas the template left empty. An OpenAI path exists but is parked: no live completion has succeeded (`TEST_PLAN.md`, known limitation 5).
 - **Crawl, page types and inspection.** Mr Onion crawls the site, groups its pages into page types by address pattern and form signature, and tests one page of each type (up to 8), then inspects those pages so every check targets real elements.
 - **Standard and Comprehensive runs.** Standard tests the critical working path. Comprehensive goes deep on one area at a time. The goal is a Comprehensive set for every area, plus an all-areas run that tries to break fields and flows; **built today: security (passive) and accessibility.** The rest are in the build order (`docs/decisions/deferred-work-register.md`).
-- **Three gates.** Read-only by default, behind a request guard; interactive (forms, journeys and other tests that change data) when switched on; active (attack-shaped tests) only when a run asks for them and the host is local, or covered by the site's ownership confirmation with its active tick (Phase 43; on `main`, not yet in a tagged release). Otherwise each active test is reported Not run, with the reason.
+- **Three gates.** Read-only by default, behind a request guard; interactive (forms, journeys and other tests that change data) when switched on; active (attack-shaped tests) only when a run asks for them and the host is local, or covered by the site's ownership confirmation with its active tick (Phase 43, released in 0.5.0). Otherwise each active test is reported Not run, with the reason.
 - **Polite to other people's sites.** A local host gets up to 3 workers; any other host gets at most 3 workers sharing 5 requests per second, and timed checks there are Not run with the reason. A host covered by the site's ownership confirmation gets the machine's limit and no request cap.
 - **Checks across the areas.** Functional controls (sorts, filters, steppers, links), layout consistency and overlap, spelling, tab order and grouping, WCAG 2.2 A/AA with axe, passive security headers and probes, SEO, and performance graded by Core Web Vitals bands.
 - **Measured against known bugs.** On local copies of the Toolshop practice site with 37 known bugs in reach, Standard alone finds 30 (TFP-207, 2026-10-16), and Standard plus Comprehensive security and accessibility finds 33 (Phase 41 Gate B). See `docs/decisions/phase-41-check-gaps-decision-record.md`.
@@ -220,7 +231,7 @@ Beyond the web app, `skills/` packages Mr Onion's own testing and engineering ju
 |---|---|---|
 | Node.js | 24 (`.nvmrc`); 22.6 at least | [nodejs.org](https://nodejs.org) |
 | Git | any | [git-scm.com](https://git-scm.com) |
-| Docker Desktop | latest | [docker.com](https://docker.com) — needed for the local test targets |
+| Docker Desktop | latest | [docker.com](https://docker.com) — needed for the sandbox (model-written and hand-edited tests) and the local test targets |
 | VS Code | latest | [code.visualstudio.com](https://code.visualstudio.com) (optional) |
 | Claude Code | latest | Optional, for the gap writer ([code.claude.com](https://code.claude.com/docs)) |
 
@@ -370,7 +381,7 @@ It does what the UI does, through the same code: crawls the site, picks the page
 
 **What it writes in `--out`** (default `./mr-onion-out`): `report.json` (the run's result and report, with the Mr Onion version and commit), `report.html` (the report the UI exports), `junit.xml` (for the pipeline's test view; its counts are the report's), `suite.spec.ts` (the suite that ran), `page-data.json` (the inspection it was generated from), `run.json` (the saved run, for a later job's `--baseline`), `baseline.json` (with `--baseline`: the comparison) and `evidence/` (traces and screenshots, failing tests only). Login values are redacted from every file.
 
-**In CI, no model writes tests** (Decision 9): the gap writer, a local model and OpenAI stay off, whatever the site's settings or the environment say. Candidates and promoted library tests still run.
+**In CI, no model writes tests** (Decision 9): the gap writer, a local model and OpenAI stay off, whatever the site's settings or the environment say. Candidates and promoted library tests go to the Docker sandbox, so on a CI runner without Docker they are Not run, with the reason; the template's own tests still run.
 
 **Options worth knowing:**
 
@@ -441,8 +452,9 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 | `npm run start` | Start the production build |
 | `npm run dev:development` | Start Mr Onion in dev mode with `.env.development` |
 | `npm run lint` | Run ESLint |
-| `npm run test:unit` | Run the unit suite (844 tests on 2026-11-15, TFP-287; about 14 min) |
+| `npm run test:unit` | Run the unit suite (1,226 tests on 2026-12-20, Gate B; about 25 min) |
 | `npm run check:template-unchanged -- <commit>` | Compare the template generator's output on 172 fixed inputs with a commit's |
+| `npm run check:visible-name -- --app <url> --out <run folder>` | List every use of the old name a person can see: the built app (it must be running), a run's report and `junit.xml`, and the CLI's output (Phase 48) |
 | `npm run check:old-name` | List every use of the product's old name that `scripts/old-name/allowlist.json` doesn't allow, with why each allowed one stays |
 | `npm run test:self` | Build the self-test target, then run the smoke suite |
 | `npm run test:self:allure` | Build the self-test target, run the smoke suite and generate an Allure report in `artifacts/allure-report/smoke` |

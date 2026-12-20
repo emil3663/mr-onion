@@ -11,6 +11,8 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+*Last reviewed 2026-12-20 (Gate B's living-docs check).*
+
 ### Model-written tests run again, inside the sandbox (Phase 45)
 
 - **Gap tests, candidates, promoted library entries, and the local model's
@@ -44,6 +46,20 @@ the report and the CI command are declared stable, after Phase 47.
 
 ### Security
 
+- **Images, video, fonts and PDFs in a run's evidence are scanned for the
+  run's secrets** (TFP-319). They can't be scrubbed without corrupting
+  them, so one holding a login or session value of 8 bytes or more is
+  removed; before, they were kept unscanned. A trace or other zip that
+  unpacks to more than 256 MiB is removed too.
+- **A `.only` in a suite fails the run** instead of quietly leaving the
+  other tests out (TFP-319).
+- **A suite OpenAI wrote isn't loaded when its gate is closed for the
+  run:** every test in it is Not run, with the gate's reason (TFP-319).
+- **The sandbox turns downloads off**, as the host's runs already did,
+  and copies out at most 64 MiB a file and 1 GiB a pass (TFP-319).
+- **A Docker engine that can't enforce the sandbox's limits is refused**
+  with "sandbox refused: this Docker engine can't enforce the sandbox's
+  limits", and its tests are Not run (TFP-319).
 - **Next.js 16.5.2** (from 16.4.6), for the December 2026 security
   release: GHSA-4f2j-f7g9-g3gf, GHSA-rq6j-fh97-5944, GHSA-88fg-wmqf-r2vf,
   GHSA-8887-pcm3-cj28 and GHSA-7v27-pfr2-q832 (High), GHSA-v7pf-f7p7-pj9g,

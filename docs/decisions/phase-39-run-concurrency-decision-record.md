@@ -19,7 +19,9 @@ sign-off on Comprehensive testing removing the caps with no separate ask
 (Decisions 1 to 7, the changes to Decisions 8, 11, 12 and 13, and TFP-211
 to TFP-215) was locked by Emil on 2026-10-16, with the narrower re-run in
 Decision 4. **Gate A passed 2026-10-20:** TFP-211 is verified, and Emil
-locked the targets (see "Gate A — targets locked" below). **Phase 39 is next after TFP-208 and TFP-210** (Emil, 2026-10-16;
+locked the targets (see "Gate A — targets locked" below). **Complete
+(2026-10-31): Gate D closed; Phase 39 is `0.2.0`** (see "Gate D closes"
+below; it was next after TFP-208 and TFP-210, Emil, 2026-10-16;
 see Dependencies and order).
 
 ## Context

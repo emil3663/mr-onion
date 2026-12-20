@@ -2,6 +2,8 @@
 
 Section 3.10 of the [test plan](../../TEST_PLAN.md), which keeps the app overview, the feature status, the known limitations and the index of areas. Since TFP-253 each area's cases are in a file of their own; a ticket names the area it touches. Phase 47's cases (`docs/decisions/phase-47-ci-integration-decision-record.md`, Regression Policy); the command is `mr-onion run` (README, "Running Mr Onion in a pipeline").
 
+*Last reviewed 2026-12-20 (Gate B's living-docs check). Since Phase 45, `mr-onion run` sends candidates, promoted library tests and any code the server didn't record to the Docker sandbox, as the app does (RUN-106, RUN-112), so on a CI runner without Docker they are Not run, with the reason, while the template's own tests run; no case here covers that yet.*
+
 | ID | Test | Expected Result | Status |
 |----|------|-----------------|--------|
 | CI-01 | A malformed configuration (automated: `src/cli/config.test.ts`, 16 malformed inputs and the config file's three failures) | Exit 3; the message starts with the field it names (`practices[1]`, `servers[0].port`, `--port`, a config file's unknown field, ...). A valid one gets the UI's defaults: Standard, all ten areas, fast. | ✅ |

@@ -1,6 +1,6 @@
 # Working agreements
 
-*Rewritten 2026-10-26. The previous version of this file was test-assist's
+*Last reviewed 2026-12-20 (Gate B's living-docs check). Rewritten 2026-10-26. The previous version of this file was test-assist's
 working agreement, copied in with the skills work on 2026-09-16; it
 described `TA-NNN` tickets, `TESTASSIST_BACKLOG.md` and a deployed browser
 build, none of which exist here. Its two hard-won lessons live on as the
@@ -253,8 +253,11 @@ A planning session edits these in the docs worktree, on `main`
 ([Where planning sessions write](#where-planning-sessions-write-the-docs-worktree-tfp-307)),
 never in the main clone.
 
-Each of these should carry its last-reviewed date near the top (the
-overview and this file do; TFP-255 and TFP-256 add the rest). The weekly
+Each of these should carry its last-reviewed date near the top. On
+2026-12-20 the README, the overview, the roadmap, `TEST_PLAN.md`,
+`SECURITY.md`, `CHANGELOG.md`, this file and every area file but `GEN.md`
+and `RUN.md` do; `QUALITY_GATES.md`, the register, `GEN.md` and `RUN.md`
+don't yet. The weekly
 living-docs check reports any that is older than the last phase completion,
 and `docs/QUALITY_GATES.md` §4 makes this table part of every phase's last
 gate.

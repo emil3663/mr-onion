@@ -1,7 +1,8 @@
 # Mr Onion — what it actually does
 
-*Living doc. Last reviewed 2026-11-21, against `main` at `047ef11` (Phase 46
-complete), in a claim audit; before that 2026-10-31 (Phase 39). Reviewed at every phase completion
+*Living doc. Last reviewed 2026-12-20, against `main` at `9765eb4`, in Gate B's
+living-docs check (Phase 45); before that 2026-11-21 (Phase 46 complete,
+a claim audit) and 2026-10-31 (Phase 39). Reviewed at every phase completion
 ([`WORKING_AGREEMENTS.md`](WORKING_AGREEMENTS.md)). Point new readers here
 first; `README.md` is the how-to, `docs/decisions/product-roadmap.md` the
 phase-by-phase ledger, `docs/test-plan/` the case-by-case status (indexed
@@ -45,15 +46,15 @@ the tester's machine, not a hosted service.
 3. **Generate.** The template writes the suite. Optionally, a local model
    (Ollama) fills areas the template left empty, and, opt-in per site,
    Claude Code or a local model writes tests for coverage gaps; model-written
-   tests are labelled and kept apart.
+   tests are labelled, kept apart and run only in the Docker sandbox
+   (Phase 45).
 4. **Run.** Chromium only, at one of three gates:
    - **read-only** (default): nothing that changes data; a request guard
      blocks non-GET traffic;
    - **interactive**: forms and flows, when the run switches it on;
    - **active**: data-changing and attack-shaped tests, only behind an
      ownership confirmation with its active tick, or on a local host, and
-     only when the run asks for them (Phase 43; on `main`, not yet in a
-     tagged release).
+     only when the run asks for them (Phase 43, released in 0.5.0).
 5. **Report.** Execution, defects, coverage, performance, accessibility,
    usability and SEO, with an HTML export. Runs persist and two runs of the
    same site can be diffed test by test.
@@ -116,7 +117,12 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
       ├─ src/lib/gap-writer, candidates,  gap tests, candidate pool, promotion
       │  library, site-suites
       ├─ src/lib/run                      job queue, gates, request guard, host limits,
-      │                                   child Playwright runs with a minimal environment
+      │                                   child Playwright runs with a minimal environment;
+      │                                   splits model-written and unrecorded code off
+      ├─ src/lib/sandbox                  Docker sandbox for that code: pinned image, one
+      │                                   container per run, allow-listed proxy (Phase 45)
+      ├─ src/lib/ownership                ownership confirmations, the hosts they cover
+      │                                   (Phase 43)
       ├─ src/lib/report                   coverage, summary, diff, HTML export
       └─ src/lib/storage                  data folder: runs/, site-suites/, candidates/
       │
@@ -131,12 +137,14 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
 - **Async runs.** `POST /api/run` returns a job (202); the UI polls
   `GET /api/run`. Concurrency is by worker count with per-host request caps
   (Phase 39).
-- **Security model.** `/api/run` executes generated code with the user's
-  privileges. That is accepted under the local-only model (Phase 16) and is
-  why Mr Onion must never be bound to a non-loopback interface or tunnelled
-  (`README.md`, Security model). Model-written code is restricted to the page
-  and `expect` and runs with no keys in its environment — not a sandbox; the
-  Docker sandbox is Phase 45.
+- **Security model.** No login and no multi-user isolation, so Mr Onion
+  must never be bound to a non-loopback interface or tunnelled (Phase 16;
+  `README.md`, Security model). The template's tests, as the server
+  generated and recorded them, run on the host with the user's privileges,
+  behind the request guard and the gates. Model-written code, and any code
+  the server didn't record, runs only in the Docker sandbox (Phase 45); without
+  Docker it is Not run. The sandbox doesn't yet cap its output folder's size
+  during a run (D79), and only Docker Desktop is tested.
 - **Tests of Mr Onion itself.** Node unit tests, a Playwright self-test and
   regression suite against a built instance, Allure reports; CI runs PR
   validation, regression, self-test and the nightly unit and template
@@ -163,7 +171,11 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   an outside QA tool (D27); Phase 44; authenticated and active
   security; Comprehensive negative tests and SEO; all-areas runs; load
   testing.
-- **Locked, not started:** Phase 44 scenario gaps, Phase 45 Docker sandbox.
+- **In progress:** Phase 45, the Docker sandbox: every ticket finished
+  (TFP-228 to TFP-231 and TFP-312 to TFP-321; TFP-314 needed no build),
+  and Gate B's final suites verified (2026-12-20). Gate B awaits the
+  planning session's ruling.
+- **Locked, not started:** Phase 44 scenario gaps.
 - **Deferred, not cancelled:** a hosted SaaS version
   (`saas-prerequisites.md`); the OpenAI path (Phase 28, parked).
 

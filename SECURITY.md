@@ -1,5 +1,7 @@
 # Security policy
 
+*Last reviewed 2026-12-20 (Gate B's living-docs check).*
+
 ## Reporting a vulnerability
 
 **Please don't report security problems in public issues, discussions or
@@ -35,11 +37,14 @@ Mr Onion is a **local, single-user developer tool**. It is not designed to
 be deployed, shared on a network or exposed to the internet.
 
 - **It executes code by design.** `POST /api/run` runs the Playwright suite
-  it is given, as the user who started Mr Onion, with that user's file and
-  network access. This is the product working as intended under the local
-  model (Phase 16, `docs/decisions/phase-16-local-first-decision-record.md`),
-  not a bug to be patched. There is no login, no multi-user isolation and
-  no sandbox.
+  it is given. The template's tests, as the server generated and recorded
+  them, run on the host as the user who started Mr Onion, with that user's
+  file and network access, behind the request guard and the gates.
+  Model-written code, and any code the server didn't record, runs only in
+  Phase 45's Docker sandbox; without Docker it is Not run (below). This is
+  the product working as intended under the local model (Phase 16,
+  `docs/decisions/phase-16-local-first-decision-record.md`), not a bug to be
+  patched. There is no login and no multi-user isolation.
 - **So the server must only be reachable from the tester's own machine.**
   Mr Onion listens on `127.0.0.1` only, and its API refuses requests whose
   `Host` or `Origin` isn't Mr Onion's own local address and writes
@@ -61,7 +66,7 @@ be deployed, shared on a network or exposed to the internet.
 
 | Area | What it does | Where |
 |---|---|---|
-| Generated tests | Read-only by default: a request guard blocks non-GET traffic to the target unless a run turns on the interactive gate; attack-shaped tests run only when a run asks for them and the host is local, or covered by the site's typed ownership confirmation with its active tick; otherwise they're reported Not run. While they run, a covered-host guard stops every request to a host the confirmation doesn't cover (Phase 43; on `main`, not yet in a tagged release; what the guard can't see is in `TEST_PLAN.md`, known limitations 13 and 14) | `src/lib/run/`, `src/lib/ownership/`, `docs/decisions/phase-38-*`, `phase-43-*` |
+| Generated tests | Read-only by default: a request guard blocks non-GET traffic to the target unless a run turns on the interactive gate; attack-shaped tests run only when a run asks for them and the host is local, or covered by the site's typed ownership confirmation with its active tick; otherwise they're reported Not run. While they run, a covered-host guard stops every request to a host the confirmation doesn't cover (Phase 43, released in 0.5.0; what the guard can't see is in `TEST_PLAN.md`, known limitations 13 and 14) | `src/lib/run/`, `src/lib/ownership/`, `docs/decisions/phase-38-*`, `phase-43-*` |
 | Model-written tests | Run only in Phase 45's Docker sandbox (TFP-230; on `main`, not yet in a tagged release; from 0.5.0 until then they weren't run at all, TFP-292). Gap tests, candidates, promoted library entries and the local model's and OpenAI's tests leave the host for it, and the host refuses a unit that still holds a marked one; without Docker each is Not run with the reason. So does any code the server didn't generate, by the hashes it recorded when it did: a hand-edited suite or a kept site-suite edit, and an OpenAI suite sent without its generation record (an unrecorded top-level statement sends the whole suite, an unrecorded test itself). The code check stays as a first filter for gap-test and candidate bodies: imports, Node APIs, non-GET requests, routes and code built at run time are refused. A body must also be exactly one function body that parses with no errors, and the server records only its own code, from before any model text is merged in; the host refuses a unit holding any part not in that record, marked or not (TFP-312). The local model's and OpenAI's code is only type-checked, and the local model's must also stay inside the block whose `test.skip` keeps its tests off unless interactive tests are on (one function body as placed), holding nothing that runs as the file loads, outside its tests: only `test` calls with literal or function arguments (never `.only`), and literal or function declarations (TFP-319). A suite OpenAI wrote isn't loaded at all when its gate is closed for the run: every test is Not run with the gate's reason. Both Playwright configs refuse `.only`, so it fails a run loudly rather than leaving tests out (TFP-319). What the sandbox leaves is read only as regular files in its output folder, never through a link, at most 64 MiB a file and 1 GiB a pass; on Linux the reader also confirms where it opened each file, so a folder swapped for a link mid-read can't make it read a host file, while on macOS it relies on the container being gone (TFP-319). The sandbox is the boundary for this code. The sandbox: Microsoft's Playwright image pinned by digest, one container per run, the run's specs read-only and one output folder writable, nothing of Mr Onion's environment, non-root with no capabilities and a read-only root, and its own time limit. Its only way out is a proxy that lets through the run's own host:port pairs and refuses the rest, naming each: never Mr Onion's own server or the local model's, never a third party, and never a name that resolves to a private or loopback address. Local targets are reached through a relay on the host to the run's own local ports only. Without Docker, no model-written test runs; the rest of a run goes ahead | `src/lib/sandbox/`, `src/lib/gap-writer/`, `docs/decisions/phase-45-*` |
 | The gap writer | Calls the Claude Code CLI with every tool and MCP server off, without this machine's CLAUDE.md, auto memory or hooks (`--safe-mode`), from an empty temporary folder, with the page's text marked as untrusted data | `src/lib/gap-writer/writers.ts` |
 | Child processes | Every Playwright run gets only the environment Playwright needs, plus the proxy settings when set: no API keys, tokens or Mr Onion settings. A test can read a proxy setting, so a password in a proxy URL is within its reach; it's redacted from the report and the saved run, as a login password is, if it's at least 4 characters (TFP-309). Model-written tests in the Docker sandbox get no proxy setting at all, Docker's own client config's included: each is given empty (TFP-319) | `src/lib/run/child-env.ts` |
@@ -81,6 +86,8 @@ designed not to be intrusive, but they are still automated traffic.
 
 - Model-written tests run in Phase 45's sandbox. So does any suite the server didn't generate and record (owner decision, 2026-11-29): a hand-edited suite, a kept site-suite edit, and a suite a client wrote and sent. Only the template's tests, as the server generated and recorded them, run on the host. A hand-edited suite against a LAN address is refused until D55 is decided, because the sandbox refuses private addresses. In CI, which has no Docker, such a suite is Not run.
 - The sandbox protects the host, not whether a suite's results are honest. A sandboxed suite writes its own report and progress lines, so it can report its own tests as it likes.
+- The sandbox doesn't yet limit the size of its output folder while a run is going: a model-written test can write until the host's disk is full within its time limit (D79, to be fixed before 0.6.0). What is kept afterwards is capped.
+- The sandbox is tested on Docker Desktop only. Other engines, a Linux engine included, are untested.
 - Dependencies are watched, not fixed for you: Dependabot alerts are on, and
   the nightly fails on a high or critical advisory in the app's own
   dependencies (`npm audit --omit=dev`). Dev tooling isn't checked: Allure's
