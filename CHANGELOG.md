@@ -11,8 +11,23 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+### Removed
+
+- **`PATCH /api/runs` with `archive: true`, and `POST /api/runs` with
+  `action: "sweep"`.** The first deleted a run's videos, traces and
+  screenshots at once, pinned or not, with no approval. Nothing in the app
+  or the command called either; a script of your own that did now gets a
+  400 (`archive`) or a 405 (the sweep). Old evidence will be cleared by
+  Phase 49's clean-up, which asks first. Pinning (`{ runId, pinned }`) stays
+  (TFP-325).
+
 ### Fixed
 
+- **A saved run whose `run.json` names another run can no longer overwrite
+  that run's report** when it is pinned, viewed for the first time or given
+  a command's verdict: a record is written only to its own folder (TFP-325).
+- **A link to a cleared video, trace or screenshot says it was cleared,**
+  in place of a Download button that opened an error (TFP-325).
 - **A blank `MRONION_GAP_LIMIT=` now means the default, 5 gaps per
   generation,** instead of silently writing no gap tests (a line left empty
   in a `.env` file did this); `0` still turns them off (TFP-323).

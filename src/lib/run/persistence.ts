@@ -121,17 +121,26 @@ export function runEvidenceDir(runId: string) {
 /**
  * TFP-198: written whole to a temporary file, then renamed over run.json, so a failed write never leaves a truncated
  * record. TFP-322: each write's temporary file is its own, so two at once (a pin, a first access) never share one.
+ * TFP-325 (Phase 49, review item 4): written to the folder it was read from, and only when the record's own runId is
+ * that folder's name, ignoring case. A run.json naming another run is never written, so it can't overwrite that run's.
  */
-async function writeRunRecord(record: RunRecord) {
-    await writeFileAtomic(runJsonPath(record.runId), JSON.stringify(record, null, 2));
+async function writeRunRecord(runId: string, record: RunRecord): Promise<boolean> {
+    if (typeof record.runId !== "string" || record.runId.toLowerCase() !== runId.toLowerCase()) return false;
+    await writeFileAtomic(runJsonPath(runId), JSON.stringify(record, null, 2));
+    return true;
+}
+
+/** TFP-325 (review item 8): changes only the given fields, on the record as it is on disk now. False when not written. */
+export async function writeRunRecordFields(runId: string, fields: Partial<Pick<RunRecord, "retention" | "artifactFiles">>): Promise<boolean> {
+    const record = await loadRunRecord(runId);
+    return record ? writeRunRecord(runId, { ...record, ...fields }) : false;
 }
 
 /** TFP-246 (ruling 2): the CLI's verdict, added to a saved run's record. False when the run wasn't saved. */
 export async function recordRunVerdict(runId: string, verdict: RunVerdict): Promise<boolean> {
     const record = await loadRunRecord(runId);
     if (!record) return false;
-    await writeRunRecord({ ...record, verdict });
-    return true;
+    return writeRunRecord(runId, { ...record, verdict });
 }
 
 /**
@@ -209,7 +218,7 @@ export async function persistRunJob(
         ...(isComprehensive(job.runMode) ? { runMode: job.runMode } : {}),
     };
 
-    await writeRunRecord(record);
+    await writeRunRecord(job.id, record);
 
     // Best-effort: the shared per-run artifact directory should now be empty
     // (everything moved into evidence/); clearing it avoids an orphaned,
@@ -287,7 +296,7 @@ export async function markRunAccessed(runId: string): Promise<void> {
     }
 
     record.lastAccessedAt = new Date().toISOString();
-    await writeRunRecord(record);
+    await writeRunRecord(runId, record);
 }
 
 export async function setRunPinned(runId: string, pinned: boolean): Promise<RunRecord | null> {
@@ -298,34 +307,7 @@ export async function setRunPinned(runId: string, pinned: boolean): Promise<RunR
     }
 
     record.pinned = pinned;
-    await writeRunRecord(record);
-    return record;
-}
-
-/**
- * Manual archiving: deletes only evidence/. run.json and suite.spec.ts (and
- * therefore history, coverage numbers, and diffing) keep working afterward.
- */
-export async function archiveRun(runId: string): Promise<RunRecord | null> {
-    const record = await loadRunRecord(runId);
-
-    if (!record) {
-        return null;
-    }
-
-    await rm(runEvidenceDir(runId), { recursive: true, force: true }).catch(() => { });
-    record.retention = "archived";
-    record.artifactFiles = {};
-    await writeRunRecord(record);
-    return record;
-}
-
-function testTitlesWithStatus(record: RunRecord, status: "Failed" | "Passed"): Set<string> {
-    const titles = (record.result.report?.execution ?? [])
-        .filter((execution) => execution.status === status)
-        .map((execution) => execution.title);
-
-    return new Set(titles);
+    return (await writeRunRecord(runId, record)) ? record : null;
 }
 
 /**
@@ -338,68 +320,4 @@ function testTitlesWithStatus(record: RunRecord, status: "Failed" | "Passed"): S
 export function suiteIdentity(record: Pick<RunRecord, "baseUrl" | "selectedPractices" | "runMode">): string {
     const runType = record.runMode?.kind === "comprehensive" ? `comprehensive:${record.runMode.area}` : "standard";
     return JSON.stringify([record.baseUrl || "", [...(record.selectedPractices ?? [])].sort(), runType]);
-}
-
-/**
- * On-demand sweep (Decision 5): a non-pinned run becomes eligible for
- * automatic archiving once a newer run of the same suite exists AND every
- * one of its own failing tests ran and passed in that newest run - i.e. it
- * isn't the only evidence for a defect nobody has shown fixed. Not a
- * scheduler; this runs once per call, triggered by an API call or manual
- * command.
- *
- * TFP-198 (GitHub issue #2; owner decision, 2026-10-13): only positive evidence clears
- * a failure. A failing title that is absent from the newest run, or skipped,
- * Not run, Blocked, Flaky or failing there, keeps the older run - and its
- * evidence - as it is (Decision 1). Before, "not failing in the newest run"
- * counted as fixed, so a later audit that never ran the test deleted the
- * only evidence of an open defect. Runs are compared only within one suite
- * identity (Decision 2).
- */
-export async function sweepAutomaticArchiving(): Promise<string[]> {
-    const records = await listRunRecords();
-    const bySuite = new Map<string, RunRecord[]>();
-
-    for (const record of records) {
-        const key = suiteIdentity(record);
-        const group = bySuite.get(key);
-
-        if (group) {
-            group.push(record);
-        } else {
-            bySuite.set(key, [record]);
-        }
-    }
-
-    const archivedIds: string[] = [];
-
-    for (const group of bySuite.values()) {
-        if (group.length < 2) {
-            continue;
-        }
-
-        const sorted = [...group].sort(
-            (a, b) => new Date(a.finishedAt).getTime() - new Date(b.finishedAt).getTime()
-        );
-        const newest = sorted[sorted.length - 1];
-        const newestPassingTitles = testTitlesWithStatus(newest, "Passed");
-
-        for (const candidate of sorted.slice(0, -1)) {
-            if (candidate.retention === "archived" || candidate.pinned) {
-                continue;
-            }
-
-            const candidateFailingTitles = testTitlesWithStatus(candidate, "Failed");
-            const stillOpen = [...candidateFailingTitles].some((title) => !newestPassingTitles.has(title));
-
-            if (stillOpen) {
-                continue;
-            }
-
-            await archiveRun(candidate.runId);
-            archivedIds.push(candidate.runId);
-        }
-    }
-
-    return archivedIds;
 }

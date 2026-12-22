@@ -2,11 +2,9 @@
  * Tests for the runId path-traversal guard on PATCH /api/runs
  * (TFP-066, Phase 24 reliability audit).
  *
- * The sharpest version of this finding: `archive: true` calls
- * `rm(runEvidenceDir(runId), { recursive: true, force: true })` - an
- * unvalidated runId here is a real deletion risk, not just a read risk.
- * Proven by planting a real directory OUTSIDE RUNS_ROOT that a successful
- * traversal would delete, and asserting it survives the request.
+ * The sharpest version of this finding was `archive: true`, which deleted a run's evidence/: an unvalidated runId
+ * there was a real deletion risk. TFP-325 (Phase 49) removed that action; the canary test stays, so a request that
+ * still sends it can't delete anything outside RUNS_ROOT either.
  *
  * Requires the bundler-style "@/" alias and "next/server" resolution that
  * route.ts uses at runtime - run via:
@@ -24,7 +22,8 @@ import { randomUUID } from "node:crypto";
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-runs-route-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { PATCH } = await import("./route.ts");
+const routeModule = await import("./route.ts");
+const { PATCH } = routeModule;
 const { NextRequest } = await import("next/server");
 
 after(() => {
@@ -69,17 +68,31 @@ test("PATCH /api/runs pinned: traversal-shaped runId is rejected with 400", asyn
 });
 
 test("PATCH /api/runs: null-byte-embedded runId is rejected with 400", async () => {
-    const res = await PATCH(patchRequest({ runId: `${randomUUID()}\u0000.txt`, archive: true }));
+    const res = await PATCH(patchRequest({ runId: `${randomUUID()}\u0000.txt`, pinned: true }));
     const body = await res.json();
 
     assert.equal(res.status, 400);
     assert.equal(body.error, "runId must be a valid UUID");
 });
 
-test("PATCH /api/runs archive: a real but unknown UUID is unaffected by the validator (404, not 400)", async () => {
-    const res = await PATCH(patchRequest({ runId: randomUUID(), archive: true }));
+test("PATCH /api/runs pinned: a real but unknown UUID is unaffected by the validator (404, not 400)", async () => {
+    const res = await PATCH(patchRequest({ runId: randomUUID(), pinned: true }));
     const body = await res.json();
 
     assert.equal(res.status, 404);
     assert.equal(body.error, "Run not found");
+});
+
+test("TFP-325 (Phase 49, review item 13): archive: true is gone; a run's evidence stays, and POST has no sweep", async () => {
+    const runId = randomUUID();
+    const evidence = join(setting("RUNS_ROOT")!, runId, "evidence");
+    await mkdir(evidence, { recursive: true });
+    await writeFile(join(evidence, "trace.zip"), "trace", "utf8");
+    await writeFile(join(setting("RUNS_ROOT")!, runId, "run.json"), JSON.stringify({ runId, pinned: false, retention: "full", artifactFiles: {} }), "utf8");
+
+    const res = await PATCH(patchRequest({ runId, archive: true }));
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "pinned (boolean) is required");
+    assert.ok(existsSync(join(evidence, "trace.zip")), "nothing is deleted");
+    assert.equal("POST" in routeModule, false, "POST /api/runs (the sweep) is no longer a route");
 });

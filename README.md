@@ -39,34 +39,56 @@ database dependency): `run.json` (the config that produced it plus the
 full result/report), `suite.spec.ts` (the exact code that was executed),
 and `evidence/` (trace/video/screenshot files, moved out of Playwright's
 shared, reusable output directory so a later run can't overwrite them).
-This survives a server restart — the in-memory job map only serves runs
-that are still in flight; a finished run's report and evidence are read
-back from `runs/<runId>/` regardless of process lifetime.
+This survives a server restart: a finished run's report and evidence are
+read back from `runs/<runId>/` regardless of process lifetime. The server
+also keeps the 20 most recently saved runs in memory (TFP-323), and serves
+those from there.
 
 Runs have a tiered retention state:
 
 - **Full** (default): everything is kept — `run.json`, `suite.spec.ts`,
   and `evidence/`.
-- **Archived**: `evidence/` is deleted; `run.json` and `suite.spec.ts` are
-  kept in full, so history, coverage numbers, and diffing keep working.
-  Nothing about a run's pass/fail record or config is ever deleted by
-  archiving, only the heavy replay evidence.
-- **Pinned**: a hard override set by an explicit user action. A pinned run
-  is never auto-archived, regardless of any other rule.
+- **Archived**: `evidence/` was cleared; `run.json` and `suite.spec.ts` are
+  kept in full, so history, comparisons and baselines keep working. Nothing
+  about a run's pass/fail record or config is ever deleted, only the heavy
+  replay evidence. A cleared file's link in the report says "Evidence
+  cleared".
+- **Pinned**: set through `PATCH /api/runs` (`{ runId, pinned }`). A pinned
+  run keeps its evidence whatever any other rule says.
 
-A non-pinned run becomes eligible for **automatic archiving** once (a) a
-newer run of the same suite exists — the same `baseUrl`, the same selected
-practices and the same run type (Standard, or Comprehensive for one area)
-— and (b) every one of its failing tests, if any, ran and passed in that
-newest run. A failing test the newer run didn't run, skipped, or that
-failed, was blocked or was flaky there keeps the older run and its
-evidence: only a passing re-test shows a defect fixed (TFP-198, GitHub
-issue #2). Automatic archiving runs as an on-demand sweep, not a
-background daemon; nothing is archived until the sweep is triggered.
+**Which runs keep their evidence** (Phase 49, D29; `src/lib/run/retention.ts`).
+A run keeps its evidence for 30 days from its `finishedAt`. After that it
+keeps it only if it is pinned, or it holds the **newest evidence of a
+failure not shown fixed**:
+
+- one failure is the same suite, browser and full title. The same suite is
+  the same site, areas (in any order) and run type, and also the same audit
+  mode, interactive switch and login, so two sites never share a failure;
+- a failure is shown fixed only when every result of that test in the newest
+  run of its suite passed. Absent, skipped, Not run, Blocked, Flaky or
+  failing there is not fixed (TFP-198, GitHub issue #2);
+- the newest evidence is the newest run in which the test failed and whose
+  `evidence/` has a file of that test on disk. A run whose record lists files
+  that aren't there never counts.
+
+A run is also kept, and never cleared, when its `run.json` is unreadable or
+names another run, its folder or `evidence/` is a link or junction, its
+`finishedAt` is unreadable or in the future, or a file it lists is still
+outside `evidence/`. Only the run's own `evidence/` folder is ever deleted,
+by the folder's name, and the run is marked archived only once the folder
+is gone from the disk; a file held open leaves it "full" for the next
+clean-up.
+
+**Nothing runs this rule yet.** The clean-up, with the tester's approval
+first, comes with TFP-326. `PATCH /api/runs` with `archive: true` and
+`POST /api/runs` with `action: "sweep"` were removed in TFP-325: the first
+deleted a run's evidence at once, with no approval, and nothing called
+either.
 
 Run storage assumes **one Mr Onion process at a time** on a `runs/`
 directory: nothing locks a record, so two processes could lose one
-another's pin or archive. Each `run.json` is written to a temporary file
+another's pin or verdict. A record is only ever written to the folder it
+was read from, and only when its `runId` is that folder's name. Each `run.json` is written to a temporary file
 and renamed into place, so an interrupted write leaves the previous record,
 never a truncated one.
 

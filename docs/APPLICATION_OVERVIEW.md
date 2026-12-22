@@ -133,7 +133,9 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
 
 - **No database.** Runs are folders (`run.json`, the executed
   `suite.spec.ts`, `evidence/`), written atomically; one Mr Onion process
-  per data folder.
+  per data folder. Phase 49 (D29) decides which runs keep their evidence
+  after 30 days (`src/lib/run/retention.ts`); reports always stay, and the
+  clean-up that applies it, with the tester's approval, comes with TFP-326.
 - **Async runs.** `POST /api/run` returns a job (202); the UI polls
   `GET /api/run`. Concurrency is by worker count with per-host request caps
   (Phase 39).

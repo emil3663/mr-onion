@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { originOf } from "@/lib/ownership/confirmation";
-import { archiveRun, isValidRunId, listRunRecords, setRunPinned, sweepAutomaticArchiving } from "@/lib/run/persistence";
+import { isValidRunId, listRunRecords, setRunPinned } from "@/lib/run/persistence";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,8 +17,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ origin, runs: records.filter((record) => originOf(record.baseUrl) === origin) });
 }
 
+/**
+ * PATCH /api/runs { runId, pinned }: pins or unpins a saved run. TFP-325 (Phase 49, review item 13; Emil,
+ * 2026-12-22): `archive: true`, which deleted any run's evidence at once with no approval, is gone, and so is
+ * POST's `action: "sweep"`. Evidence is removed only by Phase 49's clean-up.
+ */
 export async function PATCH(req: NextRequest) {
-    const { runId, pinned, archive } = await req.json().catch(() => ({}));
+    const { runId, pinned } = await req.json().catch(() => ({}));
 
     if (!runId || typeof runId !== "string") {
         return NextResponse.json({ error: "runId is required" }, { status: 400 });
@@ -28,36 +33,10 @@ export async function PATCH(req: NextRequest) {
         return NextResponse.json({ error: "runId must be a valid UUID" }, { status: 400 });
     }
 
-    if (archive === true) {
-        const record = await archiveRun(runId);
-
-        if (!record) {
-            return NextResponse.json({ error: "Run not found" }, { status: 404 });
-        }
-
-        return NextResponse.json(record);
+    if (typeof pinned !== "boolean") {
+        return NextResponse.json({ error: "pinned (boolean) is required" }, { status: 400 });
     }
 
-    if (typeof pinned === "boolean") {
-        const record = await setRunPinned(runId, pinned);
-
-        if (!record) {
-            return NextResponse.json({ error: "Run not found" }, { status: 404 });
-        }
-
-        return NextResponse.json(record);
-    }
-
-    return NextResponse.json({ error: "pinned (boolean) or archive: true is required" }, { status: 400 });
-}
-
-export async function POST(req: NextRequest) {
-    const { action } = await req.json().catch(() => ({}));
-
-    if (action !== "sweep") {
-        return NextResponse.json({ error: "Only the 'sweep' action is supported" }, { status: 400 });
-    }
-
-    const archivedRunIds = await sweepAutomaticArchiving();
-    return NextResponse.json({ archivedRunIds });
+    const record = await setRunPinned(runId, pinned);
+    return record ? NextResponse.json(record) : NextResponse.json({ error: "Run not found" }, { status: 404 });
 }
