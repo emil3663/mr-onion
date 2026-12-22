@@ -104,6 +104,27 @@ override older wording below. Numbers in brackets are the findings.
 18. **GitHub Action users get `cleanEvidence` with the release that has it**
     (19). `CI_INTEGRATION.md` says so.
 
+**Added at TFP-325's verification (planning session, 2026-12-22, on
+`7e22956`)**
+19. **A read error is never "not there".** Only a missing file or folder
+    (`ENOENT`) counts as absent. Any other error reading a run's evidence
+    keeps that run. If any run's `run.json` can't be read for another
+    reason than being missing or corrupt, the clean-up removes nothing this
+    time and says so: a suite can't be judged with a run missing. Found by
+    making `evidence/` unreadable: the only evidence of an open failure was
+    judged "clear".
+20. **Runs are read a few at a time.** Read all at once, 1,500 runs with a
+    limit of 256 open files gave 1,266 "unreadable".
+21. **One badly shaped record doesn't stop the others,** the same as a
+    corrupt one (attack 6): it is kept, and the rest are judged.
+22. **Only a video, trace or screenshot counts as evidence** when deciding
+    which run holds the newest. Playwright's `error-context.md` alone
+    doesn't.
+23. **Two newest runs with the same `finishedAt`** are read together: a
+    test is shown fixed only if it passed in both.
+24. **A newer run saved between the decision and a delete** needs no check
+    of its own: no clean-up works while a run is going (item 11).
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
