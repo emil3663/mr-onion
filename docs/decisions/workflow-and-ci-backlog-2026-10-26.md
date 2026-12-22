@@ -8,7 +8,8 @@ can be picked up between Phase 39's tickets, after TFP-157's verification.
 **Ticket numbers:** TFP-244 to TFP-257, allocated against `main` at
 `8e93998` (highest then: TFP-243); TFP-259 and TFP-260 added 2026-10-27
 (TFP-258 was taken meanwhile); TFP-261 and TFP-262 added 2026-10-27; TFP-268 to TFP-270
-added 2026-11-03 (highest then: TFP-267); TFP-271 added 2026-11-04; TFP-272 added 2026-11-08. Re-check before committing; renumber if
+added 2026-11-03 (highest then: TFP-267); TFP-271 added 2026-11-04; TFP-272 added 2026-11-08; TFP-324
+added 2026-12-22 (highest then: TFP-323). Re-check before committing; renumber if
 another session took any of them.
 
 **Why this exists:**
@@ -1937,6 +1938,82 @@ Moved word for word from [`docs/test-plan/GEN.md`](../test-plan/GEN.md) by TFP-2
   and treat it as read-only there.
 - **Dependencies:** none; build between tickets, when the main clone has
   no uncommitted work.
+
+---
+
+### TFP-324 - Make the nightly green again, and check for dead code on every pull request (added 2026-12-22)
+
+- **Phase:** None — first, before D29's decision record
+- **Priority:** P1
+- **Risk:** ordinary. The one new owner decision (part 3) adds an existing
+  check to an existing workflow; its consequence is written there, so there
+  is no separate design check.
+- **Suggested labels:** `ci`, `bug`
+- **Problem it solves:** the nightly has been red since 2026-12-08 (issue
+  #115, runs 78 to 92; last green run 77 at `9149874`), and a check that is
+  always red hides the next failure. Checked by the planning session on
+  2026-12-22 against the raw job logs, git and GitHub's API:
+  - **Dead code, every red night.** `npx knip` reports two unused exports,
+    `SANDBOX_DEFAULT_TIMEOUT_MS` and `SANDBOX_PROXY_STOP_SECONDS`, both in
+    the re-export at `src/lib/sandbox/sandbox.ts:43`. `c89cb68`
+    (2026-12-08) added it when the constants moved to `proxy-container.ts`;
+    nothing imports either name from `sandbox.ts`.
+  - **The issue's commit list, since 2026-12-09.** Each comment says
+    `spawnSync gh ENOBUFS` instead of listing the commits since the last
+    green run. `scripts/nightly-email/notify.mjs:74` reads GitHub's whole
+    compare response, patches included, through an `execFileSync` with no
+    `maxBuffer`. Inferred cause: Node's default limit of 1,048,576 bytes.
+    The response was about 624 KB on the last night that worked and about
+    1.23 MB on the first that failed. The range grows until a night is
+    green, so it fails when the list is needed most.
+  - **Nothing earlier runs knip.** It runs only in the nightly, so
+    `c89cb68` passed PR Validation and reached `main`.
+  - **Not part of this ticket:** the unit failure of runs 82 to 89 was a
+    stale expectation, already fixed by `a922fe8`.
+- **Scope:**
+  1. Remove the two names from the re-export at `sandbox.ts:43`. The
+     constants, and `sandbox.ts`'s own import on line 42, stay.
+  2. `notify.mjs` asks `gh` for only what the issue uses: `total_commits`,
+     and each commit's sha and subject (`gh api … --jq`, as the
+     default-branch call already does). Rejected: raising `maxBuffer`,
+     which moves the limit and still downloads every patch into memory.
+  3. `npx knip` runs in PR Validation, straight after lint (owner decision,
+     2026-12-22). It took about 1.4 s in run 92. **Consequence:** an unused
+     file, export or dependency blocks a pull request until it is removed
+     or given a reason in `knip.jsonc`. The nightly job stays: it also
+     covers `main` as it stands. Rejected: nightly only, which left `main`
+     red for two weeks.
+  4. The docs that list what PR Validation runs, in the same commit as
+     part 3: `README.md` (the "PR validation workflow runs…" line),
+     `docs/QUALITY_GATES.md` §3 (the Dependabot rule's list), the
+     workflow's two comment texts, and TST-04 in `docs/test-plan/TST.md`.
+     TST-07 gains the large-range case with part 2.
+- **Out of scope:** any other knip finding or `knip.jsonc` rule, including
+  its `.css` configuration hint, which fails nothing; whether a gate or a
+  version tag needs a green nightly (a separate owner decision).
+- **Acceptance criteria:**
+  - **Red first, part 3:** the pull request's first push adds only the knip
+    step, and PR Validation fails on it naming the two exports. The next
+    push removes them and it passes. Both runs are linked in the commit
+    body or the pull request.
+  - **Red first, part 2:** a test in `scripts/nightly-email/issue.test.mjs`
+    where the full compare response is over 1,048,576 bytes fails on the
+    old code with `ENOBUFS`, and passes with the change, listing the
+    commits.
+  - **The real `gh`, part 2:** the fake `gh` can't prove the `--jq`
+    expression. The new call, run read-only against
+    `9149874…c50f2aa`, returns 130 commits with their subjects; its size in
+    bytes and first and last lines are quoted.
+  - A failed compare call still gives an issue that says why, as today.
+  - `npx knip` exits 0 on the branch; `tsc`, eslint and
+    `scripts/nightly-email`'s tests pass.
+  - **On `main`:** a manually dispatched nightly passes every job and
+    closes #115 itself. The dispatch needs the owner's go-ahead, and
+    nobody closes the issue by hand.
+- **Full suites:** not needed locally. Part 1 changes no behaviour (`tsc`
+  shows an import that breaks), and the dispatched nightly runs the unit
+  suite and the template check on the merged code.
+- **Dependencies:** none.
 
 ---
 
