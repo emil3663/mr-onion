@@ -45,6 +45,7 @@
         { "path": "scripts/nightly-email/", "line": "TESTFORGE_SMTP_PASSWORD|testforgeapp", "why": "owner decision: the old mailbox and its secret stay (Decisions 4 and 9)" },
         { "path": "SECURITY.md", "line": "emil3663/testforge", "why": "owner decision: the old repo name is never taken again, so its redirect lasts (Decision 10)" },
         { "path": "CLAUDE.md", "line": "~/testforge-wsl", "why": "owner decision: the WSL clone's folder on the owner's machine keeps its name (Decision 4)" },
+        { "path": "docs/HANDOVER_PLANNING_2026-12-22.md", "line": "repos\\\\testforge", "why": "owner decision (Emil, 2026-12-22): the main clone's folder on the owner's machine keeps its name" },
 
         { "path": "TEST_PLAN.md", "line": "^9\\. \\*\\*The local \\(Ollama\\) model's suites compile", "why": "history: Phase 31's measurements on the model as it was tagged then" },
         { "path": "docs/test-plan/", "line": "^\\| (CI-(12|19|2[0-3])|GEN-(28|54|109|11[0-2])|RUN-5[0-3]|RPT-22|TST-08) \\|", "why": "history and compatibility: CI-12, GEN-28 and GEN-54 record runs under the old names; Phase 48's own cases test that the old names still work" },
