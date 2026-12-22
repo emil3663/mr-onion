@@ -8,7 +8,8 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. In progress: TFP-325 done.**
+below. In progress: TFP-325 and TFP-326 done; Gate A passed (planning
+session, 2026-12-23).**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -152,6 +153,26 @@ override older wording below. Numbers in brackets are the findings.
 28. **The approved daily clean-up is tested end to end in TFP-327's
     regression cases:** a real run from the app, then old evidence gone.
     TFP-326 checks the route's call only by reading its source.
+
+**Added at Gate A (planning session, 2026-12-23), for TFP-327**
+29. **What the screens say where the wireframes are silent.** Same places,
+    plain words, no new controls:
+    - **The card, runs that couldn't be read:** "<n> saved runs couldn't be
+      read, so nothing is cleared for now." The approve button isn't
+      offered.
+    - **The card, evidence that couldn't be read:** "<n> runs are kept
+      because their evidence couldn't be read."
+    - **The card, stopped early:** "Stopped when a run started: <runs>,
+      <size> removed so far. It carries on after the next run."
+    - **The card, a run going:** "A run is going. You can clean up when it
+      has finished."
+    - **A site's warning, runs that couldn't be read:** "<n> saved runs
+      couldn't be read, so this list may be missing failures."
+    - **The set changed since the card was shown:** "This has changed since
+      you opened it, so nothing was removed. Here are the new numbers."
+30. **The owner's first look** (`QUALITY_GATES.md` §4) is at TFP-327, before
+    TFP-328, on a temporary runs folder with sample runs, so every button
+    can be pressed safely. The real folder waits for Gate B.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -468,6 +489,13 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-326 — Approval, preview, the daily clean-up and clearing one site
 
+- **Status:** Done and verified (planning session, 2026-12-22 and 23, on
+  `a83b92f`; only tests changed after it, to `02a4d4c`; PR #165). First
+  refused on `f032055`: a test broken on Linux, and failures left out of a
+  site's warning (review item 26). Three faults were found while it was
+  being built, before that: "Turn off" undone by a clean-up under way, a
+  clean-up carrying on beside a new run, and the approval saved only after
+  the delete.
 - **Phase:** 49 · **Priority:** P0 · **Labels:** `storage`, `enhancement`
 - **Problem it solves:** the rule needs the tester's approval before it
   removes anything, and a way to clear a site they no longer need.
@@ -525,6 +553,25 @@ older repeats of unfixed failures. It needs the approval too.
 ## Suggested Milestone Gates
 
 ### Gate A — It is safe to delete
+
+**Passed (planning session, 2026-12-23), on `02a4d4c`.** Evidence:
+`benchmarks/2026-12-22-phase-49-gate-a/`.
+- **The attacks:** all nine, and the review's tests, red then green; the
+  planning session's own attacks repeated on both tickets.
+- **The real `runs/`, read only:** the preview gives the planning session's
+  own count, 1,513 runs, 1,299.6 MB, to clear and 70 runs, 321.9 MB, kept
+  as newest evidence. The folder is identical before and after, its
+  modified time included. No approval exists there.
+- **The suites, more than this gate asks:** unit 1,354 passed, 0 failed, 7
+  skipped; regression 142 passed; `check:template-unchanged` against
+  v0.6.0, 172 of 172 identical; nightly 95 on Linux green (1,355 passed, 0
+  failed, 6 skipped).
+- **Two earlier attempts failed on tests, not the product:** a test that
+  didn't wait for its own clean-up, and a sandbox test that allowed only
+  one of the two ways Docker reports a stop. Each was reproduced, then
+  fixed. The second also gave D92.
+
+What it asked:
 - TFP-325 and TFP-326 independently verified, with every attack's red and
   green output.
 - The preview on the development machine's real `runs/` matches the
