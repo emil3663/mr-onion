@@ -66,16 +66,21 @@ failure not shown fixed**:
   mode, interactive switch and login, so two sites never share a failure;
 - a failure is shown fixed only when every result of that test in the newest
   run of its suite passed. Absent, skipped, Not run, Blocked, Flaky or
-  failing there is not fixed (TFP-198, GitHub issue #2);
+  failing there is not fixed (TFP-198, GitHub issue #2). Two newest runs
+  with the same `finishedAt` are read together: it must pass in both;
 - the newest evidence is the newest run in which the test failed and whose
-  `evidence/` has a file of that test on disk. A run whose record lists files
+  `evidence/` has a video, trace or screenshot of that test on disk
+  (`error-context.md` alone doesn't count). A run whose record lists files
   that aren't there never counts.
 
-A run is also kept, and never cleared, when its `run.json` is unreadable or
-names another run, its folder or `evidence/` is a link or junction, its
+A run is also kept, and never cleared, when its `run.json` is missing,
+corrupt or shaped wrong, or names another run, its folder or `evidence/` is a link or junction, its
 `finishedAt` is unreadable or in the future, or a file it lists is still
-outside `evidence/`. A run whose `evidence/` is a link still counts as its
-suite's newest run. Only the run's own `evidence/` folder is ever deleted,
+outside `evidence/`, or its `evidence/` can't be read. A run whose
+`evidence/` is a link still counts as its suite's newest run. If any run's
+folder or `run.json` can't be read for another reason (only a missing file
+counts as missing), nothing is cleared that time, and the result says how
+many. Runs are read eight at a time. Only the run's own `evidence/` folder is ever deleted,
 by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up.

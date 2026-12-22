@@ -36,6 +36,7 @@
     // Imported from src/app/globals.css, which knip doesn't follow.
     "tailwindcss"
   ],
-  // scripts/benchmark-local-models.mjs runs the machine's own Ollama, which isn't an npm package.
-  "ignoreBinaries": ["ollama"]
+  // scripts/benchmark-local-models.mjs runs the machine's own Ollama, which isn't an npm package; the retention
+  // tests deny reads with Windows' own icacls (TFP-325, review item 19).
+  "ignoreBinaries": ["ollama", "icacls"]
 }

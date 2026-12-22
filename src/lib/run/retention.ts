@@ -5,13 +5,14 @@
 //   readSavedRuns   reads runs/ and deletes nothing;
 //   decideRetention the rule itself (Decisions 2 and 3, the review's items 1 to 3), a pure function of those reads
 //                   and the time;
-//   clearEvidence   reads each run to clear again, re-checks it, removes its evidence/ and says what it did.
+//   clearRunEvidence reads each run to clear again, re-checks it, removes its evidence/ and says what it did.
 // Nothing here decides *when* to clean up or asks for an approval: that is TFP-326's, for the app, and TFP-328's,
 // for the command (review item 10).
 
 import { createHash } from "crypto";
 import { lstat, readdir, readFile, realpath, rm } from "fs/promises";
 import { join, resolve } from "path";
+import { inferArtifactType } from "@/lib/report/artifacts";
 import { runJobs } from "@/lib/run/jobs";
 import {
     isValidRunId,
@@ -28,8 +29,13 @@ export const EVIDENCE_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 export interface SavedRun {
     /** The folder's name: the run's id everywhere (review item 4), never the runId inside run.json. */
     folder: string;
-    /** null when run.json is missing, unreadable or not JSON. */
+    /** null when run.json is missing, not JSON or shaped wrong (review item 21), or couldn't be read (see readError). */
     record: RunRecord | null;
+    /**
+     * Review item 19: the folder or its run.json couldn't be read for a reason other than being missing or corrupt
+     * (the error's code). A suite can't be judged with a run missing, so no clean-up removes anything while one is.
+     */
+    readError?: string;
     /** The run folder or its evidence/ is a symbolic link or junction (review item 5). */
     linked: boolean;
     /** null when there is no evidence/ folder (or it is a link). */
@@ -39,10 +45,15 @@ export interface SavedRun {
         onDisk: Set<string>;
         /** A file the record lists is on disk outside evidence/, e.g. left by a failed move (review item 7). */
         outside: boolean;
+        /** Review item 19: evidence/ couldn't be read for a reason other than a file being missing. */
+        unreadable: boolean;
     } | null;
 }
 
 export type KeepReason =
+    | "couldn't be read"
+    | "another run couldn't be read"
+    | "evidence unreadable"
     | "unreadable"
     | "not its folder"
     | "linked"
@@ -81,15 +92,36 @@ const isFailing = (status: string) => status === "Failed" || status === "Blocked
 
 const executionsOf = (record: RunRecord) => record.result?.report?.execution ?? [];
 
+/** Review item 22: only a video, trace or screenshot is evidence when finding the newest; error-context.md isn't. */
+const isEvidence = (artifact: { artifactType?: unknown; fileName?: unknown }) =>
+    ["video", "trace", "screenshot"].includes(typeof artifact.artifactType === "string" ? artifact.artifactType : inferArtifactType(String(artifact.fileName ?? "")));
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isListOf = (value: unknown, item: (entry: unknown) => boolean) => value === undefined || value === null || (Array.isArray(value) && value.every(item));
+
+/**
+ * Review item 21: a record the rule can read without failing. Anything else is kept like a corrupt one (attack 6),
+ * and the rest are judged. Checks only what the rule reads; a field it doesn't read may be any shape.
+ */
+function wellShaped(record: unknown): record is RunRecord {
+    if (!isObject(record) || !isListOf(record.selectedPractices, (practice) => typeof practice === "string")) return false;
+    if (record.artifactFiles !== undefined && record.artifactFiles !== null && !isObject(record.artifactFiles)) return false;
+    const report = isObject(record.result) ? record.result.report : undefined;
+    const execution = isObject(report) ? report.execution : undefined;
+    return isListOf(execution, (entry) => isObject(entry) && isListOf(entry.artifacts, isObject));
+}
+
 /**
  * The reason a run is kept whatever the others say, or null. Shared by the rule and by the check made again just
  * before a delete (review item 8), so the two can't disagree.
  */
 function keptOnItsOwn(run: SavedRun, now: number): KeepReason | null {
+    if (run.readError) return "couldn't be read";
     if (run.linked) return "linked";
     if (!run.record) return "unreadable";
     if (typeof run.record.runId !== "string" || !sameId(run.record.runId, run.folder)) return "not its folder";
     if (finishedTime(run.record, now) === null) return "finished at unreadable or in the future";
+    if (run.evidence?.unreadable) return "evidence unreadable";
     if (run.evidence?.outside) return "evidence outside its folder";
     if (run.record.pinned === true) return "pinned";
     if (now - (finishedTime(run.record, now) ?? now) <= EVIDENCE_KEPT_MS) return "under 30 days";
@@ -114,14 +146,20 @@ export function decideRetention(runs: SavedRun[], now: number): RetentionDecisio
 
     const protectedFolders = new Set<string>();
     for (const [suite, group] of bySuite) {
-        const newest = group.reduce((a, b) => (finishedTime(b.record!, now)! > finishedTime(a.record!, now)! ? b : a));
         // Shown fixed: every record of that browser and title passed in the newest run. A title that both passed and
-        // failed there, or was absent, skipped, Not run, Blocked or Flaky, is not fixed.
-        const outcomes = new Map<string, boolean>();
-        for (const execution of executionsOf(newest.record!)) {
-            const key = failureKey(suite, execution.browser, execution.title);
-            outcomes.set(key, (outcomes.get(key) ?? true) && execution.status === "Passed");
-        }
+        // failed there, or was absent, skipped, Not run, Blocked or Flaky, is not fixed. Review item 23: runs sharing
+        // the newest finishedAt are read together, so a test is fixed only if it passed in each of them.
+        const newestTime = group.reduce((latest, run) => Math.max(latest, finishedTime(run.record!, now)!), -Infinity);
+        const newestRuns = group.filter((run) => finishedTime(run.record!, now) === newestTime);
+        const passedIn = newestRuns.map((run) => {
+            const passed = new Map<string, boolean>();
+            for (const execution of executionsOf(run.record!)) {
+                const key = failureKey(suite, execution.browser, execution.title);
+                passed.set(key, (passed.get(key) ?? true) && execution.status === "Passed");
+            }
+            return passed;
+        });
+        const isFixed = (key: string) => passedIn.every((passed) => passed.get(key) === true);
 
         // For each failure not shown fixed, the newest run whose failing test has a file of its own on disk.
         const holders = new Map<string, { time: number; folders: string[] }>();
@@ -131,8 +169,8 @@ export function decideRetention(runs: SavedRun[], now: number): RetentionDecisio
             for (const execution of executionsOf(run.record!)) {
                 if (!isFailing(execution.status)) continue;
                 const key = failureKey(suite, execution.browser, execution.title);
-                if (outcomes.get(key) === true) continue;
-                const hasFile = (execution.artifacts ?? []).some((artifact) => run.evidence!.onDisk.has(artifact.artifactId));
+                if (isFixed(key)) continue;
+                const hasFile = (execution.artifacts ?? []).some((artifact) => run.evidence!.onDisk.has(artifact.artifactId) && isEvidence(artifact));
                 if (!hasFile) continue;
                 const held = holders.get(key);
                 if (!held || time > held.time) holders.set(key, { time, folders: [run.folder] });
@@ -142,10 +180,13 @@ export function decideRetention(runs: SavedRun[], now: number): RetentionDecisio
         for (const held of holders.values()) for (const folder of held.folders) protectedFolders.add(folder);
     }
 
-    return runs.filter((run) => run.evidence || run.linked).map((run): RetentionDecision => {
+    // Review item 19: with any run that couldn't be read, nothing is cleared this time.
+    const blocked = runs.some((run) => run.readError);
+    return runs.filter((run) => run.evidence || run.linked || run.readError).map((run): RetentionDecision => {
         const bytes = run.evidence?.bytes ?? 0;
         const own = keptOnItsOwn(run, now);
         if (own) return { runId: run.folder, bytes, action: "keep", reason: own };
+        if (blocked) return { runId: run.folder, bytes, action: "keep", reason: "another run couldn't be read" };
         if (protectedFolders.has(run.folder)) return { runId: run.folder, bytes, action: "keep", reason: "newest evidence of an unfixed failure" };
         return { runId: run.folder, bytes, action: "clear" };
     });
@@ -160,25 +201,36 @@ export function summarizeRetention(decisions: RetentionDecision[]) {
         clear: { runs: clear.length, bytes: sum(clear) },
         keptNewest: { runs: newest.length, bytes: sum(newest) },
         keptPinned: { runs: decisions.filter((decision) => decision.action === "keep" && decision.reason === "pinned").length },
+        /** Review item 19: runs that couldn't be read; while there are any, nothing is cleared. */
+        notRead: decisions.filter((decision) => decision.action === "keep" && decision.reason === "couldn't be read").length,
         fingerprint: createHash("sha256").update(clear.map((decision) => decision.runId.toLowerCase()).sort().join("\n")).digest("hex"),
     };
 }
 
 // ---- Reading the disk ----
 
-const lstatOrNull = (path: string) => lstat(path).catch(() => null);
+/** Review item 19: only a missing file or folder (ENOENT) is "not there"; any other error is thrown, never taken as absent. */
+const ifThere = <T>(read: Promise<T>): Promise<T | null> =>
+    read.catch((error: NodeJS.ErrnoException) => {
+        if (error?.code === "ENOENT") return null;
+        throw error;
+    });
+const lstatIfThere = (path: string) => ifThere(lstat(path));
+
+/** Review item 20: how many runs are read at once, so a big runs/ never runs out of open files (one each at most). */
+const READ_AT_ONCE = 8;
 
 /** Real paths compared as Windows compares them: without regard to case. */
 const samePath = (a: string, b: string) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
 
 /** Total size of a folder's files, by lstat, never following a link (a link counts as its own small entry). */
 async function folderBytes(dir: string): Promise<number> {
-    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+    const entries = (await ifThere(readdir(dir, { withFileTypes: true }))) ?? [];
     let total = 0;
     for (const entry of entries) {
         const path = join(dir, entry.name);
         if (entry.isDirectory()) total += await folderBytes(path);
-        else total += (await lstatOrNull(path))?.size ?? 0;
+        else total += (await lstatIfThere(path))?.size ?? 0;
     }
     return total;
 }
@@ -204,62 +256,79 @@ function underEvidence(filePath: string, folder: string, evidenceDir: string): s
  */
 async function realFolders(folder: string): Promise<{ runDir: string; evidenceDir: string | null; evidenceLinked: boolean } | null> {
     const runDir = join(RUNS_ROOT, folder);
-    const realRoot = await realpath(RUNS_ROOT).catch(() => null);
-    const stats = await lstatOrNull(runDir);
+    const realRoot = await ifThere(realpath(RUNS_ROOT));
+    const stats = await lstatIfThere(runDir);
     if (!realRoot || !stats || stats.isSymbolicLink() || !stats.isDirectory()) return null;
-    if (!samePath(await realpath(runDir).catch(() => ""), join(realRoot, folder))) return null;
+    if (!samePath((await ifThere(realpath(runDir))) ?? "", join(realRoot, folder))) return null;
     const evidenceDir = join(runDir, "evidence");
-    const evidenceStats = await lstatOrNull(evidenceDir);
+    const evidenceStats = await lstatIfThere(evidenceDir);
     if (!evidenceStats) return { runDir, evidenceDir: null, evidenceLinked: false };
     const linked = { runDir, evidenceDir: null, evidenceLinked: true };
     if (evidenceStats.isSymbolicLink() || !evidenceStats.isDirectory()) return linked;
-    if (!samePath(await realpath(evidenceDir).catch(() => ""), join(realRoot, folder, "evidence"))) return linked;
+    if (!samePath((await ifThere(realpath(evidenceDir))) ?? "", join(realRoot, folder, "evidence"))) return linked;
     return { runDir, evidenceDir, evidenceLinked: false };
 }
 
+/** null when run.json is missing, not JSON or shaped wrong; any other read error is thrown (review items 19, 21). */
 async function readRecord(folder: string): Promise<RunRecord | null> {
-    const text = await readFile(join(RUNS_ROOT, folder, "run.json"), "utf8").catch(() => null);
+    const text = await ifThere(readFile(join(RUNS_ROOT, folder, "run.json"), "utf8"));
     if (!text) return null;
     try {
-        const record = JSON.parse(text) as RunRecord;
-        return record && typeof record === "object" ? record : null;
+        const record: unknown = JSON.parse(text);
+        return wellShaped(record) ? record : null;
     } catch {
         return null;
     }
 }
 
-/** One folder of runs/, read only. null when the name isn't a run id. */
-export async function readSavedRun(folder: string): Promise<SavedRun | null> {
-    if (!isValidRunId(folder)) return null;
-    const folders = await realFolders(folder);
-    if (!folders) {
-        // A link on the way: noted so it's kept and counted as kept, never read through.
-        return (await lstatOrNull(join(RUNS_ROOT, folder))) ? { folder, record: null, linked: true, evidence: null } : null;
-    }
-    const record = await readRecord(folder);
-    // A linked evidence/ is never read or cleared, but the run's results still count in judging its suite.
-    if (!folders.evidenceDir) return { folder, record, linked: folders.evidenceLinked, evidence: null };
+/** What evidence/ holds for the record. Throws on any read error but a missing file (review item 19). */
+async function readEvidence(record: RunRecord | null, folder: string, evidenceDir: string): Promise<NonNullable<SavedRun["evidence"]>> {
     const onDisk = new Set<string>();
     let outside = false;
     for (const [artifactId, file] of Object.entries(record?.artifactFiles ?? {})) {
         if (typeof file?.filePath !== "string") continue;
-        const path = underEvidence(file.filePath, folder, folders.evidenceDir);
+        const path = underEvidence(file.filePath, folder, evidenceDir);
         if (path) {
-            if ((await lstatOrNull(path))?.isFile()) onDisk.add(artifactId);
-        } else if (await lstatOrNull(resolve(file.filePath))) {
+            if ((await lstatIfThere(path))?.isFile()) onDisk.add(artifactId);
+        } else if (await lstatIfThere(resolve(file.filePath))) {
             outside = true;
         }
     }
-    return { folder, record, linked: false, evidence: { bytes: await folderBytes(folders.evidenceDir), onDisk, outside } };
+    return { bytes: await folderBytes(evidenceDir), onDisk, outside, unreadable: false };
 }
 
-/** Every folder of runs/ named as a run id, read only. */
+/**
+ * One folder of runs/, read only. null when the name isn't a run id or nothing is there. A folder or run.json that
+ * can't be read comes back with readError, and evidence that can't be read as unreadable (review item 19).
+ */
+export async function readSavedRun(folder: string): Promise<SavedRun | null> {
+    if (!isValidRunId(folder)) return null;
+    try {
+        const folders = await realFolders(folder);
+        if (!folders) {
+            // A link on the way: noted so it's kept and counted as kept, never read through.
+            return (await lstatIfThere(join(RUNS_ROOT, folder))) ? { folder, record: null, linked: true, evidence: null } : null;
+        }
+        const record = await readRecord(folder);
+        // A linked evidence/ is never read or cleared, but the run's results still count in judging its suite.
+        if (!folders.evidenceDir) return { folder, record, linked: folders.evidenceLinked, evidence: null };
+        const evidence = await readEvidence(record, folder, folders.evidenceDir).catch(() => ({ bytes: 0, onDisk: new Set<string>(), outside: false, unreadable: true }));
+        return { folder, record, linked: false, evidence };
+    } catch (error) {
+        return { folder, record: null, linked: false, evidence: null, readError: (error as NodeJS.ErrnoException)?.code ?? "unknown" };
+    }
+}
+
+/** Every folder of runs/ named as a run id, read only, READ_AT_ONCE at a time (review item 20). */
 export async function readSavedRuns(): Promise<SavedRun[]> {
-    const entries = await readdir(RUNS_ROOT, { withFileTypes: true }).catch(() => []);
-    const runs = await Promise.all(
-        entries.filter((entry) => isValidRunId(entry.name) && (entry.isDirectory() || entry.isSymbolicLink())).map((entry) => readSavedRun(entry.name))
-    );
-    return runs.filter((run): run is SavedRun => run !== null);
+    const names = ((await ifThere(readdir(RUNS_ROOT, { withFileTypes: true }))) ?? [])
+        .filter((entry) => isValidRunId(entry.name) && (entry.isDirectory() || entry.isSymbolicLink()))
+        .map((entry) => entry.name);
+    const runs: SavedRun[] = [];
+    for (let at = 0; at < names.length; at += READ_AT_ONCE) {
+        for (const run of await Promise.all(names.slice(at, at + READ_AT_ONCE).map(readSavedRun))) if (run) runs.push(run);
+    }
+    return runs;
 }
 
 // ---- The delete ----
@@ -288,13 +357,16 @@ export async function clearRunEvidence(runId: string, now: number, options: { ma
     if (!run) return { runId, cleared: false, bytesFreed: 0, bytesLeft: 0, skipped: "unreadable" };
     const own = keptOnItsOwn(run, now);
     if (own) return { runId, cleared: false, bytesFreed: 0, bytesLeft: run.evidence?.bytes ?? 0, skipped: own };
-    const folders = await realFolders(runId);
-    if (!run.evidence || !folders?.evidenceDir) return { runId, cleared: false, bytesFreed: 0, bytesLeft: 0, skipped: "no evidence" };
+    if (!run.evidence) return { runId, cleared: false, bytesFreed: 0, bytesLeft: 0, skipped: "no evidence" };
+    // readSavedRun has just checked, by real path, that this is the run's own evidence/ folder and no link: it reports
+    // evidence only then. Not looked up again, so nothing between that read and the delete can throw.
+    const evidenceDir = join(RUNS_ROOT, run.folder, "evidence");
 
     const before = run.evidence.bytes;
-    await rm(folders.evidenceDir, { recursive: true, force: true, maxRetries: options.maxRetries ?? 10, retryDelay: 200 }).catch(() => undefined);
-    if (await lstatOrNull(folders.evidenceDir)) {
-        const left = await folderBytes(folders.evidenceDir);
+    await rm(evidenceDir, { recursive: true, force: true, maxRetries: options.maxRetries ?? 10, retryDelay: 200 }).catch(() => undefined);
+    // Gone only when the disk says ENOENT; a folder that can't even be looked at is still there (review items 6, 19).
+    if (await lstatIfThere(evidenceDir).catch(() => true)) {
+        const left = await folderBytes(evidenceDir).catch(() => before);
         return { runId, cleared: false, bytesFreed: Math.max(0, before - left), bytesLeft: left };
     }
 
@@ -316,6 +388,8 @@ export interface CleanupResult {
     notCleared: { runs: number; bytes: number };
     /** Cleared runs whose run.json couldn't be marked archived. */
     recordsNotMarked: number;
+    /** Review item 19: runs that couldn't be read. While there are any, nothing is cleared. */
+    notRead: number;
 }
 
 /**
@@ -324,7 +398,8 @@ export interface CleanupResult {
  */
 export async function clearOldEvidence(now: number, options: { maxRetries?: number } = {}): Promise<CleanupResult> {
     const decisions = decideRetention(await readSavedRuns(), now);
-    const result: CleanupResult = { clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0 };
+    const notRead = decisions.filter((decision) => decision.action === "keep" && decision.reason === "couldn't be read").length;
+    const result: CleanupResult = { clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead };
     for (const decision of decisions) {
         if (decision.action !== "clear") continue;
         const cleared = await clearRunEvidence(decision.runId, now, options);

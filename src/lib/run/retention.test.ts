@@ -1,120 +1,30 @@
 /**
- * Phase 49 (TFP-325): the evidence retention rule and the delete (src/lib/run/retention.ts).
+ * Phase 49 (TFP-325): the evidence retention rule (src/lib/run/retention.ts).
  *
  * MRONION_RUNS_ROOT points RUNS_ROOT at a fresh temporary folder, emptied before each test: nothing here reads or
- * writes the real runs/. Runs are written straight to disk as the app saves them, so the rule is tested on the same
- * shape it will meet, attacks included (a run.json that names another run, links and junctions, a file held open).
+ * writes the real runs/. Runs are written straight to disk as the app saves them (src/test-support/saved-runs.ts),
+ * so the rule is tested on the same shape it will meet.
  *
  * Run: node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/run/retention.test.ts
  */
 import assert from "node:assert";
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { chmod, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
-import { after, beforeEach, test } from "node:test";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import type { RunSpec, TestSpec } from "../../test-support/saved-runs.ts";
 
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-retention-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { clearOldEvidence, clearRunEvidence, decideRetention, readSavedRun, readSavedRuns, summarizeRetention } = await import("./retention.ts");
-const { RUNS_ROOT, loadRunRecord, setRunPinned, recordRunVerdict, markRunAccessed } = await import("./persistence.ts");
-
-const DAY = 24 * 60 * 60 * 1000;
-const NOW = Date.parse("2026-12-22T14:00:00Z");
-/** Real junctions on Windows (the review asked for them); a directory link elsewhere. */
-const LINK_TYPE = process.platform === "win32" ? "junction" : "dir";
+const { clearOldEvidence, clearRunEvidence, decideRetention, readSavedRuns, summarizeRetention } = await import("./retention.ts");
+const { RUNS_ROOT, loadRunRecord, setRunPinned } = await import("./persistence.ts");
+const { DAY, NOW, decide, emptyRunsRootBeforeEach, evidenceOf, saveRun } = await import("../../test-support/saved-runs.ts");
 
 after(() => rmSync(scratchRoot, { recursive: true, force: true }));
-beforeEach(async () => {
-    await rm(RUNS_ROOT, { recursive: true, force: true });
-    await mkdir(RUNS_ROOT, { recursive: true });
-});
-
-type Status = "Passed" | "Failed" | "Blocked" | "Flaky" | "Not run";
-interface TestSpec {
-    title: string;
-    status: Status;
-    browser?: string;
-    /** "on disk": listed and written under evidence/; "listed": in the record only; absent: no file. */
-    file?: "on disk" | "listed";
-}
-interface RunSpec {
-    folder?: string;
-    /** The runId inside run.json; the folder's name unless an attack says otherwise. */
-    runId?: string;
-    site?: string;
-    practices?: string[];
-    auditMode?: string;
-    interactive?: boolean;
-    login?: { loginUrl: string; usernameEnv: string } | null;
-    runMode?: unknown;
-    daysOld?: number;
-    finishedAt?: string;
-    pinned?: boolean;
-    tests: TestSpec[];
-    /** Extra files the record lists, by path, e.g. outside the run's folder. */
-    extraArtifactPaths?: string[];
-}
-
-/** Writes runs/<folder>/ as persistRunJob leaves it: run.json, suite.spec.ts and evidence/ when there are files. */
-async function saveRun(spec: RunSpec): Promise<string> {
-    const folder = spec.folder ?? randomUUID();
-    const dir = join(RUNS_ROOT, folder);
-    await mkdir(dir, { recursive: true });
-    const artifactFiles: Record<string, { filePath: string; fileName: string; contentType: string }> = {};
-    const execution = [];
-    for (const [index, testSpec] of spec.tests.entries()) {
-        const artifactId = `artifact-${index}`;
-        const artifacts = [];
-        if (testSpec.file) {
-            const filePath = join(dir, "evidence", `test-${index}`, "test-failed-1.png");
-            artifactFiles[artifactId] = { filePath, fileName: "test-failed-1.png", contentType: "image/png" };
-            artifacts.push({ artifactId, filePath: join(scratchRoot, ".playwright-runs", "old.png"), fileName: "test-failed-1.png", label: "Screenshot", artifactType: "screenshot", contentType: "image/png" });
-            if (testSpec.file === "on disk") {
-                await mkdir(join(dir, "evidence", `test-${index}`), { recursive: true });
-                await writeFile(filePath, Buffer.alloc(1000, 1));
-            }
-        }
-        execution.push({ id: `t${index}`, title: testSpec.title, browser: testSpec.browser ?? "chromium", status: testSpec.status, artifacts, suite: "s", area: "Functional", description: "", interactionType: null, duration: 1, remarks: "", rawMessage: "", reproductionSteps: [], order: index });
-    }
-    for (const [index, path] of (spec.extraArtifactPaths ?? []).entries()) {
-        artifactFiles[`extra-${index}`] = { filePath: path, fileName: "x", contentType: "text/plain" };
-    }
-    const finishedAt = spec.finishedAt ?? new Date(NOW - (spec.daysOld ?? 40) * DAY).toISOString();
-    const record = {
-        runId: spec.runId ?? folder,
-        baseUrl: spec.site ?? "https://shop.example",
-        description: "",
-        selectedPractices: spec.practices ?? ["functional"],
-        auditMode: spec.auditMode ?? "fast",
-        createdAt: finishedAt,
-        finishedAt,
-        pinned: spec.pinned ?? false,
-        retention: "full",
-        lastAccessedAt: null,
-        result: { runId: folder, runStatus: "failed", passed: false, output: "", duration: 1, report: { execution } },
-        artifactFiles,
-        contentProfile: null,
-        enableInteractive: spec.interactive ?? false,
-        login: spec.login ?? null,
-        ...(spec.runMode ? { runMode: spec.runMode } : {}),
-    };
-    await writeFile(join(dir, "run.json"), JSON.stringify(record, null, 2), "utf8");
-    await writeFile(join(dir, "suite.spec.ts"), `// suite of ${folder}\n`, "utf8");
-    return folder;
-}
-
-/** The rule over the given folders: folder -> "clear" or the reason it's kept. */
-async function decide(folders: string[], now = NOW) {
-    const runs = (await Promise.all(folders.map((folder) => readSavedRun(folder)))).filter((run) => run !== null);
-    return new Map(decideRetention(runs, now).map((decision) => [decision.runId, decision.action === "clear" ? "clear" : decision.reason]));
-}
-
-const evidenceOf = (folder: string) => join(RUNS_ROOT, folder, "evidence");
-const fileBytes = (path: string) => readFile(path).then((bytes) => bytes.toString("base64"), () => null);
+emptyRunsRootBeforeEach();
 
 // ---- Acceptance criteria 1: the rule ----
 
@@ -270,172 +180,55 @@ test("clearOldEvidence applies the rule to the folder and says what it cleared; 
     assert.deepEqual({ clear: preview.clear, keptNewest: preview.keptNewest }, { clear: { runs: 1, bytes: 1000 }, keptNewest: { runs: 1, bytes: 1000 } });
     assert.match(preview.fingerprint, /^[0-9a-f]{64}$/);
     assert.ok(!JSON.stringify(preview).includes("shop.example") && !JSON.stringify(preview).includes(repeat), "the summary names no site or run");
-    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0 });
+    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead: 0 });
     assert.equal(existsSync(evidenceOf(repeat)), false);
     assert.ok(existsSync(evidenceOf(newest)) && existsSync(evidenceOf(young)));
 });
 
-// ---- The attacks (record: "Invariants and attacks"; review items 4 to 6) ----
+// ---- Added at TFP-325's verification: the rule (review items 21 to 23) ----
 
-test("attack 1: a run.json whose runId names another run: the other run's evidence and run.json are untouched", async () => {
-    const victim = await saveRun({ daysOld: 10, tests: [{ title: "v", status: "Failed", file: "on disk" }] });
-    const attacker = await saveRun({ runId: victim, daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "a", status: "Passed" }] });
-    const victimJson = await fileBytes(join(RUNS_ROOT, victim, "run.json"));
-
-    assert.equal((await decide([attacker])).get(attacker), "not its folder", "not judged");
-    const cleared = await clearRunEvidence(attacker, NOW);
-    assert.equal(cleared.cleared, false, "not cleared");
-    await clearOldEvidence(NOW);
-    // Review item 4: no writer writes a record into another run's folder.
-    await setRunPinned(attacker, true);
-    await markRunAccessed(attacker);
-    await recordRunVerdict(attacker, { exitCode: 1, baselineRunId: null, newFailures: null, firstRun: false });
-
-    assert.equal(await fileBytes(join(RUNS_ROOT, victim, "run.json")), victimJson, "the other run's run.json is byte for byte unchanged");
-    assert.ok(existsSync(join(evidenceOf(victim), "test-0", "test-failed-1.png")), "the other run's evidence is untouched");
-    assert.ok(existsSync(join(evidenceOf(attacker), "test-0", "test-failed-1.png")), "the mismatched run itself isn't cleared");
-});
-
-test("attack 1, ignoring case: a runId that is the folder's name in capitals is the same run", async () => {
-    const folder = randomUUID();
-    await saveRun({ folder, runId: folder.toUpperCase(), daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
-    const fixed = await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-    assert.equal((await decide([folder, fixed])).get(folder), "clear");
-});
-
-test("attack 2: a run.json whose artifact paths point outside its folder: nothing at those paths is deleted", async () => {
-    const victimFile = join(scratchRoot, `victim-${randomUUID()}.txt`);
-    await writeFile(victimFile, "keep me");
-    const folder = randomUUID();
-    // A path that starts inside the run's evidence/ and climbs out of it, ".." kept as written.
-    const name = `victim2-${randomUUID()}.txt`;
-    const victim2 = join(scratchRoot, name);
-    await writeFile(victim2, "keep me too");
-    const traversal = [RUNS_ROOT, folder, "evidence", "..", "..", "..", name].join(sep);
-    await saveRun({ folder, daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }], extraArtifactPaths: [victimFile, traversal] });
-    await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-
-    await clearRunEvidence(folder, NOW);
-    await clearOldEvidence(NOW);
-    assert.equal(await readFile(victimFile, "utf8"), "keep me");
-    assert.equal(await readFile(victim2, "utf8"), "keep me too");
-});
-
-test("attack 3: an evidence folder that is a junction to another folder: the target's files are untouched", async () => {
-    const target = join(scratchRoot, `target-${randomUUID()}`);
-    await mkdir(target, { recursive: true });
-    await writeFile(join(target, "precious.txt"), "keep");
-    const folder = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "listed" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-    await symlink(target, evidenceOf(folder), LINK_TYPE);
-
-    assert.equal((await decide([folder])).get(folder), "linked");
-    assert.equal((await clearRunEvidence(folder, NOW)).cleared, false);
-    await clearOldEvidence(NOW);
-    assert.equal(await readFile(join(target, "precious.txt"), "utf8"), "keep");
-});
-
-test("review finding (code review, Medium): a newest run whose evidence/ is a junction still counts as its suite's newest", async () => {
-    // Its evidence/ is skipped (attack 3), but its run.json is real and its results still say the failure is open.
-    const oldest = await saveRun({ daysOld: 40, tests: [{ title: "f", status: "Failed", file: "on disk" }] });
-    const passed = await saveRun({ daysOld: 35, tests: [{ title: "f", status: "Passed" }] });
-    const newest = await saveRun({ daysOld: 2, tests: [{ title: "f", status: "Failed" }] });
-    const target = join(scratchRoot, `newest-target-${randomUUID()}`);
-    await mkdir(target, { recursive: true });
-    await symlink(target, evidenceOf(newest), LINK_TYPE);
-
-    const decided = await decide([oldest, passed, newest]);
-    assert.equal(decided.get(newest), "linked");
-    assert.equal(decided.get(oldest), "newest evidence of an unfixed failure");
-});
-
-test("attack 3: a run folder that is itself a junction: the target's evidence is untouched", async () => {
-    const target = join(scratchRoot, `run-target-${randomUUID()}`);
-    const real = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-    // The real run moves out of runs/, and a junction with another run id points at it.
-    await rm(target, { recursive: true, force: true });
-    const { rename } = await import("node:fs/promises");
-    await rename(join(RUNS_ROOT, real), target);
-    const linkFolder = real;
-    await symlink(target, join(RUNS_ROOT, linkFolder), LINK_TYPE);
-
-    assert.equal((await decide([linkFolder])).get(linkFolder), "linked");
-    assert.equal((await clearRunEvidence(linkFolder, NOW)).cleared, false);
-    await clearOldEvidence(NOW);
-    assert.ok(existsSync(join(target, "evidence", "test-0", "test-failed-1.png")), "the junction's target keeps its evidence");
-});
-
-test("attack 3: a junction inside evidence/: the run is cleared, the junction's target is untouched", async () => {
-    const target = join(scratchRoot, `inner-target-${randomUUID()}`);
-    await mkdir(target, { recursive: true });
-    await writeFile(join(target, "precious.txt"), "keep");
-    const folder = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-    await symlink(target, join(evidenceOf(folder), "inner"), LINK_TYPE);
-
-    assert.equal((await clearRunEvidence(folder, NOW)).cleared, true);
-    assert.equal(await readFile(join(target, "precious.txt"), "utf8"), "keep");
-});
-
-test("attack 6: a corrupt run.json: that run is kept, the others are still judged", async () => {
-    const corrupt = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
-    await writeFile(join(RUNS_ROOT, corrupt, "run.json"), "{ not json", "utf8");
-    const repeat = await saveRun({ daysOld: 60, tests: [{ title: "y", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 40, tests: [{ title: "y", status: "Failed", file: "on disk" }] });
-    const decided = await decide((await readdir(RUNS_ROOT)));
-    assert.equal(decided.get(corrupt), "unreadable");
-    assert.equal(decided.get(repeat), "clear");
-    await clearOldEvidence(NOW);
-    assert.ok(existsSync(evidenceOf(corrupt)), "the corrupt run's evidence stays");
-    assert.equal(existsSync(evidenceOf(repeat)), false);
-});
-
-test("review finding (Ponytail 2): a record that can't be written after its delete is reported, and the clean-up goes on", { skip: process.platform !== "win32" && "a read-only run.json blocks replacing it on Windows only" }, async () => {
-    const stuck = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "a", status: "Passed" }] });
-    const other = await saveRun({ site: "https://other.example", daysOld: 40, tests: [{ title: "b", status: "Failed", file: "on disk" }] });
-    await saveRun({ site: "https://other.example", daysOld: 35, tests: [{ title: "b", status: "Passed" }] });
-    const stuckJson = join(RUNS_ROOT, stuck, "run.json");
-    await chmod(stuckJson, 0o444);
-    try {
-        const result = await clearOldEvidence(NOW);
-        assert.equal(result.clearedRuns, 2, "both runs' evidence is gone");
-        assert.equal(result.recordsNotMarked, 1, "the run whose record wasn't written is counted");
-        assert.equal((await loadRunRecord(other))?.retention, "archived", "the clean-up went on to the next run");
-    } finally {
-        await chmod(stuckJson, 0o666);
-    }
-});
-
-/** Holds a file open with no sharing, as an open video player can on Windows. Resolves once it's held. */
-function holdOpen(path: string) {
-    const holder = spawn("powershell", ["-NoProfile", "-Command", `$f = [IO.File]::Open('${path}', 'Open', 'Read', 'None'); Write-Output held; Start-Sleep -Seconds 120`], { stdio: ["ignore", "pipe", "ignore"] });
-    return new Promise<() => Promise<void>>((resolve, reject) => {
-        holder.stdout.on("data", (chunk) => {
-            if (String(chunk).includes("held")) resolve(() => new Promise((done) => { holder.once("exit", () => done()); holder.kill(); }));
-        });
-        holder.once("error", reject);
+test("review item 21: a record shaped wrong (execution an object, holding null, artifacts a string) is kept; the rest are judged", async (t) => {
+    type Shaped = { result: { report: { execution: unknown } } };
+    const executionOf = (record: Shaped) => record.result.report.execution as Array<Record<string, unknown> | null>;
+    const shapes: Record<string, (record: Shaped) => void> = {
+        "execution an object": (record) => { record.result.report.execution = { not: "a list" }; },
+        "execution holding null": (record) => { executionOf(record).push(null); },
+        "artifacts a string": (record) => { executionOf(record)[0]!.artifacts = "a string"; },
+    };
+    for (const [shape, reshape] of Object.entries(shapes)) await t.test(shape, async () => {
+        await rm(RUNS_ROOT, { recursive: true, force: true });
+        await mkdir(RUNS_ROOT, { recursive: true });
+        const odd = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
+        const path = join(RUNS_ROOT, odd, "run.json");
+        const record = JSON.parse(await readFile(path, "utf8"));
+        reshape(record);
+        await writeFile(path, JSON.stringify(record), "utf8");
+        const clearable = await saveRun({ site: "https://other.example", daysOld: 40, tests: [{ title: "b", status: "Failed", file: "on disk" }] });
+        await saveRun({ site: "https://other.example", daysOld: 35, tests: [{ title: "b", status: "Passed" }] });
+        const decided = await decide(await readdir(RUNS_ROOT));
+        assert.equal(decided.get(odd), "unreadable");
+        assert.equal(decided.get(clearable), "clear");
     });
-}
+});
 
-test("attack 8: an evidence file held open: the run isn't reported as cleared, and the next clean-up clears it", { skip: process.platform !== "win32" && "a file held open blocks its delete on Windows only; elsewhere it is removed" }, async () => {
-    const run = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
-    await saveRun({ daysOld: 35, tests: [{ title: "x", status: "Passed" }] });
-    const release = await holdOpen(join(evidenceOf(run), "test-0", "test-failed-1.png"));
-    try {
-        const first = await clearRunEvidence(run, NOW, { maxRetries: 1 });
-        assert.equal(first.cleared, false, "not reported as cleared");
-        assert.ok(first.bytesLeft > 0, "what remains is counted");
-        assert.equal((await loadRunRecord(run))?.retention, "full", "the run stays full");
-        assert.ok(Object.keys((await loadRunRecord(run))?.artifactFiles ?? {}).length > 0, "its file list stays");
-        const sweep = await clearOldEvidence(NOW, { maxRetries: 1 });
-        assert.deepEqual(sweep.notCleared.runs, 1, "the clean-up's result counts it as not cleared");
-    } finally {
-        await release();
+test("review item 22: a newer failing run with only error-context.md doesn't replace an older one with a video", async () => {
+    const withVideo = await saveRun({ daysOld: 50, tests: [{ title: "pay", status: "Failed", file: "on disk", kind: "video" }] });
+    const contextOnly = await saveRun({ daysOld: 40, tests: [{ title: "pay", status: "Failed", file: "on disk", kind: "error-context" }] });
+    const decided = await decide([withVideo, contextOnly]);
+    assert.equal(decided.get(withVideo), "newest evidence of an unfixed failure");
+    assert.equal(decided.get(contextOnly), "clear");
+});
+
+test("review item 23: two newest runs with the same finishedAt, one passed and one failed: not fixed, in either folder order", async (t) => {
+    // Subtests: the file's beforeEach empties RUNS_ROOT before each, so each saves its own runs.
+    for (const passedFirst of [true, false]) {
+        await t.test(passedFirst ? "passed first" : "failed first", async () => {
+            const finishedAt = new Date(NOW - 35 * DAY).toISOString();
+            const older = await saveRun({ daysOld: 50, tests: [{ title: "pay", status: "Failed", file: "on disk" }] });
+            const passed = await saveRun({ finishedAt, tests: [{ title: "pay", status: "Passed" }] });
+            const failed = await saveRun({ finishedAt, tests: [{ title: "pay", status: "Failed" }] });
+            const order = passedFirst ? [older, passed, failed] : [older, failed, passed];
+            assert.equal((await decide(order)).get(older), "newest evidence of an unfixed failure");
+        });
     }
-    const second = await clearRunEvidence(run, NOW);
-    assert.equal(second.cleared, true, "the next clean-up clears it");
-    assert.equal((await loadRunRecord(run))?.retention, "archived");
 });
