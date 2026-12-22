@@ -239,6 +239,15 @@ test("review item 26: a site's run with an unreadable or future finishedAt is cl
     assert.deepEqual(warning!.unfixed, { count: 2, names: ["dated later (chromium)", "undated (chromium)"] });
 });
 
+test("review item 26 (code review): an undated run that failed with no file keeps the failure open for the site's warning", async () => {
+    const dated = await saveRun({ daysOld: 40, tests: [{ title: "pay", status: "Failed", file: "on disk" }] });
+    await saveRun({ daysOld: 1, tests: [{ title: "pay", status: "Passed" }] });
+    await saveRun({ finishedAt: "not a date", tests: [{ title: "pay", status: "Failed" }] }); // perhaps the real newest
+    const warning = await cleanup.previewSite("https://shop.example", NOW);
+    assert.ok(warning!.runIds.includes(dated));
+    assert.deepEqual(warning!.unfixed, { count: 1, names: ["pay (chromium)"] }, "the dated run's evidence of it is named");
+});
+
 test("review item 26: the site's warning says how many saved runs couldn't be read, and the clear is still allowed", async () => {
     const old = await clearable();
     mkdirSync(join(RUNS_ROOT, randomUUID()), { recursive: true }); // no run.json

@@ -123,6 +123,18 @@ export function decideRetention(runs: SavedRun[], now: number, options: { site?:
         else bySuite.set(key, [run]);
     }
 
+    // Review item 26: for one site's warning, a failure in a run with no date to judge by (perhaps the real newest) is
+    // never shown fixed by the dated runs. The daily rule keeps such runs, and stays as it was.
+    const undatedFailing = new Set<string>();
+    if (options.site !== undefined) {
+        for (const run of runs) {
+            if (!run.record || typeof run.record.runId !== "string" || !sameId(run.record.runId, run.folder) || finishedTime(run.record, now) !== null) continue;
+            for (const execution of executionsOf(run.record)) {
+                if (isFailing(execution.status)) undatedFailing.add(failureKey(suiteKey(run.record), execution.browser, execution.title));
+            }
+        }
+    }
+
     /** Each run holding newest evidence, and the failures it holds it of. */
     const protectedFolders = new Map<string, UnfixedFailure[]>();
     for (const [suite, group] of bySuite) {
@@ -139,7 +151,7 @@ export function decideRetention(runs: SavedRun[], now: number, options: { site?:
             }
             return passed;
         });
-        const isFixed = (key: string) => passedIn.every((passed) => passed.get(key) === true);
+        const isFixed = (key: string) => !undatedFailing.has(key) && passedIn.every((passed) => passed.get(key) === true);
 
         // For each failure not shown fixed, the newest run whose failing test has a file of its own on disk.
         const holders = new Map<string, { time: number; name: string; folders: string[] }>();
