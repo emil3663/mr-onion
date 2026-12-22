@@ -40,7 +40,7 @@ import { INTERACTIVE_ENV_VAR, OLD_INTERACTIVE_ENV_VAR } from "../run/interactive
 import { sandboxBuildArgs, sandboxImageTag } from "./image";
 import { readProxyConnections, shownTarget, type ProxyConnections, type RelayConnections } from "./connections";
 import { bindMount, connectionLoggingOn, containerUser, SANDBOX_DEFAULT_TIMEOUT_MS, SANDBOX_LABEL, sandboxProxyArgs, sandboxProxyConfig, sandboxProxyStopArgs } from "./proxy-container";
-export { SANDBOX_DEFAULT_TIMEOUT_MS, SANDBOX_LABEL, SANDBOX_PROXY_LIMITS, SANDBOX_PROXY_OUT, SANDBOX_PROXY_STOP_SECONDS, sandboxProxyArgs, sandboxProxyConfig, sandboxProxyStopArgs, setConnectionLoggingForMeasurement } from "./proxy-container";
+export { SANDBOX_LABEL, SANDBOX_PROXY_LIMITS, SANDBOX_PROXY_OUT, sandboxProxyArgs, sandboxProxyConfig, sandboxProxyStopArgs, setConnectionLoggingForMeasurement } from "./proxy-container";
 import { readRefusals, type SandboxAllowList, type SandboxRefusal } from "./network";
 import { readSandboxOutput } from "./output";
 import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
