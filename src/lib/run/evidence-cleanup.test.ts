@@ -9,9 +9,8 @@
  */
 import assert from "node:assert";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import fsPromises, { readFile, writeFile } from "node:fs/promises";
-import { syncBuiltinESMExports } from "node:module";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -22,35 +21,14 @@ process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 const cleanup = await import("./evidence-cleanup.ts");
 const { RUNS_ROOT, loadRunRecord, setRunPinned } = await import("./persistence.ts");
 const { createEmptyProgress, finalizeRunJob, runJobs } = await import("./jobs.ts");
-const { DAY, NOW, emptyRunsRootBeforeEach, evidenceOf, saveRun } = await import("../../test-support/saved-runs.ts");
+const { DAY, NOW, emptyRunsRootBeforeEach, saveRun } = await import("../../test-support/saved-runs.ts");
 // A server restart: the module loaded again, as a new process would. What it knows comes from the disk alone.
 const restarted: typeof cleanup = await import(new URL("./evidence-cleanup.ts?restart", import.meta.url).href);
 
 after(() => rmSync(scratchRoot, { recursive: true, force: true }));
 emptyRunsRootBeforeEach();
 
-const HOUR = 60 * 60 * 1000;
-const APPROVAL = () => join(RUNS_ROOT, "evidence-cleanup.json");
-
-/**
- * Runs the rule clears: over 30 days old, each with one failure, all shown fixed by one newer run of the same suite.
- * One newer run for all of them: a run for each would leave the others' failures absent from the newest, so kept.
- */
-async function clearableRuns(count: number, site = "https://shop.example", daysOld = 40) {
-    const titles = Array.from({ length: count }, () => `t-${randomUUID()}`);
-    const folders = [];
-    for (const title of titles) folders.push(await saveRun({ site, daysOld, tests: [{ title, status: "Failed", file: "on disk" }] }));
-    await saveRun({ site, daysOld: daysOld - 5, tests: titles.map((title) => ({ title, status: "Passed" as const })) });
-    return folders;
-}
-const clearable = async (site?: string, daysOld?: number) => (await clearableRuns(1, site, daysOld))[0];
-const hasEvidence = (folder: string) => existsSync(evidenceOf(folder));
-
-/** An approval as the app writes one, approved and last cleaned at the given times. */
-async function writeApproval(approvedAt: number, lastCleanedAt: number | null) {
-    const lastCleanup = lastCleanedAt === null ? null : { at: new Date(lastCleanedAt).toISOString(), clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead: 0, evidenceUnreadable: 0, marked: 0 };
-    await writeFile(APPROVAL(), JSON.stringify({ version: 1, state: "on", approvedAt: new Date(approvedAt).toISOString(), lastCleanup }), "utf8");
-}
+const { APPROVAL, HOUR, clearable, clearableRuns, hasEvidence, settle, writeApproval } = await import("../../test-support/evidence-cleanup.ts");
 
 // ---- Acceptance criteria 2: approval ----
 
@@ -278,9 +256,6 @@ function finishedJob() {
     runJobs.set(id, job as never);
     return job;
 }
-const settle = async (until: () => boolean, ms = 5000) => {
-    for (const started = Date.now(); !until() && Date.now() - started < ms;) await new Promise((resolve) => setTimeout(resolve, 25));
-};
 
 test("attack 9: an app approval in a data folder that a run without the app's request then uses removes nothing", async () => {
     await writeApproval(Date.now() - 3 * DAY, Date.now() - 2 * DAY);
@@ -311,138 +286,4 @@ test("a clean-up that fails never fails the run", async () => {
     await finalizeRunJob(job as never);
     assert.notEqual(job.status, "running");
     assert.ok(await loadRunRecord(job.id), "saved all the same");
-});
-
-// ---- The planning session's A to D and the review's findings 2 to 4 (2026-12-22) ----
-
-/**
- * Runs `during` once, right after the first evidence/ folder the clean-up removes is gone: the moment a clean-up is
- * under way. rm is faked through node:fs/promises, which retention.ts imports, and put back after.
- */
-async function whileClearing<T>(during: () => unknown, work: () => Promise<T>): Promise<T> {
-    const realRm = fsPromises.rm;
-    let done = false;
-    fsPromises.rm = (async (path: Parameters<typeof realRm>[0], ...rest: unknown[]) => {
-        await (realRm as (...args: unknown[]) => Promise<void>)(path, ...rest);
-        if (!done && String(path).endsWith("evidence")) {
-            done = true;
-            await during();
-        }
-    }) as typeof realRm;
-    syncBuiltinESMExports();
-    try {
-        return await work();
-    } finally {
-        fsPromises.rm = realRm;
-        syncBuiltinESMExports();
-    }
-}
-const stillThere = (folders: string[]) => folders.filter(hasEvidence).length;
-
-test("A: turning it off while a clean-up is under way: it stops, and stays off", async (t) => {
-    await t.test("the daily clean-up", async () => {
-        await writeApproval(NOW - 3 * DAY, NOW - 2 * DAY);
-        const old = await clearableRuns(3);
-        const done = await whileClearing(() => cleanup.turnCleanupOff(), () => cleanup.cleanUpAfterRun(NOW));
-        assert.equal((await cleanup.readApproval()).state, "off", "still off once it has finished");
-        assert.equal(stillThere(old), 2, "stopped before its next run");
-        assert.ok(done.outcome === "cleaned" && done.result?.stoppedEarly, JSON.stringify(done));
-    });
-    await t.test("an approval", async () => {
-        const old = await clearableRuns(3);
-        const shown = await cleanup.previewCleanup(NOW);
-        const done = await whileClearing(() => cleanup.turnCleanupOff(), () => cleanup.approveCleanup(shown.fingerprint, NOW));
-        assert.equal((await cleanup.readApproval()).state, "off", "still off once it has finished");
-        assert.equal(stillThere(old), 2, "stopped before its next run");
-        assert.ok(done.outcome === "cleaned" && done.result.stoppedEarly, JSON.stringify(done));
-    });
-});
-
-test("B: a run that starts during a clean-up stops it before its next run; it carries on after that run", async (t) => {
-    const going = randomUUID();
-    const startRun = () => runJobs.set(going, { id: going, status: "running" } as never);
-    t.afterEach(() => runJobs.delete(going));
-    await t.test("the daily clean-up", async () => {
-        await writeApproval(NOW - 3 * DAY, NOW - 2 * DAY);
-        const old = await clearableRuns(3);
-        const done = await whileClearing(startRun, () => cleanup.cleanUpAfterRun(NOW));
-        assert.ok(done.outcome === "cleaned" && done.result?.stoppedEarly, JSON.stringify(done));
-        assert.equal(done.outcome === "cleaned" && done.result?.clearedRuns, 1, "what was cleared");
-        assert.equal(stillThere(old), 2);
-        runJobs.delete(going);
-        assert.equal((await cleanup.cleanUpAfterRun(NOW + HOUR)).outcome, "cleaned", "still due: it carries on after that run");
-        assert.equal(stillThere(old), 0);
-    });
-    await t.test("an approval", async () => {
-        const old = await clearableRuns(3);
-        const shown = await cleanup.previewCleanup(NOW);
-        const done = await whileClearing(startRun, () => cleanup.approveCleanup(shown.fingerprint, NOW));
-        assert.ok(done.outcome === "cleaned" && done.result.stoppedEarly && done.result.clearedRuns === 1, JSON.stringify(done));
-        assert.equal(stillThere(old), 2);
-        runJobs.delete(going);
-        assert.equal((await cleanup.cleanUpAfterRun(NOW + HOUR)).outcome, "cleaned", "on, and still due");
-        assert.equal(stillThere(old), 0);
-    });
-    await t.test("one site", async () => {
-        const old = await clearableRuns(3);
-        const site = await cleanup.previewSite("https://shop.example", NOW);
-        const done = await whileClearing(startRun, () => cleanup.clearSite("https://shop.example", site!.runIds, NOW));
-        assert.ok(done.outcome === "cleared" && done.result.stoppedEarly && done.result.clearedRuns === 1, JSON.stringify(done));
-        assert.ok(stillThere(old) >= 2, "stopped before its next run");
-    });
-});
-
-test("C: an approval is written before anything is cleared; if it can't be, nothing is", async () => {
-    const old = await clearableRuns(2);
-    const shown = await cleanup.previewCleanup(NOW);
-    const realRename = fsPromises.rename;
-    fsPromises.rename = (async (from: Parameters<typeof realRename>[0], to: Parameters<typeof realRename>[1]) => {
-        if (String(to) === APPROVAL()) throw Object.assign(new Error("EROFS: read-only file system, rename"), { code: "EROFS" });
-        return realRename(from, to);
-    }) as typeof realRename;
-    syncBuiltinESMExports();
-    try {
-        await assert.rejects(cleanup.approveCleanup(shown.fingerprint, NOW), /EROFS/);
-    } finally {
-        fsPromises.rename = realRename;
-        syncBuiltinESMExports();
-    }
-    assert.equal(stillThere(old), 2, "nothing deleted");
-    assert.equal((await cleanup.readApproval()).state, "waiting");
-});
-
-test("C (review finding 3): approving before runs/ exists turns it on", async () => {
-    rmSync(RUNS_ROOT, { recursive: true, force: true });
-    const approved = await cleanup.approveCleanup((await cleanup.previewCleanup(NOW)).fingerprint, NOW);
-    assert.equal(approved.outcome, "cleaned");
-    assert.equal((await cleanup.readApproval()).state, "on");
-});
-
-test("D: an approval file that can't be read (not missing, not malformed) removes nothing, and turning off fails", async () => {
-    await writeApproval(NOW - 3 * DAY, NOW - 2 * DAY);
-    const old = await clearable();
-    const realReadFile = fsPromises.readFile;
-    fsPromises.readFile = (async (path: Parameters<typeof realReadFile>[0], ...rest: unknown[]) => {
-        if (String(path) === APPROVAL()) throw Object.assign(new Error("EACCES: permission denied, open"), { code: "EACCES" });
-        return (realReadFile as (...args: unknown[]) => unknown)(path, ...rest);
-    }) as typeof realReadFile;
-    syncBuiltinESMExports();
-    try {
-        await assert.rejects(cleanup.readApproval(), /EACCES/);
-        assert.equal((await cleanup.cleanUpAfterRun(NOW)).outcome, "failed");
-        await assert.rejects(cleanup.turnCleanupOff(), /EACCES/, "Turn off says it failed");
-        await assert.rejects(cleanup.approveCleanup((await cleanup.previewCleanup(NOW).catch(() => ({ fingerprint: "x" }))).fingerprint, NOW), /EACCES/);
-    } finally {
-        fsPromises.readFile = realReadFile;
-        syncBuiltinESMExports();
-    }
-    assert.ok(hasEvidence(old), "nothing removed");
-    assert.equal(JSON.parse(await readFile(APPROVAL(), "utf8")).state, "on", "and the file untouched");
-});
-
-test("review finding 2: a last clean-up dated in the future (a clock put right since) doesn't stop the daily one", async () => {
-    await writeApproval(NOW - 3 * DAY, NOW + 300 * DAY);
-    const old = await clearable();
-    assert.equal((await cleanup.cleanUpAfterRun(NOW)).outcome, "cleaned");
-    assert.equal(hasEvidence(old), false);
 });

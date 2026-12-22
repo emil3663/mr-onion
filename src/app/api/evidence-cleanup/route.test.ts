@@ -136,3 +136,27 @@ test("D: an approval file that can't be read: the card and \"Turn off\" answer 5
     }
     assert.equal(existsSync(evidenceOf(old)), true, "nothing removed");
 });
+
+test("code review 2: an approval that cleared but couldn't record it answers 200 with what went, never \"nothing was removed\"", async () => {
+    const old = await clearable("https://shop.example");
+    const { fingerprint } = (await answer(await card.GET())).body;
+    const approvalFile = join(scratchRoot, "runs", "evidence-cleanup.json");
+    const realRename = fsPromises.rename;
+    let approvalWrites = 0;
+    fsPromises.rename = (async (from: Parameters<typeof realRename>[0], to: Parameters<typeof realRename>[1]) => {
+        if (String(to) === approvalFile && ++approvalWrites === 2) throw Object.assign(new Error("EROFS: read-only file system, rename"), { code: "EROFS" });
+        return realRename(from, to);
+    }) as typeof realRename;
+    syncBuiltinESMExports();
+    let approved;
+    try {
+        approved = await answer(await card.POST(post("/api/evidence-cleanup", { action: "approve", fingerprint })));
+    } finally {
+        fsPromises.rename = realRename;
+        syncBuiltinESMExports();
+    }
+    assert.equal(existsSync(evidenceOf(old)), false, "it was cleared");
+    assert.deepEqual({ status: approved.status, outcome: approved.body.outcome, cleared: approved.body.result?.clearedRuns }, { status: 200, outcome: "cleaned", cleared: 1 });
+    assert.match(approved.body.error, /couldn't be recorded \(EROFS\)/);
+    assert.doesNotMatch(approved.body.error, /nothing was removed/);
+});

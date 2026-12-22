@@ -97,7 +97,9 @@ read is an error: nothing is removed, and the card and "Turn off" answer
 - `POST /api/evidence-cleanup` with `{ action: "approve", fingerprint }`
   turns the clean-up on, then clears what that preview showed. If the set
   has changed since, nothing is removed and the reply (409) has the new
-  counts; if the approval can't be written, nothing is removed either. `{ action: "turn-off" }` turns it off, kept in the file;
+  counts; if the approval can't be written, or "Turn off" came first
+  (409 "turned off"), nothing is removed either. Once it has cleared, it
+  answers 200 with what went, and says so if that couldn't be recorded. `{ action: "turn-off" }` turns it off, kept in the file;
   `{ action: "not-now" }` hides the card until the server restarts.
 - Once on, it runs after a run started from the app is saved, at most once
   a day. One at a time, and never while a run is going: a run that starts

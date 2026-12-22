@@ -73,15 +73,30 @@ function isLastCleanup(value: unknown): value is LastCleanup {
     return counts.every(isCount) && (value.stoppedEarly === undefined || typeof value.stoppedEarly === "string");
 }
 
+/** Windows refuses an open while a rename replaces the file: tried again, as writeFileAtomic tries its rename. */
+const OPEN_BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
+const OPEN_TRIES = 10;
+
+/** The file's text, or null if it isn't there. Code review 4: a refusal that lasts is thrown. */
+async function readApprovalText(): Promise<string | null> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await readFile(APPROVAL_FILE(), "utf8");
+        } catch (error) {
+            const code = (error as NodeJS.ErrnoException)?.code ?? "";
+            if (code === "ENOENT") return null;
+            if (!OPEN_BUSY.has(code) || attempt >= OPEN_TRIES) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 5 * attempt));
+        }
+    }
+}
+
 /**
  * The approval as the file says, every field present and of its type. A file that isn't there, or is shaped wrong,
  * is "waiting" (attack 7); one that can't be read is thrown, as review item 19 treats a run.json (D).
  */
 export async function readApproval(): Promise<Approval> {
-    const text = await readFile(APPROVAL_FILE(), "utf8").catch((error: NodeJS.ErrnoException) => {
-        if (error?.code === "ENOENT") return null;
-        throw error;
-    });
+    const text = await readApprovalText();
     if (text === null) return WAITING;
     let file: unknown;
     try {
@@ -111,7 +126,13 @@ function isDue(approval: Approval, now: number) {
 // ---- Server state: "Not now", and the one clean-up at a time ----
 
 /** Kept on globalThis, as runJobs is, so it lasts until the server restarts and not merely until a module reloads. */
-const server = globalThis as typeof globalThis & { __mrOnionEvidenceCleanup?: { notNow: boolean; working: boolean; approvalWrites?: Promise<unknown> } };
+/**
+ * notNow: "Not now" chosen. working: a clean-up is under way. approvalWrites: the queue changeApproval keeps. offAsked:
+ * how many times "Turn off" was asked (code review 1). askedAgain: a saved run asked while one worked (code review 3).
+ */
+const server = globalThis as typeof globalThis & {
+    __mrOnionEvidenceCleanup?: { notNow: boolean; working: boolean; approvalWrites?: Promise<unknown>; offAsked?: number; askedAgain?: boolean };
+};
 const state = (server.__mrOnionEvidenceCleanup ??= { notNow: false, working: false });
 
 /**
@@ -152,14 +173,22 @@ const runGoing = () => [...runJobs.values()].some((job) => job.status === "queue
  * Runs `work` as the one clean-up, or answers busy: while another clean-up works, or while a run is going. Taken
  * before anything is awaited, so two callers at once can't both start (review test 14).
  */
-async function asTheOneCleanup<T>(work: () => Promise<T>): Promise<T | Busy> {
-    if (state.working) return { outcome: "busy", reason: "Another clean-up is working; try again in a moment." };
+async function asTheOneCleanup<T>(work: () => Promise<T>, { askAgain = false } = {}): Promise<T | Busy> {
+    if (state.working) {
+        if (askAgain) state.askedAgain = true;
+        return { outcome: "busy", reason: "Another clean-up is working; try again in a moment." };
+    }
     if (runGoing()) return { outcome: "busy", reason: "A run is going; evidence is cleared only once it has finished." };
     state.working = true;
     try {
         return await work();
     } finally {
         state.working = false;
+        // Code review 3: a saved run asked while this one worked; its ask comes once, so it is answered now.
+        if (state.askedAgain) {
+            state.askedAgain = false;
+            setImmediate(() => cleanUpInBackground("a run saved during another clean-up"));
+        }
     }
 }
 
@@ -196,19 +225,31 @@ export async function previewCleanup(now = Date.now()): Promise<CleanupPreview> 
  * clean-up on. A set changed since removes nothing and answers the new counts (review test 13). The approval is
  * written first: if it can't be, nothing is removed (C). Turned off or a run started meanwhile, it stops (A, B).
  */
-export async function approveCleanup(fingerprint: string, now = Date.now()): Promise<{ outcome: "cleaned"; result: CleanupResult } | { outcome: "changed"; preview: CleanupPreview } | Busy> {
+export async function approveCleanup(
+    fingerprint: string,
+    now = Date.now()
+): Promise<{ outcome: "cleaned"; result: CleanupResult; notRecorded?: string } | { outcome: "changed"; preview: CleanupPreview } | { outcome: "turned off" } | Busy> {
+    // Code review 1: a "Turn off" asked after this approval, even before it is written, wins.
+    const offAsked = state.offAsked ?? 0;
     return asTheOneCleanup(async () => {
         const [approval, { decisions, summary }] = await Promise.all([readApproval(), decideNow(now)]);
         if (summary.fingerprint !== fingerprint) return { outcome: "changed" as const, preview: previewOf(approval, summary) };
-        await changeApproval((current) => ({ state: "on", approvedAt: new Date(now).toISOString(), lastCleanup: current.lastCleanup }));
+        let turnedOff = false;
+        await changeApproval((current) => {
+            turnedOff = (state.offAsked ?? 0) !== offAsked;
+            return turnedOff ? null : { state: "on", approvedAt: new Date(now).toISOString(), lastCleanup: current.lastCleanup };
+        });
+        if (turnedOff) return { outcome: "turned off" as const };
         const result = await applyDecisions(decisions, now, { stopBefore: stopForRunOrOff });
-        await recordResult(result, now);
-        return { outcome: "cleaned" as const, result };
+        // Code review 2: cleared is cleared; a result that can't be recorded is said, not thrown as "nothing removed".
+        const notRecorded = await recordResult(result, now).then(() => undefined, (error: NodeJS.ErrnoException) => error?.code ?? "unknown");
+        return { outcome: "cleaned" as const, result, ...(notRecorded ? { notRecorded } : {}) };
     });
 }
 
 /** "Turn off": stays off, in the file, until approved again; a clean-up under way stops before its next run (A). */
 export function turnCleanupOff(): Promise<Approval> {
+    state.offAsked = (state.offAsked ?? 0) + 1;
     return changeApproval((current) => (current.state === "waiting" ? null : { ...current, state: "off" }));
 }
 
@@ -230,9 +271,11 @@ export async function cleanUpAfterRun(now = Date.now()): Promise<{ outcome: "off
             if (approval.state !== "on") return { outcome: "off" as const };
             if (!isDue(approval, now)) return { outcome: "not due" as const };
             const result = await applyDecisions((await decideNow(now)).decisions, now, { stopBefore: stopForRunOrOff });
-            await recordResult(result, now);
+            const recorded = await recordResult(result, now).then(() => null, (error: unknown) => error);
+            // Code review 2: still due, so the next saved run tries again; what was cleared is said.
+            if (recorded) return { outcome: "failed" as const, result, error: `cleared ${result.clearedRuns} run(s), but the result couldn't be recorded: ${recorded instanceof Error ? recorded.message : String(recorded)}` };
             return { outcome: "cleaned" as const, result };
-        });
+        }, { askAgain: true });
     } catch (error) {
         return { outcome: "failed", error: error instanceof Error ? error.message : String(error) };
     }
@@ -245,11 +288,14 @@ export async function cleanUpAfterRun(now = Date.now()): Promise<{ outcome: "off
 export function cleanUpAfterSave(runId: string): void {
     const job = runJobs.get(runId);
     if (!job) return;
-    job.afterSaved = () => {
-        void cleanUpAfterRun().then((done) => {
-            if (done.outcome === "failed") console.error(`Mr Onion: the evidence clean-up after run ${runId} failed: ${done.error}`);
-        });
-    };
+    job.afterSaved = () => cleanUpInBackground(`run ${runId}`);
+}
+
+/** The daily clean-up, not waited for; a failure is logged. */
+function cleanUpInBackground(after: string): void {
+    void cleanUpAfterRun().then((done) => {
+        if (done.outcome === "failed") console.error(`Mr Onion: the evidence clean-up after ${after} failed: ${done.error}`);
+    });
 }
 
 // ---- One site, on purpose (Decision 5) ----
