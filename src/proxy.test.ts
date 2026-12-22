@@ -57,3 +57,25 @@ test("the 2026-10-27 request (another Origin, text/plain) is refused with 403 an
 test("the guard covers every API route and nothing else", () => {
     assert.equal(config.matcher, "/api/:path*");
 });
+
+test("attack 5 (TFP-326): a cross-site POST to each of the evidence clean-up's actions is refused, and a plain-text one too", async () => {
+    // Each action must exist where the guard sees it: a route under /api with a POST, never a Server Action.
+    const card = await import("./app/api/evidence-cleanup/route.ts");
+    const site = await import("./app/api/evidence-cleanup/site/route.ts");
+    assert.equal(typeof card.POST, "function");
+    assert.equal(typeof site.POST, "function");
+    const actions: Array<[string, unknown]> = [
+        ["/api/evidence-cleanup", { action: "approve", fingerprint: "0".repeat(64) }],
+        ["/api/evidence-cleanup", { action: "turn-off" }],
+        ["/api/evidence-cleanup", { action: "not-now" }],
+        ["/api/evidence-cleanup/site", { baseUrl: "https://mine.example", runIds: [] }],
+    ];
+    for (const [path, body] of actions) {
+        const request = (extra: Record<string, string>) => new NextRequest(`http://localhost:3000${path}`, { method: "POST", headers: { host: "localhost:3000", ...extra }, body: JSON.stringify(body) });
+        const crossSite = proxy(request({ origin: "https://attacker.example", ...JSON_TYPE }));
+        assert.equal(crossSite.status, 403, `${path} ${JSON.stringify(body)} from another site`);
+        assert.match((await crossSite.json()).error, /another origin/);
+        assert.equal(proxy(request({ origin: "http://localhost:3000", "content-type": "text/plain" })).status, 403, `${path} as text/plain`);
+        assert.equal(proxy(request({ origin: "http://localhost:3000", ...JSON_TYPE })).headers.get("x-middleware-next"), "1", `${path}: the app's own request goes on`);
+    }
+});

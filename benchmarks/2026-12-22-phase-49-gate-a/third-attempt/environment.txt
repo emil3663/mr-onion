@@ -1,0 +1,9 @@
+commit: 02a4d4cbccd8286d7ce4d111895853aa5859c705  branch: tfp-326  v0.6.0: d22713d791c5c23887c35db956024b111537edc9
+status: 0 changed files
+node: v24.14.1  npm: 11.11.0
+docker: 29.4.0 Docker Desktop cpus=12 mem=20816990208
+PLAYWRIGHT_BROWSERS_PATH=<home>\AppData\Local\ms-playwright
+os: Microsoft Windows [Version 10.0.26300.10251]
+(c) Microsoft Corporation. All rights reserved.
+<home>\source\repos\testforge>
+cpus: 12

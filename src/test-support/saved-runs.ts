@@ -9,7 +9,8 @@ import { beforeEach } from "node:test";
 
 if (!process.env.MRONION_RUNS_ROOT) throw new Error("set MRONION_RUNS_ROOT to a temporary folder before importing saved-runs.ts");
 const { RUNS_ROOT } = await import("../lib/run/persistence.ts");
-const { decideRetention, readSavedRun } = await import("../lib/run/retention.ts");
+const { decideRetention } = await import("../lib/run/retention.ts");
+const { readSavedRun } = await import("../lib/run/saved-run-reader.ts");
 const scratchRoot = dirname(RUNS_ROOT);
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -17,9 +18,26 @@ export const NOW = Date.parse("2026-12-22T14:00:00Z");
 /** Real junctions on Windows (the review asked for them); a directory link elsewhere. */
 export const LINK_TYPE = process.platform === "win32" ? "junction" : "dir";
 
-/** Each test starts from an empty RUNS_ROOT. */
+/**
+ * Gate A's first attempt (2026-12-22): a clean-up a test started and didn't wait for (one a saved run asks for, as
+ * the app's doesn't wait either) was still writing into RUNS_ROOT when the next test emptied it: ENOTEMPTY. Waits
+ * until no clean-up is working, nor asked to start once one ends (it starts on the next turn, after a setImmediate).
+ * Reads only what evidence-cleanup.ts keeps on globalThis, so a test file that never loads it waits for nothing.
+ */
+async function noCleanupWorking(ms = 10_000) {
+    for (const started = Date.now(); ; ) {
+        await new Promise((resolve) => setImmediate(resolve));
+        const state = (globalThis as { __mrOnionEvidenceCleanup?: { working: boolean; askedAgain?: boolean } }).__mrOnionEvidenceCleanup;
+        if (!state?.working && !state?.askedAgain) return;
+        if (Date.now() - started > ms) throw new Error(`an evidence clean-up a test started was still working after ${ms / 1000} s`);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+}
+
+/** Each test starts from an empty RUNS_ROOT, once no clean-up an earlier test started is still working in it. */
 export function emptyRunsRootBeforeEach() {
     beforeEach(async () => {
+        await noCleanupWorking();
         await rm(RUNS_ROOT, { recursive: true, force: true });
         await mkdir(RUNS_ROOT, { recursive: true });
     });
@@ -111,7 +129,7 @@ export async function saveRun(spec: RunSpec): Promise<string> {
 /** The rule over the given folders: folder -> "clear" or the reason it's kept. */
 export async function decide(folders: string[], now = NOW) {
     const runs = (await Promise.all(folders.map((folder) => readSavedRun(folder)))).filter((run) => run !== null);
-    return new Map(decideRetention(runs, now).map((decision) => [decision.runId, decision.action === "clear" ? "clear" : decision.reason]));
+    return new Map(decideRetention(runs, now).map((decision) => [decision.runId, decision.action === "keep" ? decision.reason : decision.action]));
 }
 
 export const evidenceOf = (folder: string) => join(RUNS_ROOT, folder, "evidence");

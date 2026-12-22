@@ -11,6 +11,17 @@ the report and the CI command are declared stable, after Phase 47.
 
 ## [Unreleased]
 
+### Added
+
+- **The evidence clean-up's API, which asks first.** `GET
+  /api/evidence-cleanup` previews what old videos, traces and screenshots
+  would go (counts and sizes only). Nothing is removed until it is approved
+  (`POST`, `action: "approve"` with the preview's fingerprint). It then
+  runs at most once a day, after a run started from the app is saved, and
+  can be turned off. One site's evidence can be cleared on purpose, after
+  its warning (`/api/evidence-cleanup/site`) (TFP-326). The screens come
+  with TFP-327.
+
 ### Removed
 
 - **`PATCH /api/runs` with `archive: true`, and `POST /api/runs` with

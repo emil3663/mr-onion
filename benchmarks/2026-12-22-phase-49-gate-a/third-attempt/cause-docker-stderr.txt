@@ -1,0 +1,12 @@
+relay: holding POST /v1.54/containers/f6c9b0006cdeaaa21c85dc2150b7e7c951a07da12bbd1b4f9ae59e889fa18872/start HTTP/1.1
+A: docker rm --force mr-onion-prove-33324 while the start is held: exit 0, stdout "mr-onion-prove-33324", stderr ""
+A: docker run exit 125
+A: docker run's full stderr, as JSON: "docker: Error response from daemon: No such container: f6c9b0006cdeaaa21c85dc2150b7e7c951a07da12bbd1b4f9ae59e889fa18872\n\nRun 'docker run --help' for more information\n"
+A: the same, as printed:
+docker: Error response from daemon: No such container: f6c9b0006cdeaaa21c85dc2150b7e7c951a07da12bbd1b4f9ae59e889fa18872
+
+Run 'docker run --help' for more information
+
+relay: holding POST /v1.54/containers/f3181abc9820d0d85d2c9ca473c7cf01119e99b1a09a34134161be4dee8b80ac/start HTTP/1.1
+B: ended 3 s after the stop; result: {"status":"unavailable","reason":"sandbox unavailable: start Docker Desktop","detail":"the container wouldn't run ( Run 'docker run --help' for more information)"}
+B: sandbox containers left: none

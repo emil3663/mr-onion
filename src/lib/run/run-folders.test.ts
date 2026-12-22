@@ -231,13 +231,18 @@ test("TFP-242 kept: a saved record's malformed entry keeps the folder and doesn'
 test("TFP-242 kept: a real saved run, while a test points RUNS_ROOT at a scratch folder but shares .playwright-runs", async () => {
     const id = randomUUID();
     const dir = artifactFolder(sweepRoot, id, AGED);
-    const real = join(process.cwd(), "runs", id);
-    mkdirSync(real, { recursive: true });
+    // The app's working folder, which persistence reads when the sweep runs: a temporary one here, so the saved run is
+    // made there and the repo's real runs/ is never touched (Gate A's first attempt, 2026-12-22: this changed its time).
+    const workingFolder = mkdtempSync(join(tmpdir(), "mr-onion-run-folders-cwd-"));
+    mkdirSync(join(workingFolder, "runs", id), { recursive: true });
+    const repo = process.cwd();
+    process.chdir(workingFolder);
     try {
         await removeOrphanedArtifactFolders(sweepRoot, []);
         assert.equal(existsSync(dir), true);
     } finally {
-        rmSync(real, { recursive: true, force: true });
+        process.chdir(repo);
+        rmSync(workingFolder, { recursive: true, force: true });
     }
 });
 

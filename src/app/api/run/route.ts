@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { readFile } from "fs/promises";
 import { resolve } from "path";
 import { normalizeLoginConfig, RunLoginError } from "@/lib/run/auth";
+import { cleanUpAfterSave } from "@/lib/run/evidence-cleanup";
 import { startRunJob } from "@/lib/run/executor";
 import { buildRunSnapshot, runJobs } from "@/lib/run/jobs";
 import { withEvidenceCleared } from "@/lib/run/output";
@@ -50,6 +51,9 @@ export async function POST(req: NextRequest) {
         throw error;
     }
 
+    // TFP-326 (Phase 49, review items 10 and 12): the app asks for the daily evidence clean-up once this run is saved,
+    // under the app's approval. The shared run code never decides it, so `mr-onion run` doesn't (attack 9).
+    cleanUpAfterSave(job.runId);
     return NextResponse.json(job, { status: 202 });
 }
 

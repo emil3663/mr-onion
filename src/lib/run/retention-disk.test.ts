@@ -22,7 +22,8 @@ import { after, test } from "node:test";
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-retention-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { clearOldEvidence, clearRunEvidence, decideRetention, readSavedRuns, summarizeRetention } = await import("./retention.ts");
+const { clearOldEvidence, clearRunEvidence, decideRetention, summarizeRetention } = await import("./retention.ts");
+const { readSavedRuns } = await import("./saved-run-reader.ts");
 const { RUNS_ROOT, loadRunRecord, setRunPinned, recordRunVerdict, markRunAccessed } = await import("./persistence.ts");
 const { NOW, LINK_TYPE, decide, emptyRunsRootBeforeEach, evidenceOf, fileBytes, saveRun } = await import("../../test-support/saved-runs.ts");
 
@@ -230,8 +231,8 @@ test("review item 20: 1,500 runs with a 60 KB run.json and 3 evidence files each
         }));
     }
     const resolver = pathToFileURL(join(import.meta.dirname, "../../../scripts/register-node-test-ts-resolver.mjs")).href;
-    const retention = pathToFileURL(join(import.meta.dirname, "retention.ts")).href;
-    const code = `const { readSavedRuns } = await import(${JSON.stringify(retention)}); const runs = await readSavedRuns();`
+    const reader = pathToFileURL(join(import.meta.dirname, "saved-run-reader.ts")).href;
+    const code = `const { readSavedRuns } = await import(${JSON.stringify(reader)}); const runs = await readSavedRuns();`
         + `console.log(JSON.stringify({ read: runs.length, unreadable: runs.filter((run) => !run.record).length, withAllFiles: runs.filter((run) => run.evidence?.onDisk.size === 3).length }));`;
     const child = spawnSync("sh", ["-c", `ulimit -n 256 && exec "$0" --import "$1" --experimental-strip-types --input-type=module -e "$2"`, process.execPath, resolver, code], { encoding: "utf8", env: { ...process.env } });
     assert.equal(child.status, 0, child.stderr);
@@ -261,6 +262,70 @@ test("code review (TFP-325 items 19-23): an evidence/ that can't be looked at be
         fsPromises.lstat = realLstat;
         syncBuiltinESMExports();
     }
+});
+
+// ---- TFP-326: what it inherits from TFP-325 (review item 25) ----
+
+test("review item 25: a run whose evidence is gone but whose run.json wasn't marked is marked by the next clean-up", async () => {
+    // "listed": the record names files under its own evidence/, and there is no evidence/ (a delete whose record write
+    // failed, recordNotMarked). Age and the rule don't matter: the evidence is gone, so the record is made to say so.
+    const gone = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "listed" }] });
+    const young = await saveRun({ daysOld: 2, tests: [{ title: "b", status: "Failed", file: "listed" }] });
+    const outsideFile = join(RUNS_ROOT, "..", `left-by-a-failed-move-${randomUUID()}.png`);
+    await writeFile(outsideFile, "x");
+    const movedOut = await saveRun({ daysOld: 40, tests: [], extraArtifactPaths: [outsideFile] });
+    const otherFolder = randomUUID();
+    const notItsFolder = await saveRun({ runId: otherFolder, daysOld: 40, tests: [{ title: "c", status: "Failed", file: "listed" }] });
+
+    const result = await clearOldEvidence(NOW);
+    assert.equal(result.marked, 2, "the two runs whose evidence is gone");
+    for (const run of [gone, young]) {
+        const record = await loadRunRecord(run);
+        assert.equal(record?.retention, "archived", run === gone ? "gone" : "young");
+        assert.deepEqual(record?.artifactFiles, {});
+    }
+    assert.equal((await loadRunRecord(movedOut))?.retention, "full", "evidence still outside evidence/ isn't gone");
+    assert.equal(JSON.parse(await readFile(join(RUNS_ROOT, notItsFolder, "run.json"), "utf8")).retention, "full", "a record naming another run is never written");
+});
+
+test("review item 25: the preview and the result count runs that couldn't be read and evidence that couldn't be read", { skip: asRoot && "root reads any file" }, async () => {
+    const run = await saveRun({ daysOld: 40, tests: [{ title: "pay", status: "Failed", file: "on disk" }] });
+    const undo = denyReads(join(evidenceOf(run), "test-0"), "folder");
+    try {
+        const summary = summarizeRetention(decideRetention(await readSavedRuns(), NOW));
+        assert.equal(summary.evidenceUnreadable, 1, "the preview says so");
+        assert.equal(summary.notRead, 0);
+        const result = await clearOldEvidence(NOW);
+        assert.equal(result.evidenceUnreadable, 1, "and so does the result");
+        assert.equal(result.notRead, 0);
+    } finally {
+        undo();
+    }
+});
+
+test("review item 25: clearing one site sets aside only the 30 days and the unfixed-failure rule; every other reason holds", async () => {
+    const SITE = "https://clear-me.example";
+    const young = await saveRun({ site: SITE, daysOld: 2, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
+    const newestUnfixed = await saveRun({ site: SITE, daysOld: 40, tests: [{ title: "b", status: "Failed", file: "on disk" }] });
+    const pinned = await saveRun({ site: SITE, daysOld: 40, pinned: true, tests: [{ title: "c", status: "Failed", file: "on disk" }] });
+    const notItsFolder = await saveRun({ site: SITE, runId: randomUUID(), daysOld: 40, tests: [{ title: "d", status: "Failed", file: "on disk" }] });
+    const outsideFile = join(RUNS_ROOT, "..", `outside-${randomUUID()}.png`);
+    await writeFile(outsideFile, "x");
+    const outside = await saveRun({ site: SITE, daysOld: 40, tests: [{ title: "e", status: "Failed", file: "on disk" }], extraArtifactPaths: [outsideFile] });
+    const linked = await saveRun({ site: SITE, daysOld: 40, tests: [{ title: "f", status: "Failed" }] });
+    const target = join(RUNS_ROOT, "..", `linked-target-${randomUUID()}`);
+    await mkdir(target, { recursive: true });
+    await symlink(target, evidenceOf(linked), LINK_TYPE);
+    const otherSite = await saveRun({ site: "https://keep-me.example", daysOld: 2, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
+
+    const decided = new Map(decideRetention(await readSavedRuns(), NOW, { site: SITE }).map((decision) => [decision.runId, decision.action === "keep" ? decision.reason : decision.action]));
+    assert.equal(decided.get(young), "clear", "any age");
+    assert.equal(decided.get(newestUnfixed), "clear", "unfixed failures included");
+    assert.equal(decided.get(pinned), "pinned");
+    assert.equal(decided.get(notItsFolder), "not its folder");
+    assert.equal(decided.get(outside), "evidence outside its folder");
+    assert.equal(decided.get(linked), "linked");
+    assert.equal(decided.has(otherSite), false, "another site's runs aren't part of it");
 });
 
 /** Holds a file open with no sharing, as an open video player can on Windows. Resolves once it's held. */

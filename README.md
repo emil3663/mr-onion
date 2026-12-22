@@ -85,11 +85,43 @@ by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up.
 
-**Nothing runs this rule yet.** The clean-up, with the tester's approval
-first, comes with TFP-326. `PATCH /api/runs` with `archive: true` and
-`POST /api/runs` with `action: "sweep"` were removed in TFP-325: the first
-deleted a run's evidence at once, with no approval, and nothing called
-either.
+**Nothing is removed until the tester approves** (TFP-326; the screens
+come with TFP-327). The approval is a file in the runs folder,
+`evidence-cleanup.json`, so it applies to that folder only. Missing or
+shaped wrong, it counts as not given. A file that is there but can't be
+read is an error: nothing is removed, and the card and "Turn off" answer
+500.
+
+- `GET /api/evidence-cleanup`: the card's preview, counts and sizes only,
+  with a fingerprint of what would go.
+- `POST /api/evidence-cleanup` with `{ action: "approve", fingerprint }`
+  turns the clean-up on, then clears what that preview showed. If the set
+  has changed since, nothing is removed and the reply (409) has the new
+  counts; if the approval can't be written, or "Turn off" came first
+  (409 "turned off"), nothing is removed either. Once it has cleared, it
+  answers 200 with what went, and says so if that couldn't be recorded. `{ action: "turn-off" }` turns it off, kept in the file;
+  `{ action: "not-now" }` hides the card until the server restarts.
+- Once on, it runs after a run started from the app is saved, at most once
+  a day. One at a time, and never while a run is going: a run that starts
+  during one, or "Turn off", stops it before its next run, and the result
+  says it stopped early. Stopped for a run, it stays due and carries on
+  after the next saved run. A failure of its own never fails the run. `mr-onion run` never cleans up on the app's
+  approval, even on the same folder.
+- `GET /api/evidence-cleanup/site?baseUrl=` is one site's warning: what
+  clearing it would remove, of any age, and the failures not shown fixed
+  it would lose, by name. A run whose finish time is unreadable or in the
+  future is cleared with its site, and its failures are named. The warning
+  also counts saved runs that couldn't be read, since a missing newest run
+  can make an open failure look fixed. `POST /api/evidence-cleanup/site` with
+  `{ baseUrl, runIds }` clears the runs that warning showed. A pin, a
+  link, a record naming another run, unreadable evidence or evidence
+  outside its folder still keeps a run. An id that isn't one of that
+  site's saved runs refuses the whole request. A run that starts during
+  the clear stops it there.
+
+`PATCH /api/runs` with `archive: true` and `POST /api/runs` with
+`action: "sweep"` were removed in TFP-325: the first deleted a run's
+evidence at once, with no approval, and nothing called either.
 
 Run storage assumes **one Mr Onion process at a time** on a `runs/`
 directory: nothing locks a record, so two processes could lose one

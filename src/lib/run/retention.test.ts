@@ -19,7 +19,8 @@ import type { RunSpec, TestSpec } from "../../test-support/saved-runs.ts";
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-retention-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { clearOldEvidence, clearRunEvidence, decideRetention, readSavedRuns, summarizeRetention } = await import("./retention.ts");
+const { clearOldEvidence, clearRunEvidence, decideRetention, summarizeRetention } = await import("./retention.ts");
+const { readSavedRuns } = await import("./saved-run-reader.ts");
 const { RUNS_ROOT, loadRunRecord, setRunPinned } = await import("./persistence.ts");
 const { DAY, NOW, decide, emptyRunsRootBeforeEach, evidenceOf, saveRun } = await import("../../test-support/saved-runs.ts");
 
@@ -180,7 +181,7 @@ test("clearOldEvidence applies the rule to the folder and says what it cleared; 
     assert.deepEqual({ clear: preview.clear, keptNewest: preview.keptNewest }, { clear: { runs: 1, bytes: 1000 }, keptNewest: { runs: 1, bytes: 1000 } });
     assert.match(preview.fingerprint, /^[0-9a-f]{64}$/);
     assert.ok(!JSON.stringify(preview).includes("shop.example") && !JSON.stringify(preview).includes(repeat), "the summary names no site or run");
-    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead: 0 });
+    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead: 0, evidenceUnreadable: 0, marked: 0 });
     assert.equal(existsSync(evidenceOf(repeat)), false);
     assert.ok(existsSync(evidenceOf(newest)) && existsSync(evidenceOf(young)));
 });

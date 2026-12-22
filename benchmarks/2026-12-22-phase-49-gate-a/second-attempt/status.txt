@@ -1,0 +1,9 @@
+2026-12-22T22:58:22+02:00 runs/ runs-before.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-22T22:58:23+02:00 start preview: node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types <home>/AppData/Local/Temp/claude/s/359310677460/scratchpad/real-preview-326.mts
+2026-12-22T22:58:29+02:00 end preview: exit 0 in 6 s
+2026-12-22T22:58:31+02:00 runs/ runs-after-preview.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-22T22:58:31+02:00 start unit: npm run test:unit
+2026-12-22T23:20:22+02:00 end unit: exit 1 in 1311 s
+2026-12-22T23:20:22+02:00 runs/ after unit: 3779 folders
+2026-12-22T23:20:26+02:00 runs/ runs-after.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-22T23:20:26+02:00 stopped after unit failed
