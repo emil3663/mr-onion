@@ -9,7 +9,8 @@ import { beforeEach } from "node:test";
 
 if (!process.env.MRONION_RUNS_ROOT) throw new Error("set MRONION_RUNS_ROOT to a temporary folder before importing saved-runs.ts");
 const { RUNS_ROOT } = await import("../lib/run/persistence.ts");
-const { decideRetention, readSavedRun } = await import("../lib/run/retention.ts");
+const { decideRetention } = await import("../lib/run/retention.ts");
+const { readSavedRun } = await import("../lib/run/saved-run-reader.ts");
 const scratchRoot = dirname(RUNS_ROOT);
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -111,7 +112,7 @@ export async function saveRun(spec: RunSpec): Promise<string> {
 /** The rule over the given folders: folder -> "clear" or the reason it's kept. */
 export async function decide(folders: string[], now = NOW) {
     const runs = (await Promise.all(folders.map((folder) => readSavedRun(folder)))).filter((run) => run !== null);
-    return new Map(decideRetention(runs, now).map((decision) => [decision.runId, decision.action === "clear" ? "clear" : decision.reason]));
+    return new Map(decideRetention(runs, now).map((decision) => [decision.runId, decision.action === "keep" ? decision.reason : decision.action]));
 }
 
 export const evidenceOf = (folder: string) => join(RUNS_ROOT, folder, "evidence");

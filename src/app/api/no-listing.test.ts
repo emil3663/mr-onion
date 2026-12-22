@@ -98,6 +98,31 @@ test("no route answers a request that names no site with any site, or a confirma
     assert.ok(answered.some((line) => line.startsWith("/api/site-ownership")), answered.join("\n"));
 });
 
+// Phase 49 (TFP-326, review item 16): the evidence clean-up's writes answer counts and sizes, never a site. Each is
+// asked as the card asks, and as a request trying for a list would; the GETs above already include the preview's.
+test("the evidence clean-up's preview and approval answers name no site", async () => {
+    const card = await import("./evidence-cleanup/route.ts");
+    const site = await import("./evidence-cleanup/site/route.ts");
+    const post = (path: string, body: unknown) => new NextRequest(`http://localhost${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const { fingerprint } = await (await card.GET()).json();
+    const asked: Array<[string, unknown]> = [
+        ["/api/evidence-cleanup", { action: "approve", fingerprint: "0".repeat(64) }],
+        ["/api/evidence-cleanup", { action: "approve", fingerprint }],
+        ["/api/evidence-cleanup", { action: "turn-off" }],
+        ["/api/evidence-cleanup", { action: "not-now" }],
+        ["/api/evidence-cleanup", { action: "list" }],
+        ["/api/evidence-cleanup/site", { baseUrl: "", runIds: [] }],
+        ["/api/evidence-cleanup/site", { baseUrl: "*", runIds: ["*"] }],
+        ["/api/evidence-cleanup/site", { all: true }],
+    ];
+    for (const [path, body] of asked) {
+        const handler = path.endsWith("/site") ? site.POST : card.POST;
+        const response = await handler(post(path, body));
+        const text = await response.text();
+        assert.doesNotMatch(text, HOSTS, `${path} ${JSON.stringify(body)} answered ${response.status} naming a seeded site: ${text.slice(0, 300)}`);
+    }
+});
+
 test("the seeded sites are there to find, by name: the check above isn't passing on an empty folder", async () => {
     const ownership = await import("./site-ownership/route.ts");
     const suites = await import("./site-suites/route.ts");

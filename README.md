@@ -85,11 +85,33 @@ by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up.
 
-**Nothing runs this rule yet.** The clean-up, with the tester's approval
-first, comes with TFP-326. `PATCH /api/runs` with `archive: true` and
-`POST /api/runs` with `action: "sweep"` were removed in TFP-325: the first
-deleted a run's evidence at once, with no approval, and nothing called
-either.
+**Nothing is removed until the tester approves** (TFP-326; the screens
+come with TFP-327). The approval is a file in the runs folder,
+`evidence-cleanup.json`, so it applies to that folder only. Missing,
+unreadable or shaped wrong, it counts as not given.
+
+- `GET /api/evidence-cleanup`: the card's preview, counts and sizes only,
+  with a fingerprint of what would go.
+- `POST /api/evidence-cleanup` with `{ action: "approve", fingerprint }`
+  clears what that preview showed and turns the clean-up on. If the set
+  has changed since, nothing is removed and the reply (409) has the new
+  counts. `{ action: "turn-off" }` turns it off, kept in the file;
+  `{ action: "not-now" }` hides the card until the server restarts.
+- Once on, it runs after a run started from the app is saved, at most once
+  a day. Never while a run is going, one at a time, and a failure of its
+  own never fails the run. `mr-onion run` never cleans up on the app's
+  approval, even on the same folder.
+- `GET /api/evidence-cleanup/site?baseUrl=` is one site's warning: what
+  clearing it would remove, of any age, and the failures not shown fixed
+  it would lose, by name. `POST /api/evidence-cleanup/site` with
+  `{ baseUrl, runIds }` clears the runs that warning showed. A pin, a
+  link, a record naming another run, unreadable evidence or evidence
+  outside its folder still keeps a run. An id that isn't one of that
+  site's saved runs refuses the whole request.
+
+`PATCH /api/runs` with `archive: true` and `POST /api/runs` with
+`action: "sweep"` were removed in TFP-325: the first deleted a run's
+evidence at once, with no approval, and nothing called either.
 
 Run storage assumes **one Mr Onion process at a time** on a `runs/`
 directory: nothing locks a record, so two processes could lose one

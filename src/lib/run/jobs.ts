@@ -143,6 +143,12 @@ export interface RunJob {
     saved?: boolean;
     /** TFP-325 (Phase 49): its evidence was removed by the clean-up while it was still in memory. */
     evidenceCleared?: boolean;
+    /**
+     * TFP-326 (Phase 49, review items 10 and 12): called once the run is saved, if whoever started it asked
+     * (POST /api/run asks for the evidence clean-up). The shared run code decides nothing itself; a hook that throws
+     * never fails the run.
+     */
+    afterSaved?: () => void;
     result: RunResultPayload | null;
 }
 
@@ -205,6 +211,11 @@ async function saveRunJob(job: RunJob) {
     // (its only copy is here), is never dropped.
     job.saved = true;
     dropOldFinishedJobs(runJobs, (kept) => (kept.saved ? kept.finishedAt : null));
+    try {
+        job.afterSaved?.();
+    } catch (error) {
+        console.error(`Mr Onion: after run ${job.id} was saved: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 export async function finalizeRunJob(job: RunJob) {
