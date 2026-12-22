@@ -8,7 +8,7 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. Not started.**
+below. In progress: TFP-325 done.**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -124,6 +124,16 @@ override older wording below. Numbers in brackets are the findings.
     test is shown fixed only if it passed in both.
 24. **A newer run saved between the decision and a delete** needs no check
     of its own: no clean-up works while a run is going (item 11).
+25. **What TFP-326 inherits:**
+    - a run whose evidence is gone but whose `run.json` wasn't marked
+      archived is found and marked by the next clean-up;
+    - the preview and the result say how many runs couldn't be read, and
+      how many have evidence that couldn't be read, since the first stops
+      the whole clean-up and the second is kept quietly today;
+    - clearing one site on purpose (Decision 5) sets aside only the 30 days
+      and the unfixed-failure rule. Every other reason to keep a run (a
+      pin, a link, another run's id, an unreadable read, evidence outside
+      its folder) still holds, in the same function.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -404,6 +414,16 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-325 — The retention rule, and an evidence delete that tells the truth
 
+- **Status:** Done and verified (planning session, 2026-12-22, on
+  `221a0a4`, PR #162). First refused on `7e22956`: a read error counted as
+  "not there", so the only evidence of an open failure could be cleared
+  (review items 19 to 23). On the fix, the planning session's own attacks
+  all keep what they should; 1,500 runs are read with limits of 256 and 64
+  open files; and the rule on the real `runs/`, read only, gives 1,513
+  runs, 1,299.6 MB, to clear and 70 runs, 321.9 MB, kept as newest
+  evidence. The other 18 of the 88 are under 30 days old and kept for
+  that. Tests: 73 passed and 2 skipped on Linux; the 2 are Windows only
+  and passed there (Claude Code). The full suites wait for Gate A.
 - **Phase:** 49 · **Priority:** P0 · **Risk:** the phase's first ticket,
   and it deletes files · **Labels:** `storage`, `enhancement`
 - **Problem it solves:** the existing sweep keeps every run of an unfixed

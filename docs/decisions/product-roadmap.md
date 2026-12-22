@@ -528,7 +528,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, not started; next)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: TFP-325 done)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a
