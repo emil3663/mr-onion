@@ -1943,6 +1943,19 @@ Moved word for word from [`docs/test-plan/GEN.md`](../test-plan/GEN.md) by TFP-2
 
 ### TFP-324 - Make the nightly green again, and check for dead code on every pull request (added 2026-12-22)
 
+- **Status:** Done and verified (planning session, 2026-12-22): `c97f107`,
+  `245799e` and `aec7655` (PR #158, fast-forwarded to `main`). PR
+  Validation failed on the knip step alone (run 51068454494) and passed
+  once the two names were gone. The large-range test, run by the planning
+  session, fails with `ENOBUFS` on the old `notify.mjs` (44 of 45) and
+  passes on the new one (45 of 45); the `--jq` expression, run with jq on
+  GitHub's real `9149874…c50f2aa` response, gives 130 commits in 16,669
+  bytes. Nightly run 93 (51071265680, dispatched on `aec7655`) passed all
+  six jobs: unit 1,251 passed, 0 failed, 4 skipped (three Windows only, one
+  needs the local Toolshop); template check 172 of 172 identical. It closed
+  #115 itself. **Not shown yet:** the expression on the CI runner's own
+  `gh`, which only a red night runs; if it failed, the issue would still
+  open and say why.
 - **Phase:** None — first, before D29's decision record
 - **Priority:** P1
 - **Risk:** ordinary. The one new owner decision (part 3) adds an existing

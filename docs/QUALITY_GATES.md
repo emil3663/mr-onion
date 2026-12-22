@@ -2,7 +2,8 @@
 
 Status: living document, started 2026-10-01.
 
-*Last reviewed 2026-12-20 (the 0.6.0 living-docs check).*
+*Last reviewed 2026-12-20 (the 0.6.0 living-docs check); §4's nightly rule
+added 2026-12-22.*
 
 This page brings together, in one place:
 - what counts as evidence in this repo;
@@ -285,6 +286,16 @@ no automated browser shows. Three rules catch those earlier:
   release that carries a security fix whose advisory isn't published yet
   updates the public docs about that fix when the advisory is published,
   not before; the tag's report says which docs wait for it.
+- **A green nightly before a phase's last gate and every version tag**
+  (owner decision, 2026-12-22, after 0.6.0 was tagged with the nightly red
+  since 2026-12-08, and a stale test the nightly had caught on 2026-12-12
+  was found again by Gate B's final run on 2026-12-20). The latest nightly
+  on `main` has passed, on a commit with no code change after it; if there
+  isn't one, it is dispatched. Otherwise the gate report names each failing
+  job, its cause and the raw line that shows it, and the owner accepts each
+  one by name. "The nightly is red for a known reason" without that isn't
+  enough: a red night hides the next failure. Rejected: no exceptions,
+  which would let an outage at GitHub or npm block a release.
 - **Independent review at a phase's last gate** (owner decision,
   2026-11-29). The phase's last pull request gets an independent review
   before the gate is passed: Claude Code Review at its Deep level where the
