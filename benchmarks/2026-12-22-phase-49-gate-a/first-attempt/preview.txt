@@ -1,0 +1,7 @@
+RUNS_ROOT <home>\source\repos\testforge\runs approval file present: false
+(node:372) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///<home>/source/repos/testforge/src/lib/run/evidence-cleanup.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <home>\source\repos\testforge\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-22T14:00Z (the record's moment): state waiting; clear 1513 runs, 1299.6 MB; kept newest 70 runs, 321.9 MB; pinned 0; not read 0; evidence unreadable 0; run going false; took 3.0 s
+now: state waiting; clear 1513 runs, 1299.6 MB; kept newest 70 runs, 321.9 MB; pinned 0; not read 0; evidence unreadable 0; run going false; took 2.9 s
