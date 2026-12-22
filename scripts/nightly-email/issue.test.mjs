@@ -204,6 +204,22 @@ test("through notify.mjs: a branch's red night opens that branch's issue, not ma
     }
 });
 
+test("TFP-324: through notify.mjs, a range whose whole compare response is over 1 MiB still lists its commits", () => {
+    const folder = mkdtempSync(join(tmpdir(), "tfp324-"));
+    try {
+        // As on 2026-12-09: the response was about 1.23 MB, past execFileSync's 1,048,576-byte default, and the
+        // issue said `spawnSync gh ENOBUFS` in place of the commits.
+        const commits = [1, 2].map((at) => ({ sha: commit(at).sha, commit: { message: `commit ${at}\n\nits body, not shown` } }));
+        const state = { repo: "o/r", defaultBranch: "main", branch: "main", green: { head_sha: RANGE.from, html_url: RANGE.greenRunUrl }, commits, totalCommits: 130, patchBytes: 1_100_000, issues: [], calls: [] };
+        const { state: after } = runIssueCommand(folder, state, RED);
+        const body = after.issues[0].body;
+        assert.ok(body.includes("130 commits") && body.includes("0000001 commit 1\n0000002 commit 2\nand 128 more"), body);
+        assert.ok(!body.includes("couldn't be listed"), body);
+    } finally {
+        rmSync(folder, { recursive: true, force: true });
+    }
+});
+
 test("through notify.mjs: a red night whose green run can't be looked up still opens the issue, and says why", () => {
     const folder = mkdtempSync(join(tmpdir(), "tfp252-"));
     try {

@@ -7,6 +7,13 @@ import { unreadable } from "./summary.mjs";
 export const ISSUE_TITLE = "Nightly failing";
 export const MAX_RANGE_COMMITS = 20;
 
+/**
+ * TFP-324: the --jq notify.mjs gives `gh api …/compare/…`, so gh hands back only what the report uses: GitHub's
+ * total and each listed commit's sha and subject line. The whole response carries every file's patch; once the
+ * range passed 1 MiB, execFileSync's default buffer, the list failed every night with `spawnSync gh ENOBUFS`.
+ */
+export const COMPARE_JQ = String.raw`{total: .total_commits, commits: [.commits[] | {sha, subject: (.commit.message | split("\n") | .[0] // "")}]}`;
+
 /** The default branch's issue is "Nightly failing"; a branch's own runs keep theirs apart, so its green can't close main's. */
 export function issueTitle(branch, defaultBranch) {
     return branch === defaultBranch ? ISSUE_TITLE : `${ISSUE_TITLE} on ${branch}`;

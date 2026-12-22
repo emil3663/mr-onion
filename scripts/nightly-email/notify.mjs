@@ -9,7 +9,7 @@
 //                                                                  printing `action=` and `url=` for $GITHUB_OUTPUT
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { failureReport, issueTitle, planIssue } from "./issue.mjs";
+import { COMPARE_JQ, failureReport, issueTitle, planIssue } from "./issue.mjs";
 import { sendSummary } from "./send.mjs";
 import { buildSummary, nightlyPassed, parseTemplateLine, parseUnitLog } from "./summary.mjs";
 
@@ -71,8 +71,10 @@ function rangeSinceGreen(repo, workflow, branch, commit) {
     if (!green) return null;
     const range = { from: green.head_sha, greenRunUrl: green.html_url, compareUrl: `https://github.com/${repo}/compare/${green.head_sha.slice(0, 12)}...${commit.slice(0, 12)}` };
     try {
-        const compared = ghJson(["api", `repos/${repo}/compare/${green.head_sha}...${commit}`]);
-        return { ...range, total: compared.total_commits, commits: compared.commits.map((item) => ({ sha: item.sha, subject: item.commit.message.split("\n")[0] })) };
+        // TFP-324: only the total and each commit's sha and subject; the whole response, patches included, outgrew
+        // execFileSync's buffer (spawnSync gh ENOBUFS). Raising maxBuffer would only move that limit.
+        const { total, commits } = ghJson(["api", `repos/${repo}/compare/${green.head_sha}...${commit}`, "--jq", COMPARE_JQ]);
+        return { ...range, total, commits };
     } catch (error) {
         return { ...range, error: error.message };
     }

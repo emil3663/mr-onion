@@ -1,6 +1,7 @@
 // TFP-252, for issue.test.mjs only: plays the few `gh` calls notify.mjs's issue command makes, against a JSON state
 // file (FAKE_GH_STATE), and records each call there. Not GitHub: what GitHub really does is proven by the dispatch runs.
 import { readFileSync, writeFileSync } from "node:fs";
+import { COMPARE_JQ } from "./issue.mjs";
 
 const path = process.env.FAKE_GH_STATE;
 const state = JSON.parse(readFileSync(path, "utf8"));
@@ -22,7 +23,18 @@ if (args[0] === "api" && args[1] === `repos/${state.repo}`) {
         console.error("gh: Not Found (HTTP 404)");
         process.exit(1);
     }
-    out = JSON.stringify({ total_commits: state.totalCommits ?? state.commits.length, commits: state.commits });
+    const full = { total_commits: state.totalCommits ?? state.commits.length, commits: state.commits, files: state.patchBytes ? [{ filename: "big.txt", patch: "x".repeat(state.patchBytes) }] : [] };
+    // TFP-324: with notify.mjs's --jq, only what that expression keeps, done here in JavaScript. gh's own jq isn't
+    // run, so the expression itself is proven against GitHub, not here. Without it, the whole response, patches too.
+    if (args.includes("--jq")) {
+        if (option("--jq") !== COMPARE_JQ) {
+            console.error(`fake gh: unexpected --jq: ${option("--jq")}`);
+            process.exit(1);
+        }
+        out = JSON.stringify({ total: full.total_commits, commits: full.commits.map((item) => ({ sha: item.sha, subject: item.commit.message.split("\n")[0] })) });
+    } else {
+        out = JSON.stringify(full);
+    }
 } else if (args[0] === "issue" && args[1] === "list") {
     out = JSON.stringify(state.issues.filter((issue) => issue.state === "open").map(({ number, title, url }) => ({ number, title, url })));
 } else if (args[0] === "issue" && args[1] === "create") {
