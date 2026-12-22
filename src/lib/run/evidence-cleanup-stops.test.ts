@@ -10,7 +10,7 @@
  */
 import assert from "node:assert";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import fsPromises, { readFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -224,4 +224,38 @@ test("code review 4: the approval file being replaced at that moment (Windows: E
         fsPromises.readFile = realReadFile;
         syncBuiltinESMExports();
     }
+});
+
+// ---- Gate A's first attempt (2026-12-22): a clean-up a test didn't wait for outlived it ----
+
+/** What evidence-cleanup.ts keeps on globalThis: whether a clean-up is working, or asked to start once one ends. */
+const cleanupState = () => (globalThis as { __mrOnionEvidenceCleanup?: { working: boolean; askedAgain?: boolean } }).__mrOnionEvidenceCleanup;
+
+test("Gate A, part 1: a test leaves a clean-up working, its approval's write slowed", async () => {
+    await writeApproval(NOW - 3 * DAY, NOW - 2 * DAY);
+    await clearableRuns(1);
+    const realRename = fsPromises.rename;
+    let writing = false;
+    fsPromises.rename = (async (from: Parameters<typeof realRename>[0], to: Parameters<typeof realRename>[1]) => {
+        if (String(to) === APPROVAL()) {
+            writing = true;
+            await new Promise((resolve) => setTimeout(resolve, 400));
+        }
+        return realRename(from, to);
+    }) as typeof realRename;
+    syncBuiltinESMExports();
+    try {
+        void cleanup.cleanUpAfterRun(NOW); // not waited for, as a saved run's ask isn't
+        await settle(() => writing);
+    } finally {
+        fsPromises.rename = realRename;
+        syncBuiltinESMExports();
+    }
+    assert.equal(cleanupState()?.working, true, "still working as this test ends");
+});
+
+test("Gate A, part 2: the next test starts with no clean-up working, and nothing is written into its runs folder", async () => {
+    assert.equal(cleanupState()?.working, false, "the shared beforeEach waited for it");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.deepEqual(readdirSync(RUNS_ROOT), [], "nothing from an earlier test");
 });
