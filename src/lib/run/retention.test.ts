@@ -11,7 +11,7 @@ import assert from "node:assert";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { after, beforeEach, test } from "node:test";
@@ -270,7 +270,7 @@ test("clearOldEvidence applies the rule to the folder and says what it cleared; 
     assert.deepEqual({ clear: preview.clear, keptNewest: preview.keptNewest }, { clear: { runs: 1, bytes: 1000 }, keptNewest: { runs: 1, bytes: 1000 } });
     assert.match(preview.fingerprint, /^[0-9a-f]{64}$/);
     assert.ok(!JSON.stringify(preview).includes("shop.example") && !JSON.stringify(preview).includes(repeat), "the summary names no site or run");
-    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 } });
+    assert.deepEqual(await clearOldEvidence(NOW), { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0 });
     assert.equal(existsSync(evidenceOf(repeat)), false);
     assert.ok(existsSync(evidenceOf(newest)) && existsSync(evidenceOf(young)));
 });
@@ -336,6 +336,20 @@ test("attack 3: an evidence folder that is a junction to another folder: the tar
     assert.equal(await readFile(join(target, "precious.txt"), "utf8"), "keep");
 });
 
+test("review finding (code review, Medium): a newest run whose evidence/ is a junction still counts as its suite's newest", async () => {
+    // Its evidence/ is skipped (attack 3), but its run.json is real and its results still say the failure is open.
+    const oldest = await saveRun({ daysOld: 40, tests: [{ title: "f", status: "Failed", file: "on disk" }] });
+    const passed = await saveRun({ daysOld: 35, tests: [{ title: "f", status: "Passed" }] });
+    const newest = await saveRun({ daysOld: 2, tests: [{ title: "f", status: "Failed" }] });
+    const target = join(scratchRoot, `newest-target-${randomUUID()}`);
+    await mkdir(target, { recursive: true });
+    await symlink(target, evidenceOf(newest), LINK_TYPE);
+
+    const decided = await decide([oldest, passed, newest]);
+    assert.equal(decided.get(newest), "linked");
+    assert.equal(decided.get(oldest), "newest evidence of an unfixed failure");
+});
+
 test("attack 3: a run folder that is itself a junction: the target's evidence is untouched", async () => {
     const target = join(scratchRoot, `run-target-${randomUUID()}`);
     const real = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Failed", file: "on disk" }] });
@@ -376,6 +390,23 @@ test("attack 6: a corrupt run.json: that run is kept, the others are still judge
     await clearOldEvidence(NOW);
     assert.ok(existsSync(evidenceOf(corrupt)), "the corrupt run's evidence stays");
     assert.equal(existsSync(evidenceOf(repeat)), false);
+});
+
+test("review finding (Ponytail 2): a record that can't be written after its delete is reported, and the clean-up goes on", { skip: process.platform !== "win32" && "a read-only run.json blocks replacing it on Windows only" }, async () => {
+    const stuck = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
+    await saveRun({ daysOld: 35, tests: [{ title: "a", status: "Passed" }] });
+    const other = await saveRun({ site: "https://other.example", daysOld: 40, tests: [{ title: "b", status: "Failed", file: "on disk" }] });
+    await saveRun({ site: "https://other.example", daysOld: 35, tests: [{ title: "b", status: "Passed" }] });
+    const stuckJson = join(RUNS_ROOT, stuck, "run.json");
+    await chmod(stuckJson, 0o444);
+    try {
+        const result = await clearOldEvidence(NOW);
+        assert.equal(result.clearedRuns, 2, "both runs' evidence is gone");
+        assert.equal(result.recordsNotMarked, 1, "the run whose record wasn't written is counted");
+        assert.equal((await loadRunRecord(other))?.retention, "archived", "the clean-up went on to the next run");
+    } finally {
+        await chmod(stuckJson, 0o666);
+    }
 });
 
 /** Holds a file open with no sharing, as an open video player can on Windows. Resolves once it's held. */

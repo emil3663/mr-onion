@@ -107,7 +107,9 @@ export function decideRetention(runs: SavedRun[], now: number): RetentionDecisio
     const bySuite = new Map<string, SavedRun[]>();
     for (const run of judged) {
         const key = suiteKey(run.record!);
-        bySuite.set(key, [...(bySuite.get(key) ?? []), run]);
+        const group = bySuite.get(key);
+        if (group) group.push(run);
+        else bySuite.set(key, [run]);
     }
 
     const protectedFolders = new Set<string>();
@@ -196,8 +198,11 @@ function underEvidence(filePath: string, folder: string, evidenceDir: string): s
     return null;
 }
 
-/** The run folder and its evidence/, if each is a real folder where its name says (no link or junction on the way). */
-async function realFolders(folder: string): Promise<{ runDir: string; evidenceDir: string | null } | null> {
+/**
+ * The run folder and its evidence/, if each is a real folder where its name says (no link or junction on the way).
+ * null when the run folder isn't; evidenceLinked when only evidence/ isn't, so the run's own run.json can still be read.
+ */
+async function realFolders(folder: string): Promise<{ runDir: string; evidenceDir: string | null; evidenceLinked: boolean } | null> {
     const runDir = join(RUNS_ROOT, folder);
     const realRoot = await realpath(RUNS_ROOT).catch(() => null);
     const stats = await lstatOrNull(runDir);
@@ -205,10 +210,11 @@ async function realFolders(folder: string): Promise<{ runDir: string; evidenceDi
     if (!samePath(await realpath(runDir).catch(() => ""), join(realRoot, folder))) return null;
     const evidenceDir = join(runDir, "evidence");
     const evidenceStats = await lstatOrNull(evidenceDir);
-    if (!evidenceStats) return { runDir, evidenceDir: null };
-    if (evidenceStats.isSymbolicLink() || !evidenceStats.isDirectory()) return null;
-    if (!samePath(await realpath(evidenceDir).catch(() => ""), join(realRoot, folder, "evidence"))) return null;
-    return { runDir, evidenceDir };
+    if (!evidenceStats) return { runDir, evidenceDir: null, evidenceLinked: false };
+    const linked = { runDir, evidenceDir: null, evidenceLinked: true };
+    if (evidenceStats.isSymbolicLink() || !evidenceStats.isDirectory()) return linked;
+    if (!samePath(await realpath(evidenceDir).catch(() => ""), join(realRoot, folder, "evidence"))) return linked;
+    return { runDir, evidenceDir, evidenceLinked: false };
 }
 
 async function readRecord(folder: string): Promise<RunRecord | null> {
@@ -231,7 +237,8 @@ export async function readSavedRun(folder: string): Promise<SavedRun | null> {
         return (await lstatOrNull(join(RUNS_ROOT, folder))) ? { folder, record: null, linked: true, evidence: null } : null;
     }
     const record = await readRecord(folder);
-    if (!folders.evidenceDir) return { folder, record, linked: false, evidence: null };
+    // A linked evidence/ is never read or cleared, but the run's results still count in judging its suite.
+    if (!folders.evidenceDir) return { folder, record, linked: folders.evidenceLinked, evidence: null };
     const onDisk = new Set<string>();
     let outside = false;
     for (const [artifactId, file] of Object.entries(record?.artifactFiles ?? {})) {
@@ -266,6 +273,8 @@ export interface ClearedRun {
     bytesLeft: number;
     /** Why nothing was tried, when the run no longer qualified. */
     skipped?: KeepReason | "no evidence";
+    /** The evidence is gone but run.json couldn't be marked archived (e.g. it is read-only or held open). */
+    recordNotMarked?: true;
 }
 
 /**
@@ -290,13 +299,14 @@ export async function clearRunEvidence(runId: string, now: number, options: { ma
     }
 
     // Only the fields the clean-up owns change, on the record as it is now (a pin or a verdict written since stays).
-    await writeRunRecordFields(runId, { retention: "archived", artifactFiles: {} });
+    // A record that can't be written is reported, not thrown: the evidence is already gone, and the clean-up goes on.
+    const marked = await writeRunRecordFields(runId, { retention: "archived", artifactFiles: {} }).catch(() => false);
     const job = runJobs.get(runId);
     if (job) {
         job.artifactFiles = new Map();
         job.evidenceCleared = true;
     }
-    return { runId, cleared: true, bytesFreed: before, bytesLeft: 0 };
+    return { runId, cleared: true, bytesFreed: before, bytesLeft: 0, ...(marked ? {} : { recordNotMarked: true as const }) };
 }
 
 export interface CleanupResult {
@@ -304,6 +314,8 @@ export interface CleanupResult {
     clearedBytes: number;
     /** Runs the rule said to clear whose evidence is still (partly) there, and how much. */
     notCleared: { runs: number; bytes: number };
+    /** Cleared runs whose run.json couldn't be marked archived. */
+    recordsNotMarked: number;
 }
 
 /**
@@ -312,13 +324,14 @@ export interface CleanupResult {
  */
 export async function clearOldEvidence(now: number, options: { maxRetries?: number } = {}): Promise<CleanupResult> {
     const decisions = decideRetention(await readSavedRuns(), now);
-    const result: CleanupResult = { clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 } };
+    const result: CleanupResult = { clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0 };
     for (const decision of decisions) {
         if (decision.action !== "clear") continue;
         const cleared = await clearRunEvidence(decision.runId, now, options);
         if (cleared.cleared) {
             result.clearedRuns += 1;
             result.clearedBytes += cleared.bytesFreed;
+            if (cleared.recordNotMarked) result.recordsNotMarked += 1;
         } else if (!cleared.skipped) {
             result.notCleared.runs += 1;
             result.notCleared.bytes += cleared.bytesLeft;

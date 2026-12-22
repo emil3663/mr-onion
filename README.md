@@ -74,7 +74,8 @@ failure not shown fixed**:
 A run is also kept, and never cleared, when its `run.json` is unreadable or
 names another run, its folder or `evidence/` is a link or junction, its
 `finishedAt` is unreadable or in the future, or a file it lists is still
-outside `evidence/`. Only the run's own `evidence/` folder is ever deleted,
+outside `evidence/`. A run whose `evidence/` is a link still counts as its
+suite's newest run. Only the run's own `evidence/` folder is ever deleted,
 by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up.
