@@ -7,7 +7,8 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A way to clear one site's evidence on purpose, after a warning.
 - A configuration option for `mr-onion run`, off by default.
 
-Status: **Locked (Emil, 2026-12-22). Not started.**
+Status: **Locked (Emil, 2026-12-22); amended the same day by the review
+below. Not started.**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -15,6 +16,116 @@ Status: **Locked (Emil, 2026-12-22). Not started.**
 - Decisions 8 and 9 were the planning session's proposals, accepted by the
   owner the same day with the acceptance criteria and tickets.
 - Tickets TFP-325 to TFP-328 (highest before: TFP-324).
+
+## Review before building (2026-12-22)
+
+A fresh-context reviewer read this record against `aec7655` before any
+code (`QUALITY_GATES.md` §4) and reported 21 findings, 6 High. The
+planning session checked them against the code and measured the ones that
+could change the numbers. The decisions stand. These amendments apply and
+override older wording below. Numbers in brackets are the findings.
+
+**The rule**
+1. **What one failure is** (4, 5, 14): the same suite, browser and full
+   title.
+   - **The same suite** is the site, areas and run type (`suiteIdentity`)
+     and also the audit mode, the interactive switch and the login, as
+     `sameTestsAs` (`src/cli/baseline.ts`) compares them: those change
+     which tests a run has. Two sites never share a failure.
+   - **Failing** is Failed or Blocked, as `diff.ts` has it.
+   - A title that both passed and failed in the newest run is not fixed.
+   - Titles are compared as written. A page id that changes on every
+     reseed makes a new failure each time and keeps more than it must.
+     Accepted: matching looser titles freed only 27 MB more here, and a
+     wrong match would delete evidence.
+   - Measured again this way: 1,513 runs, 1,300 MB, would go; 88 runs,
+     333 MB, are kept by the rule. Decision 3's figures used
+     `suiteIdentity` alone (1,516 and 84).
+2. **"Has files" is read from the disk** (6), never from the record's
+   lists alone: at least one file that failing test names is inside that
+   run's `evidence/`. An archived run, a baseline copied in as `run.json`
+   only, or a failed move never counts as the newest evidence.
+3. **A `finishedAt` that is unreadable or in the future** (13): the run is
+   kept, and it is never its suite's newest.
+
+**The delete**
+4. **The folder's name is the run's id everywhere** (1, 17). A record whose
+   `runId` isn't its folder's name, ignoring case, is not judged, not
+   cleared and not written to. Attack 1 also checks the other run's
+   `run.json` is byte for byte unchanged.
+5. **Links** (7): a run folder, or its `evidence/`, that is a symbolic link
+   or a junction is skipped, checked by its real path. Attack 3 covers
+   both, on Windows junctions too.
+6. **Removed is checked on the disk after the delete** (9), since
+   `removeRunFolder` hides its errors.
+7. **A run whose evidence is partly outside `evidence/`** (8: a failed move
+   leaves it in `.playwright-runs/artifacts-<id>`) keeps its record's file
+   list and isn't cleared, so the start-of-run sweep doesn't delete what
+   was never counted.
+8. **Each run is read again just before it is cleared** (12) and judged
+   again: a pin set meanwhile wins. The write changes only the fields the
+   clean-up owns.
+9. **An approval removes what the card showed** (12). It sends back a
+   fingerprint of the set. If the set has changed, nothing is removed and
+   the card shows the new counts. The fingerprint names no run or site.
+
+**When and by whom**
+10. **The shared run code never decides to clean up** (3). `mr-onion run`
+    calls the same `startRunJob` as the app, on the same folder by default,
+    so a clean-up inside it would run on the app's approval. The app's
+    route asks for it with the app's approval; the command asks for it with
+    its own option. Attack 9 moves to TFP-326.
+11. **One clean-up at a time, and none while a run is going** (11), in this
+    process. Two processes on one `runs/` folder stay outside what Mr Onion
+    supports (README).
+12. **It runs after a run is saved, not when one starts** (21; Emil,
+    2026-12-22, amending Decision 4). It then sees the newest results and
+    adds nothing to a run's start. Decision 9's 5-second rule and its
+    measurement go. The card says "after a run".
+13. **The two unused API actions are removed** (2, 21; Emil, 2026-12-22):
+    `PATCH /api/runs` with `archive: true`, and `POST /api/runs` with
+    `action: "sweep"`. The first deletes any run's evidence at once, pinned
+    or not, with no approval or warning, so Decision 5 isn't true while it
+    exists. Nothing in the app, the command or the scripts calls either.
+    The cost: a script of someone's own that does stops working; the
+    CHANGELOG says so. Pinning stays.
+
+**Smaller corrections**
+14. **Cleared links** (10): both of the artifact route's 404 answers say the
+    evidence was cleared, for a run still in memory too, and the report
+    shows "Evidence cleared" in place of the Download button
+    (`ArtifactLinkList.tsx`).
+15. **The new actions are JSON writes under `/api`** (15), never a GET or a
+    Server Action: `src/proxy.ts` covers only those.
+16. **`no-listing.test.ts` is extended** (16) to the preview's and the
+    approval's answers; today it asks GETs only.
+17. **"Not now" is kept by the server until it restarts** (20), so a reload
+    keeps the card's state.
+18. **GitHub Action users get `cleanEvidence` with the release that has it**
+    (19). `CI_INTEGRATION.md` says so.
+
+**What each ticket gains** (20)
+- **TFP-325:** the function that clears and returns what it did, so
+  TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
+  readers of `listRunRecords` (`baseline.ts`, `by-site.ts`) unchanged; the
+  sweep's tests rewritten; `APPLICATION_OVERVIEW.md` and the README's
+  "in-memory job map" line (18, untrue since TFP-323). With item 13, `main`
+  has no way to remove evidence between TFP-325 and TFP-326.
+- **TFP-326:** items 9 to 12 and 15 to 17; attack 9; the approval written
+  with `writeFileAtomic`.
+- **TFP-327:** `SiteLookup.tsx`, `ArtifactLinkList.tsx`. Its regression
+  cases approve and clear only in the regression suite's temporary runs
+  folder.
+- **TFP-328:** `FILE_FIELDS`, `FLAGS` and `USAGE` in `config.ts`,
+  `config.test.ts`, and the field list in `CI_INTEGRATION.md`.
+
+**More red-first tests,** beside the nine attacks:
+10. A pin set between the preview and the clear.
+11. A newest failing run with a file list but no files: the older run with
+    the real files is kept.
+12. The same title failing on two sites: each site keeps its own.
+13. The set changing between the card and the approval: nothing removed.
+14. Two runs finishing together: one clean-up.
 
 ## Context
 
@@ -83,6 +194,8 @@ Status: **Locked (Emil, 2026-12-22). Not started.**
   at most once a day.
 - It can be turned off again. "Not now" hides the notice until Mr Onion
   restarts.
+- **Amended 2026-12-22 (Emil; review item 12):** it runs after a run is
+  saved, at most once a day, not when one starts.
 - Rejected: on from the start, where the first run after an update would
   delete old evidence unasked; and by hand only, which people forget.
 
@@ -126,6 +239,9 @@ Status: **Locked (Emil, 2026-12-22). Not started.**
   remove adds more than 5 seconds to a run's start on this folder, it
   moves to after the run is saved. Either way it never works while tests
   are running, so it can't disturb their timings.
+- **Amended 2026-12-22 (Emil; review item 12):** the clean-up runs after a
+  run is saved, so the 5-second rule and its measurement are dropped. That
+  it never works while tests are running stays (review item 11).
 
 ### Wireframes (approved by Emil, 2026-12-22)
 
@@ -137,8 +253,8 @@ Status: **Locked (Emil, 2026-12-22). Not started.**
      30 days old. Reports and history always stay."
    - Three rows: would be removed (runs, size); kept, newest evidence of a
      failure not shown fixed (runs, size); kept, pinned (runs).
-   - "After this, it runs by itself at most once a day, when a run starts.
-     This can't be undone."
+   - "After this, it runs by itself at most once a day, after a run. This
+     can't be undone." (Amended 2026-12-22, review item 12.)
    - Buttons: "Clean up now and keep it on", "Not now".
 3. **The same card once approved.** "On. Last cleaned <date>: <runs>,
    <size> removed." Button: "Turn off".
@@ -190,6 +306,8 @@ After that, a report older than 30 days may have no video or trace. The
 existing API sweep (`POST /api/runs`, `action: "sweep"`) follows the new
 rule, so it stops removing evidence under 30 days old and starts removing
 older repeats of unfixed failures. It needs the approval too.
+**Amended 2026-12-22 (Emil; review item 13):** that sweep, and `PATCH
+/api/runs` with `archive: true`, are removed instead.
 
 ## Acceptance Criteria
 
@@ -207,7 +325,7 @@ older repeats of unfixed failures. It needs the approval too.
 - After a clean-up, the run's report, its comparison and its use as a
   baseline work as before.
 2. Approval
-- With no approval, starting a run removes nothing.
+- With no approval, a finished run removes nothing.
 - The preview's counts and sizes match what an immediate approval removes.
 - Once approved, a second run on the same day doesn't clean again; a run a
   day later does.
@@ -281,8 +399,12 @@ older repeats of unfixed failures. It needs the approval too.
 - **Deliverables:** the rule and the delete in `src/lib/run/`, their unit
   tests, RUN-09 and RUN-28 updated, the README section.
 - **Acceptance criteria:** 1 and 6; attacks 1, 2, 3, 6 and 8 shown red
-  first. Until TFP-326 lands, the API sweep is refused, so no build on
-  `main` can remove evidence without an approval.
+  first, with the review's tests 11 and 12. The two API actions are gone
+  (review item 13), so no build on `main` can remove evidence before
+  TFP-326. **Against the real folder, read only:** the rule, run on this
+  machine's `runs/` as at 2026-12-22 14:00 UTC, gives the planning
+  session's figures: 1,513 runs, 1,300 MB, to clear and 88 runs, 333 MB,
+  kept as newest evidence. A difference is explained, not adjusted away.
 - **Dependencies:** none.
 
 ### TFP-326 — Approval, preview, the daily clean-up and clearing one site
@@ -296,12 +418,13 @@ older repeats of unfixed failures. It needs the approval too.
     result;
   - the API: the preview (counts and sizes only), approve and clean, turn
     off, and one site's evidence with its preview and its clear;
-  - the clean-up at a run's start in `startRunJob`, at most once a day, a
-    failure of its own never failing the run (Decision 9).
-- **Deliverables:** the API routes, the hook at the run's start, unit
-  tests, the measurement for Decision 9 with its raw output.
-- **Acceptance criteria:** 2 and 3; attacks 4, 5 and 7 shown red first;
-  Decision 9's rule applied as written and the result recorded.
+  - the clean-up after a run is saved, asked for by the app's route and
+    not by the shared run code (review items 10 to 12), at most once a
+    day, a failure of its own never failing the run.
+- **Deliverables:** the API routes, the call after a run is saved, unit
+  tests.
+- **Acceptance criteria:** 2 and 3; attacks 4, 5, 7 and 9 and the review's
+  tests 10, 13 and 14 shown red first.
 - **Dependencies:** TFP-325.
 
 ### TFP-327 — The screens
@@ -326,13 +449,13 @@ older repeats of unfixed failures. It needs the approval too.
   the usage text, `docs/CI_INTEGRATION.md`. The GitHub Action gets no new
   input: the config file covers it.
 - **Deliverables:** the option, its unit tests, the docs.
-- **Acceptance criteria:** 5; attack 9 shown red first.
+- **Acceptance criteria:** 5; the option's test shown red first.
 - **Dependencies:** TFP-325.
 
 ## Recommended Execution Order
 
 1. A fresh-context review of this record against the code, before any code
-   (`QUALITY_GATES.md` §4, the design check).
+   (`QUALITY_GATES.md` §4, the design check). **Done 2026-12-22,** above.
 2. TFP-325
 3. TFP-326
 4. Gate A
