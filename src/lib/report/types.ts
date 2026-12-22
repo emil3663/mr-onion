@@ -137,6 +137,8 @@ export interface ReportArtifactItem {
     defectId?: string;
     defectTitle?: string;
     downloadPath?: string;
+    /** TFP-325 (Phase 49): the file was removed by the evidence clean-up; there is no download. */
+    cleared?: boolean;
 }
 
 export interface DefectRecord {

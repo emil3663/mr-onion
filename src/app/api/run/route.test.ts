@@ -26,6 +26,7 @@ const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-run-route-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
 const { GET, DELETE, POST } = await import("./route.ts");
+const { runJobs } = await import("@/lib/run/jobs");
 const { NextRequest } = await import("next/server");
 
 after(() => {
@@ -190,5 +191,38 @@ test("TFP-309: an artifact in a folder that only starts with the run's folder na
         assert.doesNotMatch(body, /SECRET-OUTSIDE-THE-RUN/);
     } finally {
         runJobs.delete(runId);
+    }
+});
+
+test("TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so, on disk and in memory, and its links show no download", async () => {
+    const runId = randomUUID();
+    const download = `/api/run?runId=${runId}&artifactId=a1`;
+    const artifact = { artifactId: "a1", label: "Trace", artifactType: "trace", browser: "chromium", testId: "t", testTitle: "x", fileName: "trace.zip", downloadPath: download };
+    await mkdir(join(setting("RUNS_ROOT")!, runId), { recursive: true });
+    await writeFile(join(setting("RUNS_ROOT")!, runId, "run.json"), JSON.stringify({
+        runId, retention: "archived", artifactFiles: {},
+        result: { runStatus: "failed", duration: 1, progress: {}, report: { defects: { issues: [{ artifacts: [artifact] }] }, usability: { findings: [{ artifacts: [artifact] }], sessionEvidence: [artifact] } } },
+    }), "utf8");
+
+    const file = await GET(new NextRequest(new URL(`http://localhost${download}`)));
+    assert.equal(file.status, 404);
+    assert.match((await file.json()).error, /cleared by the evidence clean-up/);
+
+    const snapshot = await (await GET(new NextRequest(new URL(`http://localhost/api/run?runId=${runId}`)))).json();
+    const links = [snapshot.result.report.defects.issues[0].artifacts[0], snapshot.result.report.usability.findings[0].artifacts[0], snapshot.result.report.usability.sessionEvidence[0]];
+    for (const link of links) {
+        assert.equal(link.cleared, true);
+        assert.equal(link.downloadPath, undefined, "no Download button for a cleared file");
+    }
+
+    // A run still in memory, its evidence cleared while it was there: the same answer, not "Artifact file is unavailable".
+    const liveId = randomUUID();
+    runJobs.set(liveId, { id: liveId, artifactFiles: new Map(), evidenceCleared: true, artifactDir: join(scratchRoot, "none") } as never);
+    try {
+        const live = await GET(new NextRequest(new URL(`http://localhost/api/run?runId=${liveId}&artifactId=a1`)));
+        assert.equal(live.status, 404);
+        assert.match((await live.json()).error, /cleared by the evidence clean-up/);
+    } finally {
+        runJobs.delete(liveId);
     }
 });

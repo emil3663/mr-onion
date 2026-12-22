@@ -6,7 +6,7 @@ import { recordCandidateRuns } from "@/lib/candidates/evidence";
 import { buildReport } from "@/lib/report/report";
 import { ownershipSection } from "@/lib/report/ownership";
 import type { GenerationRecord, JsonReport, RunReport } from "@/lib/report/types";
-import { buildConsoleSummary, collectArtifactFiles, dropUntakenPlaces, finalizeInterruptedPlannedExecutions, withArtifactDownloadPath } from "@/lib/run/output";
+import { buildConsoleSummary, collectArtifactFiles, dropUntakenPlaces, finalizeInterruptedPlannedExecutions, withArtifactDownloadPath, withEvidenceCleared } from "@/lib/run/output";
 import type { LoginConfig } from "@/lib/run/auth";
 import { persistRunJob } from "@/lib/run/persistence";
 import { buildRedactor, redactDeep, scrubArtifactDirectory } from "@/lib/run/redact";
@@ -141,6 +141,8 @@ export interface RunJob {
     saving?: Promise<void>;
     /** TFP-323: set once the run is saved; only then may it leave memory, as GET /api/run reads it from disk. */
     saved?: boolean;
+    /** TFP-325 (Phase 49): its evidence was removed by the clean-up while it was still in memory. */
+    evidenceCleared?: boolean;
     result: RunResultPayload | null;
 }
 
@@ -189,7 +191,7 @@ export function buildRunSnapshot(job: RunJob): RunStatusPayload {
         duration: (job.finishedAt ?? Date.now()) - job.createdAt,
         progress: { ...job.progress, sampledAt: Date.now() },
         cancellationRequested: job.cancellationRequested,
-        result: job.result ?? undefined,
+        result: job.result && job.evidenceCleared ? withEvidenceCleared(job.result) : job.result ?? undefined,
     };
 }
 

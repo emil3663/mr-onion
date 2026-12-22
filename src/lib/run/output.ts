@@ -1,5 +1,5 @@
 import { normalizeExecutionTitle, stripAnsi } from "@/lib/report/text";
-import type { ExecutionRecord, ReportArtifactItem } from "@/lib/report/types";
+import type { ExecutionRecord, ReportArtifactItem, RunReport } from "@/lib/report/types";
 import { PLANNED_PLACEHOLDER, type PlannedExecutionSnapshot, type PlannedExecutionStatus, type RunJob } from "@/lib/run/jobs";
 
 const PROGRESS_PREFIX = "MRONION_PROGRESS ";
@@ -222,6 +222,28 @@ export function withArtifactDownloadPath(item: ReportArtifactItem, runId: string
     return {
         ...item,
         downloadPath: `/api/run?runId=${encodeURIComponent(runId)}&artifactId=${encodeURIComponent(item.artifactId)}`,
+    };
+}
+
+/**
+ * TFP-325 (Phase 49, review item 14): a result whose evidence the clean-up removed, as it is shown: each evidence link
+ * says it was cleared, with no download. The saved record isn't rewritten; this is applied when it is served.
+ */
+export function withEvidenceCleared<Result extends { report?: RunReport | null }>(result: Result): Result {
+    const report = result.report;
+    if (!report) return result;
+    const cleared = (item: ReportArtifactItem): ReportArtifactItem => ({ ...item, downloadPath: undefined, cleared: true });
+    return {
+        ...result,
+        report: {
+            ...report,
+            defects: { ...report.defects, issues: report.defects.issues.map((defect) => ({ ...defect, artifacts: defect.artifacts.map(cleared) })) },
+            usability: {
+                ...report.usability,
+                findings: report.usability.findings.map((finding) => ({ ...finding, artifacts: finding.artifacts.map(cleared) })),
+                sessionEvidence: report.usability.sessionEvidence.map(cleared),
+            },
+        },
     };
 }
 

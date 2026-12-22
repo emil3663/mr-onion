@@ -28,7 +28,11 @@ export function ArtifactLinkList({
                                 </div>
                             ) : null}
                         </div>
-                        {item.downloadPath ? (
+                        {item.cleared ? (
+                            <span className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-500">
+                                Evidence cleared
+                            </span>
+                        ) : item.downloadPath ? (
                             <a
                                 href={item.downloadPath}
                                 className="rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-400 hover:text-zinc-950"

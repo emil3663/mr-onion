@@ -4,6 +4,7 @@ import { resolve } from "path";
 import { normalizeLoginConfig, RunLoginError } from "@/lib/run/auth";
 import { startRunJob } from "@/lib/run/executor";
 import { buildRunSnapshot, runJobs } from "@/lib/run/jobs";
+import { withEvidenceCleared } from "@/lib/run/output";
 import type { RunStatusPayload } from "@/lib/run/jobs";
 import { isInside, isValidRunId, loadRunRecord, markRunAccessed, runEvidenceDir } from "@/lib/run/persistence";
 import { readRunRequest } from "@/lib/run/run-request";
@@ -75,13 +76,14 @@ export async function GET(req: NextRequest) {
         const liveArtifact = job?.artifactFiles.get(artifactId) ?? null;
         let artifact = liveArtifact;
 
-        if (!artifact) {
-            const record = await loadRunRecord(runId);
-            artifact = record?.artifactFiles[artifactId] ?? null;
-        }
+        const record = artifact ? null : await loadRunRecord(runId);
+        if (!artifact) artifact = record?.artifactFiles[artifactId] ?? null;
+        // TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so, in memory or on disk.
+        const cleared = async () => Boolean(job?.evidenceCleared) || (record ?? await loadRunRecord(runId))?.retention === "archived";
+        const CLEARED = { error: "This evidence was cleared by the evidence clean-up; the report and its results are kept." };
 
         if (!artifact) {
-            return NextResponse.json({ error: "Artifact not found" }, { status: 404 });
+            return (await cleared()) ? NextResponse.json(CLEARED, { status: 404 }) : NextResponse.json({ error: "Artifact not found" }, { status: 404 });
         }
 
         const artifactPath = resolve(artifact.filePath);
@@ -97,7 +99,7 @@ export async function GET(req: NextRequest) {
 
         const fileBuffer = await readFile(artifactPath).catch(() => null);
         if (!fileBuffer) {
-            return NextResponse.json({ error: "Artifact file is unavailable" }, { status: 404 });
+            return (await cleared()) ? NextResponse.json(CLEARED, { status: 404 }) : NextResponse.json({ error: "Artifact file is unavailable" }, { status: 404 });
         }
 
         return new NextResponse(fileBuffer, {
@@ -130,7 +132,7 @@ export async function GET(req: NextRequest) {
         duration: record.result.duration,
         progress: record.result.progress,
         cancellationRequested: false,
-        result: record.result,
+        result: record.retention === "archived" ? withEvidenceCleared(record.result) : record.result,
     };
 
     return NextResponse.json(snapshot);
