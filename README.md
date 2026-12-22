@@ -478,7 +478,7 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 
 ## CI reports
 
-- The PR validation workflow runs lint, the old-name check (`check:old-name`), build, and the smoke suite with Allure on every pull request, and uploads a smoke Allure artifact.
+- The PR validation workflow runs lint, the dead-code check (`npx knip`, TFP-324), the old-name check (`check:old-name`), build, and the smoke suite with Allure on every pull request, and uploads a smoke Allure artifact.
 - The self-test workflow runs the same checks on every push to `main` and keeps its smoke-report artifacts for 30 days.
 - The regression workflow can be triggered manually from GitHub Actions and keeps its regression-report artifacts for 30 days. It builds once, before Playwright starts the server.
 - Running Mr Onion itself as a step in another project's pipeline is Phase 47 (`docs/decisions/phase-47-ci-integration-decision-record.md`): the `mr-onion run` command, its baselines, the Docker image and the GitHub Action are built (above; `docs/CI_INTEGRATION.md`). The release-image workflow verifies the image on every pull request that touches it and publishes it on a version tag; the action-gate workflow runs the action against the local Toolshop on every pull request that changes it.

@@ -152,7 +152,7 @@ The gates catch failures that are mechanical. Quality is judged by reading.
   the known exception.
 - **A Dependabot pull request is merged only when it is measured like any
   other change** (TFP-273, `.github/dependabot.yml`). PR Validation (lint,
-  the old-name check, build, smoke) and CodeQL pass on it; checked out locally after `npm ci`,
+  dead code, the old-name check, build, smoke) and CodeQL pass on it; checked out locally after `npm ci`,
   `npm run test:unit` and the regression suite (`npm run test:regression`,
   which CI runs only by hand) pass, with their counts in the merge commit.
   A failure is either explained there, with the output, or the pull request

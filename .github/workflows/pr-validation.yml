@@ -33,6 +33,11 @@ jobs:
       - name: Run linting
         run: npm run lint
 
+      # TFP-324 (owner decision, 2026-12-22): unused files, exports and dependencies block a pull request, as they
+      # do the nightly's dead-code job (TFP-259); knip.jsonc says why each exception is there.
+      - name: Check for dead code
+        run: npx knip
+
       # Phase 48 (TFP-280): the old name stays only where scripts/old-name/allowlist.json says why.
       - name: Check for the old name
         run: npm run check:old-name
@@ -68,7 +73,7 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '✅ **PR validation passed** — lint, build, and smoke tests all passing.'
+              body: '✅ **PR validation passed** — lint, dead code, the old-name check, build, and smoke tests all passing.'
             })
 
       - name: Comment PR on failure
@@ -80,5 +85,5 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: '❌ **PR validation failed** — please review lint, build, or test output above.'
+              body: '❌ **PR validation failed** — please review the lint, dead-code, old-name, build, or test output above.'
             })
