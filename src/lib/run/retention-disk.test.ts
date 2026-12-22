@@ -231,8 +231,8 @@ test("review item 20: 1,500 runs with a 60 KB run.json and 3 evidence files each
         }));
     }
     const resolver = pathToFileURL(join(import.meta.dirname, "../../../scripts/register-node-test-ts-resolver.mjs")).href;
-    const retention = pathToFileURL(join(import.meta.dirname, "retention.ts")).href;
-    const code = `const { readSavedRuns } = await import(${JSON.stringify(retention)}); const runs = await readSavedRuns();`
+    const reader = pathToFileURL(join(import.meta.dirname, "saved-run-reader.ts")).href;
+    const code = `const { readSavedRuns } = await import(${JSON.stringify(reader)}); const runs = await readSavedRuns();`
         + `console.log(JSON.stringify({ read: runs.length, unreadable: runs.filter((run) => !run.record).length, withAllFiles: runs.filter((run) => run.evidence?.onDisk.size === 3).length }));`;
     const child = spawnSync("sh", ["-c", `ulimit -n 256 && exec "$0" --import "$1" --experimental-strip-types --input-type=module -e "$2"`, process.execPath, resolver, code], { encoding: "utf8", env: { ...process.env } });
     assert.equal(child.status, 0, child.stderr);
