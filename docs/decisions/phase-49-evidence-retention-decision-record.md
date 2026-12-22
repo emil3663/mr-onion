@@ -135,6 +135,24 @@ override older wording below. Numbers in brackets are the findings.
       pin, a link, another run's id, an unreadable read, evidence outside
       its folder) still holds, in the same function.
 
+**Added at TFP-326's verification (planning session, 2026-12-22, on
+`f032055`)**
+26. **A site's warning never leaves a failure out quietly.**
+    - A run whose `finishedAt` is unreadable or in the future is cleared
+      with its site: its date is only an age, which Decision 5 sets aside
+      (this corrects item 25's list). Its failures are named in the
+      warning, as not shown fixed. Today it is cleared and they aren't.
+    - The warning says how many saved runs couldn't be read, since a
+      missing newest run can make an open failure look fixed. The clear is
+      still allowed.
+27. **Accepted as built:** "once a day" is 24 hours; a site's clear isn't
+    blocked by another run's unreadable `run.json`; "mark" ignores age and
+    pins, as it deletes nothing; the run being cleared when another starts
+    is finished first; "Not now" and the lock belong to one server process.
+28. **The approved daily clean-up is tested end to end in TFP-327's
+    regression cases:** a real run from the app, then old evidence gone.
+    TFP-326 checks the route's call only by reading its source.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
