@@ -411,7 +411,8 @@ Planned 2026-10-15 as `post-phase-42-review-plan.md` (R1 to R6).
 1. D26, the local copies into WSL;
 2. Phase 43;
 3. Phase 46;
-4. D29, retention for saved runs and their evidence;
+4. D29, retention for saved runs and their evidence (Phase 49, locked
+   2026-12-22);
 5. the SEO Standard set;
 6. the APG patterns, with INP;
 7. the rest of accessibility and security Standard;
@@ -524,6 +525,19 @@ draft PR, merged to `main` in one `--no-ff` merge at Gate B, then tagged
 0.3.0. Record: `phase-48-rename-to-mr-onion-decision-record.md`; tickets
 TFP-275 to TFP-281. Merged as `2861a4c` (2026-11-11); the first scheduled
 nightly on `main` green on 2026-11-12.
+
+---
+
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, not started; next)
+
+Old videos, traces and screenshots are cleared; reports and history stay.
+After 30 days a saved run keeps its evidence only if it is the newest of a
+failure not shown fixed, or the run is pinned. Automatic once the tester
+approves the first clean-up, at most once a day. One site's evidence can be
+cleared on purpose, after a warning. `mr-onion run` cleans up only if its
+configuration says so. Record:
+`phase-49-evidence-retention-decision-record.md`; tickets TFP-325 to
+TFP-328; Gate A after TFP-326, Gate B at the end.
 
 ## Sequencing note
 

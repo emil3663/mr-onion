@@ -23,6 +23,12 @@ The Claude Code handovers in `docs/` are separate.
 
 ## 2. What's next (agreed with Emil, 2026-12-22)
 
+**Updated later on 2026-12-22:** item 1 is done (TFP-324; #115 closed by
+nightly run 93; a gate or version tag now needs a green nightly,
+`QUALITY_GATES.md` §4). Item 2's record is locked as Phase 49
+(`docs/decisions/phase-49-evidence-retention-decision-record.md`); its
+build is next, starting with a review of the record against the code.
+
 1. **Nightly CI, read-only first.** GitHub issue #115 ("Nightly failing",
    opened 2026-12-08) is still open. Since TFP-319 finding 25 the nightly
    also fails on a Docker skip (`MRONION_REQUIRE_DOCKER`). Have Claude Code
