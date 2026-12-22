@@ -205,10 +205,15 @@ export function summarizeRetention(decisions: RetentionDecision[]) {
 
 // ---- The delete ----
 
-/** maxRetries: for rm. anyAge: a site cleared on purpose, read again by its own rule (Decision 5, review item 25). */
+/**
+ * maxRetries: for rm. anyAge: a site cleared on purpose, read again by its own rule (Decision 5, review item 25).
+ * stopBefore: asked before each run is cleared or marked; a reason stops applyDecisions there (a run started, or the
+ * clean-up was turned off: the planning session's A and B).
+ */
 export interface ClearOptions {
     maxRetries?: number;
     anyAge?: boolean;
+    stopBefore?: () => Promise<string | null>;
 }
 
 export interface ClearedRun {
@@ -272,6 +277,8 @@ export interface CleanupResult {
     evidenceUnreadable: number;
     /** Review item 25: runs whose evidence was gone already, now marked archived. */
     marked: number;
+    /** Why it stopped before the end, if it did: what it did until then is above, and the rest is left as it was. */
+    stoppedEarly?: string;
 }
 
 /** Review item 25: marks a run whose evidence is gone, once read again and still so. True when its record now says it. */
@@ -296,11 +303,16 @@ export async function applyDecisions(decisions: RetentionDecision[], now: number
     const summary = summarizeRetention(decisions);
     const result: CleanupResult = { clearedRuns: 0, clearedBytes: 0, notCleared: { runs: 0, bytes: 0 }, recordsNotMarked: 0, notRead: summary.notRead, evidenceUnreadable: summary.evidenceUnreadable, marked: 0 };
     for (const decision of decisions) {
+        if (decision.action === "keep") continue;
+        const stop = await options.stopBefore?.();
+        if (stop) {
+            result.stoppedEarly = stop;
+            break;
+        }
         if (decision.action === "mark") {
             if (await markEvidenceGone(decision.runId)) result.marked += 1;
             continue;
         }
-        if (decision.action !== "clear") continue;
         const cleared = await clearRunEvidence(decision.runId, now, options);
         if (cleared.cleared) {
             result.clearedRuns += 1;

@@ -12,6 +12,8 @@
  */
 import assert from "node:assert";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -107,4 +109,30 @@ test("POST /api/evidence-cleanup/site: clears what the warning counted; attack 4
 test("review item 15: the new actions are POSTs only; no GET, PUT or DELETE changes anything", () => {
     assert.deepEqual(Object.keys(card).filter((key) => /^[A-Z]+$/.test(key)).sort(), ["GET", "POST"]);
     assert.deepEqual(Object.keys(site).filter((key) => /^[A-Z]+$/.test(key)).sort(), ["GET", "POST"]);
+});
+
+test("D: an approval file that can't be read: the card and \"Turn off\" answer 500 and say so, and nothing is removed", async () => {
+    const { fingerprint } = (await answer(await card.GET())).body;
+    await card.POST(post("/api/evidence-cleanup", { action: "approve", fingerprint }));
+    const old = await clearable("https://shop.example"); // saved once it is on: the next clean-up would clear it
+    const approvalFile = join(scratchRoot, "runs", "evidence-cleanup.json");
+    const realReadFile = fsPromises.readFile;
+    fsPromises.readFile = (async (path: Parameters<typeof realReadFile>[0], ...rest: unknown[]) => {
+        if (String(path) === approvalFile) throw Object.assign(new Error(`EACCES: permission denied, open '${approvalFile}'`), { code: "EACCES" });
+        return (realReadFile as (...args: unknown[]) => unknown)(path, ...rest);
+    }) as typeof realReadFile;
+    syncBuiltinESMExports();
+    try {
+        const off = await answer(await card.POST(post("/api/evidence-cleanup", { action: "turn-off" })));
+        assert.equal(off.status, 500);
+        assert.match(off.body.error, /Turning the clean-up off failed \(EACCES\)/);
+        assert.doesNotMatch(off.body.error, /evidence-cleanup\.json|runs/, "no path on the machine");
+        const shown = await answer(await card.GET());
+        assert.equal(shown.status, 500);
+        assert.match(shown.body.error, /couldn't be read \(EACCES\)/);
+    } finally {
+        fsPromises.readFile = realReadFile;
+        syncBuiltinESMExports();
+    }
+    assert.equal(existsSync(evidenceOf(old)), true, "nothing removed");
 });

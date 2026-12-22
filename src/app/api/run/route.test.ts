@@ -226,3 +226,14 @@ test("TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so,
         runJobs.delete(liveId);
     }
 });
+
+test("TFP-326 (review finding 1): the app's run asks for the daily evidence clean-up once it has started", async () => {
+    // A real run would start Playwright; the route's own source is read instead. The helper it calls is tested in
+    // src/lib/run/evidence-cleanup.test.ts (review item 12); this fails if the route stops calling it.
+    const { readFile } = await import("node:fs/promises");
+    const source = await readFile(new URL("./route.ts", import.meta.url), "utf8");
+    const started = source.indexOf("await startRunJob(");
+    const asked = source.indexOf("cleanUpAfterSave(job.runId)");
+    const replied = source.indexOf("NextResponse.json(job, { status: 202 })");
+    assert.ok(started > 0 && asked > started && replied > asked, "cleanUpAfterSave(job.runId) between startRunJob and the 202");
+});

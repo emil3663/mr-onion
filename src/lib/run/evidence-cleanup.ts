@@ -7,12 +7,17 @@
 // - The clean-up runs after a run is saved, at most once a day, only when the app's route asked for it on that run
 //   (cleanUpAfterSave): the shared run code never decides to clean up, so `mr-onion run` on the same folder never uses
 //   the app's approval (review items 10 and 12, attack 9). A failure of its own is reported, never thrown at the run.
-// - One clean-up at a time, and none while a run is going, in this process (review item 11).
+// - One clean-up at a time, and none while a run is going, in this process (review item 11): checked before each run
+//   is cleared, so a run that starts meanwhile stops it there, and it stays due (the planning session's B).
+// - The approval is written one change at a time, each on the file as it is then: a clean-up adds its result to the
+//   state the file has when it ends, so "Turn off" during one stays off, and stops it before its next run (A). An
+//   approval is written before anything is cleared (C). A file that can't be read, other than one that isn't there,
+//   is an error, never "waiting": the clean-up removes nothing and "Turn off" says it failed (D).
 // - An approval removes the set its card showed: it sends back the preview's fingerprint, and if the set has changed
 //   nothing is removed (review item 9). A site's clear sends back the runs its warning counted (the record's
 //   invariant); one that isn't that site's saved run refuses the whole request (attack 4).
 import { join } from "path";
-import { readFile } from "fs/promises";
+import { mkdir, readFile } from "fs/promises";
 import { originOf } from "@/lib/ownership/confirmation";
 import { runJobs } from "@/lib/run/jobs";
 import { isValidRunId, RUNS_ROOT } from "@/lib/run/persistence";
@@ -23,6 +28,7 @@ import { writeFileAtomic } from "@/lib/storage/atomic-write";
 /** Waiting: never approved, or the file can't be trusted, so the card asks. On: approved. Off: turned off since. */
 export type CleanupState = "waiting" | "on" | "off";
 
+/** at: when it ended. stoppedEarly: it stopped before the end, so the next saved run carries it on (B). */
 export interface LastCleanup extends CleanupResult {
     at: string;
 }
@@ -64,12 +70,18 @@ const isCount = (value: unknown) => typeof value === "number" && Number.isIntege
 function isLastCleanup(value: unknown): value is LastCleanup {
     if (!isObject(value) || !isTime(value.at) || !isObject(value.notCleared)) return false;
     const counts = [value.clearedRuns, value.clearedBytes, value.notCleared.runs, value.notCleared.bytes, value.recordsNotMarked, value.notRead, value.evidenceUnreadable, value.marked];
-    return counts.every(isCount);
+    return counts.every(isCount) && (value.stoppedEarly === undefined || typeof value.stoppedEarly === "string");
 }
 
-/** The approval as the file says, every field present and of its type; anything else is "waiting" (attack 7). */
+/**
+ * The approval as the file says, every field present and of its type. A file that isn't there, or is shaped wrong,
+ * is "waiting" (attack 7); one that can't be read is thrown, as review item 19 treats a run.json (D).
+ */
 export async function readApproval(): Promise<Approval> {
-    const text = await readFile(APPROVAL_FILE(), "utf8").catch(() => null);
+    const text = await readFile(APPROVAL_FILE(), "utf8").catch((error: NodeJS.ErrnoException) => {
+        if (error?.code === "ENOENT") return null;
+        throw error;
+    });
     if (text === null) return WAITING;
     let file: unknown;
     try {
@@ -82,15 +94,57 @@ export async function readApproval(): Promise<Approval> {
     return { state: file.state, approvedAt: file.approvedAt as string, lastCleanup: file.lastCleanup as LastCleanup | null };
 }
 
+/** Review finding 3: runs/ is made if it isn't there yet, so approving before the first run works. */
 async function writeApproval(approval: Approval) {
+    await mkdir(RUNS_ROOT, { recursive: true });
     await writeFileAtomic(APPROVAL_FILE(), JSON.stringify({ version: 1, ...approval }, null, 2));
+}
+
+/** Last cleaned long enough ago, or never; stopped early; or dated after now, by a clock put right since (finding 2). */
+function isDue(approval: Approval, now: number) {
+    const last = approval.lastCleanup;
+    if (!last || last.stoppedEarly !== undefined) return true;
+    const at = Date.parse(last.at);
+    return at > now || now - at >= DAY_MS;
 }
 
 // ---- Server state: "Not now", and the one clean-up at a time ----
 
 /** Kept on globalThis, as runJobs is, so it lasts until the server restarts and not merely until a module reloads. */
-const server = globalThis as typeof globalThis & { __mrOnionEvidenceCleanup?: { notNow: boolean; working: boolean } };
+const server = globalThis as typeof globalThis & { __mrOnionEvidenceCleanup?: { notNow: boolean; working: boolean; approvalWrites?: Promise<unknown> } };
 const state = (server.__mrOnionEvidenceCleanup ??= { notNow: false, working: false });
+
+/**
+ * Changes the approval file, one change at a time in this process, each made to the file as it is when its turn
+ * comes (A). `change` answers the new approval, or null to leave the file as it is. Answers the approval it leaves.
+ */
+function changeApproval(change: (current: Approval) => Approval | null): Promise<Approval> {
+    const done = (state.approvalWrites ?? Promise.resolve()).catch(() => undefined).then(async () => {
+        const current = await readApproval();
+        const next = change(current);
+        if (!next) return current;
+        await writeApproval(next);
+        return next;
+    });
+    state.approvalWrites = done;
+    return done;
+}
+
+const RUN_STARTED = "A run started, so the clean-up stopped; it carries on once runs have finished.";
+const TURNED_OFF = "The clean-up was turned off, so it stopped; the rest stays.";
+const NOT_READ = "The clean-up's approval couldn't be read, so it stopped; the rest stays.";
+/** Asked before each run one site's clear removes: a run that has started stops it (B). */
+const stopForRun = async () => (runGoing() ? RUN_STARTED : null);
+/** Asked before each run the clean-up removes: a run that has started, or the clean-up turned off, stops it (A, B). */
+const stopForRunOrOff = async () => {
+    if (runGoing()) return RUN_STARTED;
+    const approval = await readApproval().catch(() => null);
+    return !approval ? NOT_READ : approval.state !== "on" ? TURNED_OFF : null;
+};
+
+/** Adds a clean-up's result to the approval as the file has it now: its state is kept, so an "off" stays off (A). */
+const recordResult = (result: CleanupResult, now: number) =>
+    changeApproval((current) => (current.state === "waiting" ? null : { ...current, lastCleanup: { at: new Date(now).toISOString(), ...result } }));
 
 const runGoing = () => [...runJobs.values()].some((job) => job.status === "queued" || job.status === "running");
 
@@ -139,24 +193,23 @@ export async function previewCleanup(now = Date.now()): Promise<CleanupPreview> 
 
 /**
  * "Clean up now and keep it on": clears what the card showed, if it is still that set (review item 9), and turns the
- * clean-up on. A set changed since removes nothing and answers the new counts (review test 13).
+ * clean-up on. A set changed since removes nothing and answers the new counts (review test 13). The approval is
+ * written first: if it can't be, nothing is removed (C). Turned off or a run started meanwhile, it stops (A, B).
  */
 export async function approveCleanup(fingerprint: string, now = Date.now()): Promise<{ outcome: "cleaned"; result: CleanupResult } | { outcome: "changed"; preview: CleanupPreview } | Busy> {
     return asTheOneCleanup(async () => {
         const [approval, { decisions, summary }] = await Promise.all([readApproval(), decideNow(now)]);
         if (summary.fingerprint !== fingerprint) return { outcome: "changed" as const, preview: previewOf(approval, summary) };
-        const result = await applyDecisions(decisions, now);
-        await writeApproval({ state: "on", approvedAt: new Date(now).toISOString(), lastCleanup: { at: new Date(now).toISOString(), ...result } });
+        await changeApproval((current) => ({ state: "on", approvedAt: new Date(now).toISOString(), lastCleanup: current.lastCleanup }));
+        const result = await applyDecisions(decisions, now, { stopBefore: stopForRunOrOff });
+        await recordResult(result, now);
         return { outcome: "cleaned" as const, result };
     });
 }
 
-/** "Turn off": stays off, in the file, until approved again. */
-export async function turnCleanupOff(): Promise<Approval> {
-    const approval = await readApproval();
-    const off: Approval = { ...approval, state: approval.state === "waiting" ? "waiting" : "off" };
-    if (approval.state !== "waiting") await writeApproval(off);
-    return off;
+/** "Turn off": stays off, in the file, until approved again; a clean-up under way stops before its next run (A). */
+export function turnCleanupOff(): Promise<Approval> {
+    return changeApproval((current) => (current.state === "waiting" ? null : { ...current, state: "off" }));
 }
 
 /** "Not now": the card stays hidden until the server restarts (Decision 4; review item 17). */
@@ -167,21 +220,17 @@ export function hideUntilRestart(): void {
 // ---- After a run is saved ----
 
 /**
- * The daily clean-up (Decision 4, amended by review item 12): if approved and none has run for a day, clears by the
- * rule and records it. Never throws: a failure is the answer, so the run that asked never fails for it.
+ * The daily clean-up (Decision 4, amended by review item 12): if approved and due (isDue), clears by the rule and
+ * records it. Never throws: a failure is the answer, so the run that asked never fails for it.
  */
 export async function cleanUpAfterRun(now = Date.now()): Promise<{ outcome: "off" | "not due" | "cleaned" | "failed"; result?: CleanupResult; error?: string } | Busy> {
     try {
-        const first = await readApproval();
-        if (first.state !== "on") return { outcome: "off" };
-        if (first.lastCleanup && now - Date.parse(first.lastCleanup.at) < DAY_MS) return { outcome: "not due" };
         return await asTheOneCleanup(async () => {
-            // Read again inside: another clean-up may have finished while this one waited for its turn.
             const approval = await readApproval();
             if (approval.state !== "on") return { outcome: "off" as const };
-            if (approval.lastCleanup && now - Date.parse(approval.lastCleanup.at) < DAY_MS) return { outcome: "not due" as const };
-            const result = await applyDecisions((await decideNow(now)).decisions, now);
-            await writeApproval({ ...approval, lastCleanup: { at: new Date(now).toISOString(), ...result } });
+            if (!isDue(approval, now)) return { outcome: "not due" as const };
+            const result = await applyDecisions((await decideNow(now)).decisions, now, { stopBefore: stopForRunOrOff });
+            await recordResult(result, now);
             return { outcome: "cleaned" as const, result };
         });
     } catch (error) {
@@ -260,7 +309,7 @@ export async function clearSite(baseUrl: unknown, runIds: unknown, now = Date.no
         if (!asked.every((id) => sitesRuns.has(id))) return { outcome: "refused" as const, reason: "Each run must be one of this site's saved runs." };
         const wanted = new Set(asked);
         const sites = decideRetention(runs, now, { site: origin });
-        const result = await applyDecisions(sites.filter((decision) => wanted.has(decision.runId.toLowerCase())), now, { anyAge: true });
+        const result = await applyDecisions(sites.filter((decision) => wanted.has(decision.runId.toLowerCase())), now, { anyAge: true, stopBefore: stopForRun });
         const keptPinned = sites.filter((decision) => decision.action === "keep" && decision.reason === "pinned").length;
         return { outcome: "cleared" as const, result, keptPinned };
     });
