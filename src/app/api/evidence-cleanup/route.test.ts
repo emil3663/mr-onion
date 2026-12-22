@@ -85,7 +85,7 @@ test("GET /api/evidence-cleanup/site: one site's warning by its address; no addr
     const run = await saveRun({ site: "https://mine.example", daysOld: 2, tests: [{ title: "pay", status: "Failed", file: "on disk" }] });
     const { status, body } = await answer(await site.GET(get(`/api/evidence-cleanup/site?baseUrl=${encodeURIComponent("https://mine.example/cart")}`)));
     assert.equal(status, 200);
-    assert.deepEqual(body, { runs: 1, bytes: 1000, runIds: [run], keptPinned: 0, reports: 1, unfixed: { count: 1, names: ["pay (chromium)"] } });
+    assert.deepEqual(body, { runs: 1, bytes: 1000, runIds: [run], keptPinned: 0, reports: 1, unfixed: { count: 1, names: ["pay (chromium)"] }, notRead: 0 });
     assert.equal((await site.GET(get("/api/evidence-cleanup/site"))).status, 400);
     assert.equal((await site.GET(get("/api/evidence-cleanup/site?baseUrl=not%20a%20site"))).status, 400);
 });

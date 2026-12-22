@@ -311,20 +311,25 @@ export interface SitePreview {
     reports: number;
     /** The failures not shown fixed whose newest evidence would go, by name (the warning). */
     unfixed: { count: number; names: string[] };
+    /**
+     * Review item 26: saved runs, of any site, whose run.json couldn't be read. A missing newest run can make an open
+     * failure look fixed, so the warning says so; the clear is still allowed.
+     */
+    notRead: number;
 }
 
 async function siteDecisions(origin: string, now: number) {
     const runs = await readSavedRuns();
     const decisions = decideRetention(runs, now, { site: origin });
     const reports = runs.filter((run) => run.record && originOf(run.record.baseUrl) === origin).length;
-    return { decisions, reports };
+    return { decisions, reports, notRead: runs.filter((run) => !run.record).length };
 }
 
 /** The site's entry and its warning: what clearing it would remove. Removes nothing. Null for an address that isn't one. */
 export async function previewSite(baseUrl: unknown, now = Date.now()): Promise<SitePreview | null> {
     const origin = originOf(baseUrl);
     if (!origin) return null;
-    const { decisions, reports } = await siteDecisions(origin, now);
+    const { decisions, reports, notRead } = await siteDecisions(origin, now);
     const clear = decisions.flatMap((decision) => (decision.action === "clear" ? [decision] : []));
     const unfixed = new Map(clear.flatMap((decision) => decision.unfixed.map((failure) => [failure.key, failure.name] as const)));
     return {
@@ -334,6 +339,7 @@ export async function previewSite(baseUrl: unknown, now = Date.now()): Promise<S
         keptPinned: decisions.filter((decision) => decision.action === "keep" && decision.reason === "pinned").length,
         reports,
         unfixed: { count: unfixed.size, names: [...unfixed.values()].sort() },
+        notRead,
     };
 }
 

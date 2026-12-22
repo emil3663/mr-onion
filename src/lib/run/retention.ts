@@ -107,8 +107,10 @@ const failureName = (title: unknown, browser: unknown) => (typeof browser === "s
  *
  * With `site` (an origin, Decision 5): only that site's runs, by their record's baseUrl, and the 30 days and the
  * unfixed-failure rule are set aside; every other reason to keep a run holds (review item 25). Each clear names the
- * unfixed failures it removes the newest evidence of, for the warning. A run that couldn't be read doesn't stop it:
- * that only matters when suites are judged, and a site clear judges none.
+ * unfixed failures it removes the newest evidence of, for the warning. A run whose finishedAt is unreadable or in the
+ * future is cleared too (its date is only an age, which Decision 5 sets aside) and, as it can't be judged, each failure
+ * it has a file of is named as not shown fixed (review item 26). A run that couldn't be read doesn't stop it: that
+ * only matters when suites are judged, and a site clear judges none.
  */
 export function decideRetention(runs: SavedRun[], now: number, options: { site?: string } = {}): RetentionDecision[] {
     // Runs that can take part in judging others: readable, in their own folder, with a usable finishedAt.
@@ -160,13 +162,23 @@ export function decideRetention(runs: SavedRun[], now: number, options: { site?:
         }
     }
     const unfixedOf = (folder: string) => protectedFolders.get(folder) ?? [];
+    /** Review item 26: a run with no date to judge by: every failure it has evidence of, once each. */
+    const failuresOf = (run: SavedRun): UnfixedFailure[] => {
+        const failures = new Map<string, string>();
+        for (const execution of executionsOf(run.record!)) {
+            const hasFile = (execution.artifacts ?? []).some((artifact) => run.evidence?.onDisk.has(artifact.artifactId) && isEvidence(artifact));
+            if (isFailing(execution.status) && hasFile) failures.set(failureKey(suiteKey(run.record!), execution.browser, execution.title), failureName(execution.title, execution.browser));
+        }
+        return [...failures].map(([key, name]) => ({ key, name }));
+    };
 
     if (options.site !== undefined) {
         const site = options.site;
         return runs.filter((run) => (run.evidence || run.linked) && run.record && originOf(run.record.baseUrl) === site).map((run): RetentionDecision => {
             const bytes = run.evidence?.bytes ?? 0;
             const own = keptOnItsOwn(run, now, { anyAge: true });
-            return own ? { runId: run.folder, bytes, action: "keep", reason: own } : { runId: run.folder, bytes, action: "clear", unfixed: unfixedOf(run.folder) };
+            if (own) return { runId: run.folder, bytes, action: "keep", reason: own };
+            return { runId: run.folder, bytes, action: "clear", unfixed: finishedTime(run.record!, now) === null ? failuresOf(run) : unfixedOf(run.folder) };
         });
     }
 

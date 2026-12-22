@@ -109,7 +109,10 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   approval, even on the same folder.
 - `GET /api/evidence-cleanup/site?baseUrl=` is one site's warning: what
   clearing it would remove, of any age, and the failures not shown fixed
-  it would lose, by name. `POST /api/evidence-cleanup/site` with
+  it would lose, by name. A run whose finish time is unreadable or in the
+  future is cleared with its site, and its failures are named. The warning
+  also counts saved runs that couldn't be read, since a missing newest run
+  can make an open failure look fixed. `POST /api/evidence-cleanup/site` with
   `{ baseUrl, runIds }` clears the runs that warning showed. A pin, a
   link, a record naming another run, unreadable evidence or evidence
   outside its folder still keeps a run. An id that isn't one of that

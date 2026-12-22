@@ -229,6 +229,28 @@ test("attack 4: a site clear naming another site's run, or a run id that isn't o
     }
 });
 
+test("review item 26: a site's run with an unreadable or future finishedAt is cleared, and its failures are named as not shown fixed", async () => {
+    const undated = await saveRun({ finishedAt: "not a date", tests: [{ title: "undated", status: "Failed", file: "on disk" }] });
+    const later = await saveRun({ finishedAt: new Date(NOW + 10 * DAY).toISOString(), tests: [{ title: "dated later", status: "Failed", file: "on disk" }] });
+    // A newer run with a date shows both passing: a run whose date isn't known can't be shown fixed by it.
+    await saveRun({ daysOld: 1, tests: [{ title: "undated", status: "Passed" }, { title: "dated later", status: "Passed" }] });
+    const warning = await cleanup.previewSite("https://shop.example", NOW);
+    assert.deepEqual([...warning!.runIds].sort(), [undated, later].sort(), "both are cleared with their site");
+    assert.deepEqual(warning!.unfixed, { count: 2, names: ["dated later (chromium)", "undated (chromium)"] });
+});
+
+test("review item 26: the site's warning says how many saved runs couldn't be read, and the clear is still allowed", async () => {
+    const old = await clearable();
+    mkdirSync(join(RUNS_ROOT, randomUUID()), { recursive: true }); // no run.json
+    const malformed = join(RUNS_ROOT, randomUUID());
+    mkdirSync(malformed, { recursive: true });
+    await writeFile(join(malformed, "run.json"), "{ not json", "utf8");
+    const warning = await cleanup.previewSite("https://shop.example", NOW);
+    assert.equal(warning!.notRead, 2);
+    assert.equal((await cleanup.clearSite("https://shop.example", warning!.runIds, NOW)).outcome, "cleared");
+    assert.equal(hasEvidence(old), false);
+});
+
 test("one site: a run saved since the warning is left alone", async () => {
     const SITE = "https://since.example";
     const shown = await saveRun({ site: SITE, daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
