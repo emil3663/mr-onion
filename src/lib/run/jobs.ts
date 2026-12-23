@@ -221,6 +221,26 @@ async function saveRunJob(job: RunJob) {
 export async function finalizeRunJob(job: RunJob) {
     try {
         await finalizeRunJobUnredacted(job);
+    } catch (error) {
+        // Phase 49 (Gate B finding 1): a failure before the run had a result would leave it "running" for good, so
+        // `mr-onion run` waited forever and the clean-up never ran. It ends failed, unsaved (no job.saving), and says
+        // only the error's code: its message could hold what the page printed, which was never redacted.
+        if (!job.result) {
+            const code = (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.name : "unknown");
+            job.finishedAt ??= Date.now();
+            job.result = {
+                runId: job.id,
+                runStatus: "failed",
+                passed: false,
+                output: `Mr Onion couldn't finish this run's report (${code}), so it wasn't saved.`,
+                producedBy: job.producedBy,
+                duration: job.finishedAt - job.createdAt,
+                progress: job.progress,
+            };
+            job.status = "failed";
+            job.process = null;
+        }
+        throw error;
     } finally {
         job.redactions = [];
     }

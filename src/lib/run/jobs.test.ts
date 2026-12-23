@@ -136,6 +136,20 @@ test("only the 20 most recently finished and saved runs stay in memory; a run st
     }
 });
 
+// Phase 49 (Gate B code review, finding 1): the run's end catches a finalize that fails (item 40), so a failure before
+// job.result was set left the job "running" for good: `mr-onion run` waited forever, and the app's clean-up never ran.
+test("a finalize that fails before the run has a result still ends the run, failed and not saved (Gate B finding 1)", async () => {
+    // Its first step can't read the run's planned tests, so it throws before any result is built.
+    const job = makeJob({ progress: { ...createEmptyProgress(), plannedExecutions: null } }) as ReturnType<typeof makeJob> & { saving?: Promise<unknown>; result: { runStatus: string; passed: boolean; output: string } | null };
+    await assert.rejects(finalizeRunJob(job as never), TypeError);
+    assert.equal(job.status, "failed", "the run ends, never stuck running");
+    assert.equal(job.result?.runStatus, "failed");
+    assert.equal(job.result?.passed, false);
+    assert.match(job.result?.output ?? "", /^Mr Onion couldn't finish this run's report \(TypeError\)/);
+    assert.equal(job.saving, undefined, "nothing was saved, so nothing says it was");
+    assert.equal(await loadRunRecord(job.id), null);
+});
+
 // --- Phase 36 TFP-125: a suite with nothing to run is not a failed run ------
 
 const NO_TESTS_REPORT = JSON.stringify({ suites: [], errors: [{ message: "Error: No tests found.\nMake sure that arguments are regular expressions matching test files." }], stats: { duration: 1, expected: 0, unexpected: 0, flaky: 0, skipped: 0 } });

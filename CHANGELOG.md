@@ -51,6 +51,9 @@ the report and the CI command are declared stable, after Phase 47.
 
 ### Fixed
 
+- **A run whose report couldn't be finished now ends as failed,** where it
+  stayed "running" for good: `mr-onion run` then waited forever (it now
+  exits `2`), and the app's evidence clean-up waited on it (Phase 49).
 - **A saved run whose `run.json` names another run can no longer overwrite
   that run's report** when it is pinned, viewed for the first time or given
   a command's verdict: a record is written only to its own folder (TFP-325).
