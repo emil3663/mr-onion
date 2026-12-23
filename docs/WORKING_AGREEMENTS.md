@@ -1,6 +1,6 @@
 # Working agreements
 
-*Last reviewed 2026-12-20 (Gate B's living-docs check). Rewritten 2026-10-26. The previous version of this file was test-assist's
+*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20. Rewritten 2026-10-26. The previous version of this file was test-assist's
 working agreement, copied in with the skills work on 2026-09-16; it
 described `TA-NNN` tickets, `TESTASSIST_BACKLOG.md` and a deployed browser
 build, none of which exist here. Its two hard-won lessons live on as the
@@ -190,7 +190,7 @@ cause a mistake. Ticket-specific rulings stay in the records.
 **Context is the scarce resource.**
 - One handover per fresh session; `/clear` between unrelated tickets.
 - Read the section of a large file the ticket names, not the whole file.
-  The test plan's area files (`docs/test-plan/GEN.md` is about 190 KB), the
+  The test plan's area files (`docs/test-plan/GEN.md` is about 37 KB), the
   deferred-work register and the roadmap are references, not reading lists.
 - Research goes to a subagent so the implementing context stays on the
   build.

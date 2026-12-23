@@ -1,7 +1,7 @@
 # Mr Onion — what it actually does
 
-*Living doc. Last reviewed 2026-12-20, against `main` at `9765eb4`, in Gate B's
-living-docs check (Phase 45); before that 2026-11-21 (Phase 46 complete,
+*Living doc. Last reviewed 2026-12-23, against `tfp-328` at `447a34d`, in Phase
+49 Gate B's living-docs check; before that 2026-12-20 (Phase 45's Gate B), 2026-11-21 (Phase 46 complete,
 a claim audit) and 2026-10-31 (Phase 39). Reviewed at every phase completion
 ([`WORKING_AGREEMENTS.md`](WORKING_AGREEMENTS.md)). Point new readers here
 first; `README.md` is the how-to, `docs/decisions/product-roadmap.md` the
@@ -108,7 +108,7 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
   crawl · introspect · generate · run · runs     │
   runs/diff · candidates · site-settings         │
   site-ownership · site-suites · save-suite      │
-  health                                         │
+  evidence-cleanup · health                      │
       │                                          │
       ├──── src/lib/pipeline: crawl, inspect, generate (shared) ──┘
       │
@@ -138,7 +138,8 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
   clean-up that applies it waits for the tester's approval
   (`src/lib/run/evidence-cleanup.ts`, TFP-326), on Site lookup's card for
   all sites, at the bottom, and a site's "Saved evidence for this site"
-  (TFP-327).
+  (TFP-327). `mr-onion run --clean-evidence` applies the same rule after
+  its own run, never on the app's approval (TFP-328).
 - **Async runs.** `POST /api/run` returns a job (202); the UI polls
   `GET /api/run`. Concurrency is by worker count with per-host request caps
   (Phase 39).
@@ -172,8 +173,11 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   2026-12-20, Gate B passed), with TFP-322's fixes (D73 1 and 2, D79),
   released as `v0.6.0` (2026-12-20). Open, not blocking: D51's cause,
   D81, D85, engines other than Docker Desktop.
+- **In progress:** Phase 49, evidence retention (D29): all four tickets
+  done, Gate B under way (2026-12-23); the first real clean-up is the
+  owner's own, in the walkthrough.
 - **Next:** the triaged build
-  order (`product-roadmap.md`): retention for saved runs (D29); the
+  order (`product-roadmap.md`): the
   remaining Standard sets (SEO, the WAI-ARIA APG patterns, the rest of
   accessibility and security); failure triage; a measured comparison with
   an outside QA tool (D27); Phase 44; authenticated and active

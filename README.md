@@ -3,7 +3,7 @@
 **Mr Onion is a test automation assistant that works alongside testers, not instead of them.**  
 Point it at a site. It crawls it, inspects one page of each kind, writes a real Playwright TypeScript suite from what it found, runs it, and reports what was tested, how, and what wasn't tested and why. The generator is deterministic and needs no AI or API key; a local model or Claude Code can optionally write tests for the gaps. You review the code, run it, and keep it: it's plain Playwright.
 
-*README last reviewed 2026-12-20 (Gate B's living-docs check); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
+*README last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20 (Phase 45 Gate B's); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
 
 ---
 
@@ -83,7 +83,7 @@ counts as missing), nothing is cleared that time, and the result says how
 many. Runs are read eight at a time. Only the run's own `evidence/` folder is ever deleted,
 by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
-clean-up.
+clean-up, and the files that did go say they were cleared.
 
 **Nothing is removed until the tester approves** (TFP-326), on Site
 lookup's "Clean up old evidence, all sites" card, at the bottom after a
@@ -127,8 +127,10 @@ read is an error: nothing is removed, and the card and "Turn off" answer
 evidence at once, with no approval, and nothing called either.
 
 Run storage assumes **one Mr Onion process at a time** on a `runs/`
-directory: nothing locks a record, so two processes could lose one
-another's pin or verdict. A record is only ever written to the folder it
+directory. Within one server, changes to a run's record take turns (a pin
+asked for while that run is being cleared waits for the clear); nothing
+locks a record across processes, so two could lose one another's pin or
+verdict. A record is only ever written to the folder it
 was read from, and only when its `runId` is that folder's name. Each `run.json` is written to a temporary file
 and renamed into place, so an interrupted write leaves the previous record,
 never a truncated one.
@@ -528,6 +530,7 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 | `npm run report:open:smoke` | Open the latest local smoke Allure report |
 | `npm run report:open:regression` | Open the latest local regression Allure report |
 | `npm run build:self-test` / `start:self-test` / `serve:self-test` | Build and serve the self-test target on :3001 (the smoke and regression suites start it) |
+| `npm run first-look:evidence [-- waiting \| unread \| stopped \| nothing]` | Build the app and start it on :3002 over sample runs in a new temporary folder, to look at the evidence clean-up's screens in a state; the folder goes on Ctrl+C (Phase 49) |
 | `npm run library:promote` | Promote a candidate test into the library (with the tester's approval) |
 | `npm run mr-onion -- run --url <url>` | Crawl, generate and run against a site with no UI, for a pipeline (exit codes and outputs above) |
 | `npm run compare:generators` | Compare the template alone with the template plus the local model's gap-fill (setup in `docs/GENERATOR_COMPARISON.md`) |

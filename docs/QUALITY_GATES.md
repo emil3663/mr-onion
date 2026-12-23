@@ -2,8 +2,8 @@
 
 Status: living document, started 2026-10-01.
 
-*Last reviewed 2026-12-20 (the 0.6.0 living-docs check); §4's nightly rule
-added 2026-12-22.*
+*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20 (the 0.6.0
+living-docs check); §4's nightly rule added 2026-12-22.*
 
 This page brings together, in one place:
 - what counts as evidence in this repo;
@@ -186,8 +186,9 @@ The gates catch failures that are mechanical. Quality is judged by reading.
   else and fails the test as a guard breach, naming the request or the form
   (Phase 41 Decision 3, amending Phase 38 Decision 1; TFP-181, RUN-27).
 - **Active security testing needs a typed confirmation of ownership or
-  permission**, saved with the run (Phase 35 Decision 8; it will be built
-  with the active level).
+  permission** (Phase 35 Decision 8): built in Phase 43 as the active gate,
+  released in 0.5.0; each active test is Not run unless the host is local
+  or covered by the site's confirmation with its active tick.
 
 ## 4. Phase and ticket gates
 

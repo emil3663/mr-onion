@@ -1,6 +1,6 @@
 @AGENTS.md
 
-*Last reviewed 2026-12-20 (the 0.6.0 living-docs check).*
+*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20.*
 
 Quality gates, evidence rules and the verification checklist: `docs/QUALITY_GATES.md`.
 How work is decided, built and recorded, and what *owner decision* and

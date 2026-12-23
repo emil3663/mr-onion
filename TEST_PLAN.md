@@ -1,7 +1,7 @@
 # Mr Onion — Test Plan
 
 **Version:** 1.0
-**Last updated:** 2026-12-20 (Gate B's living-docs check: feature status, the case counts and known limitations 1 and 8; the test cases were not touched). Before that: 2026-11-21 (overview, feature status and sections 5 and 6, from a claim audit against the code and the roadmap), and 2026-10-16, from the post-Phase 42 review.
+**Last updated:** 2026-12-23 (Phase 49 Gate B's living-docs check): the feature status and the case counts; the test cases were not touched. Before that: 2026-12-20 (Phase 45 Gate B's living-docs check: feature status, the case counts and known limitations 1 and 8), 2026-11-21 (overview, feature status and sections 5 and 6, from a claim audit against the code and the roadmap), and 2026-10-16, from the post-Phase 42 review.
 **Status:** In active development
 
 ## 1. App Overview
@@ -59,6 +59,7 @@ run, report, export, and save-suite.
 | CI command, image and GitHub Action | ✅ Done (0.4.0) | Phase 47, complete 2026-11-13: `mr-onion run` crawls, generates and runs with no UI and exits with a code a pipeline acts on; baselines fail only on new failures; a pinned Docker image (`ghcr.io/emil3663/mr-onion`) and a composite Action. No model writes tests in CI. Cases in [docs/test-plan/CI.md](docs/test-plan/CI.md); setup in [docs/CI_INTEGRATION.md](docs/CI_INTEGRATION.md). |
 | App screens | ✅ Done (0.5.0) | Phase 46, complete 2026-11-19: the site lookup (`/sites`) and confirmation form, the promotion screen (`/candidates`), the active switch in the run form, and notes in the report tabs (TFP-232 to TFP-235, TFP-289). |
 | Docker sandbox | ✅ Done (in 0.6.0) | Phase 45, complete 2026-12-20 (Gates A and B passed): model-written code (gap tests, candidates, promoted library entries, the local model's and OpenAI's tests) and any code the server didn't record (a hand-edited suite, a kept site-suite edit, a suite a client wrote and sent) run only in a Docker sandbox: Microsoft's Playwright image pinned by digest, one container per run, non-root with no capabilities and a read-only root, nothing of Mr Onion's environment, and a network only through a proxy that lets through the run's own hosts. Without Docker each is Not run, with the reason; the template's recorded tests still run on the host. The output folder is capped while a run is going, at 2 GiB or 100,000 files and folders (TFP-322, D79); the cap bounds steady growth, not a single fast write (`SECURITY.md`, Known gaps). Engines other than Docker Desktop are untested; D51's cause and D81 are open, not blocking. Cases RUN-92 to RUN-120 and RUN-123 ([docs/test-plan/RUN.md](docs/test-plan/RUN.md)). |
+| Evidence retention | 🚧 In progress (Phase 49, Gate B) | After 30 days a saved run keeps its videos, traces and screenshots only if it is pinned or holds the newest evidence of a failure not shown fixed; reports and history always stay (`src/lib/run/retention.ts`). Nothing is removed until the tester approves on Site lookup's card, then at most once a day after a run from the app is saved; a site's evidence can be cleared on purpose after a warning that names its unfixed failures; `mr-onion run --clean-evidence` applies the same rule after its own run (TFP-325 to TFP-328). Cases RUN-09 and RUN-124 to RUN-130 ([docs/test-plan/RUN.md](docs/test-plan/RUN.md)), CI-30 and CI-31 ([docs/test-plan/CI.md](docs/test-plan/CI.md)). |
 
 ## 3. Test Cases
 
@@ -70,12 +71,12 @@ Each area's cases are in a file of their own under `docs/test-plan/` (TFP-253). 
 | 3.2 | Generate (GEN) | 113 | [docs/test-plan/GEN.md](docs/test-plan/GEN.md) |
 | 3.3 | Crawl (CRW) | 5 | [docs/test-plan/CRW.md](docs/test-plan/CRW.md) |
 | 3.4 | Introspect (INT) | 11 | [docs/test-plan/INT.md](docs/test-plan/INT.md) |
-| 3.5 | Run (RUN) | 123 | [docs/test-plan/RUN.md](docs/test-plan/RUN.md) |
+| 3.5 | Run (RUN) | 130 | [docs/test-plan/RUN.md](docs/test-plan/RUN.md) |
 | 3.6 | Report (RPT) | 24 | [docs/test-plan/RPT.md](docs/test-plan/RPT.md) |
 | 3.7 | Export (EXP) | 2 | [docs/test-plan/EXP.md](docs/test-plan/EXP.md) |
 | 3.8 | Save-suite (SAV) | 3 | [docs/test-plan/SAV.md](docs/test-plan/SAV.md) |
 | 3.9 | Test suite (TST) | 8 | [docs/test-plan/TST.md](docs/test-plan/TST.md) |
-| 3.10 | CI command line (CI) | 29 | [docs/test-plan/CI.md](docs/test-plan/CI.md) |
+| 3.10 | CI command line (CI) | 31 | [docs/test-plan/CI.md](docs/test-plan/CI.md) |
 
 ## 4. Known Limitations & Gaps
 

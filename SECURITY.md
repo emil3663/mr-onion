@@ -1,6 +1,6 @@
 # Security policy
 
-*Last reviewed 2026-12-20 (Gate B's living-docs check).*
+*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20.*
 
 ## Reporting a vulnerability
 
@@ -72,6 +72,7 @@ be deployed, shared on a network or exposed to the internet.
 | Child processes | Every Playwright run gets only the environment Playwright needs, plus the proxy settings when set: no API keys, tokens or Mr Onion settings. A test can read a proxy setting, so a password in a proxy URL is within its reach; it's redacted from the report and the saved run, as a login password is, if it's at least 4 characters (TFP-309). Model-written tests in the Docker sandbox get no proxy setting at all, Docker's own client config's included: each is given empty (TFP-319) | `src/lib/run/child-env.ts` |
 | Credentials | Login credentials come only from environment variables; they're redacted from every report, log and saved file, and a captured file that can't be redacted without corrupting it (an image, video, font, PDF or unknown type) is removed if it holds one, as is a zip that unpacks to more than 256 MiB (TFP-319). Images, video, fonts and PDF are scanned only for secrets of 8 bytes or more: shorter values match by chance in binary data and would delete honest evidence. Text and unknown types are scanned for every secret; a run's signed-in session file lives in a per-run folder outside the evidence and is deleted when the run's process ends | `src/lib/run/auth.ts`, `redact.ts`, `docs/decisions/phase-20-*` |
 | Load on target sites | Hosts other than local ones are capped: at most 3 workers sharing 5 requests per second | `src/lib/run/host-limits.ts`, `request-cap.ts` |
+| Deleting evidence | Only a saved run's own `evidence/` folder is ever deleted, by the folder's name: never a path a `run.json` names, never through a link or junction, and never a run whose record names another run. Nothing goes until the tester approves the clean-up in the app, or `mr-onion run` is given `--clean-evidence`; reports and history always stay (Phase 49) | `src/lib/run/retention.ts`, `evidence-cleanup.ts` |
 | Local data | Run history, site suites and candidates (target URLs and page structure; from Phase 43, ownership confirmations and their contact email) stay in the local data folder, never in the repo | `src/lib/storage/data-dir.ts` |
 | Browser hardening of the UI | Content-Security-Policy without `unsafe-eval` in production, `frame-ancestors 'none'` | `next.config.ts` |
 
