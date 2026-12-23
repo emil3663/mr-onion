@@ -6,16 +6,19 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { setting } from "../../src/lib/settings";
 import { writeSampleRun, writeUnreadableRun, type SampleRun } from "../../src/test-support/sample-runs";
 
-// Phase 49 (TFP-327, Decision 6, the wireframes, items 14, 17, 26 and 28 to 30, Acceptance Criteria 4): the evidence
-// clean-up's screens in the real app, on the regression suite's temporary runs folder (playwright.regression.config.ts).
-// Each test seeds saved runs there, as persistRunJob leaves them, and removes them after; approving and clearing
-// happen only there. The states, by wireframe:
-//   1  the run page's notice, while the first approval waits      -> its size, and "Review clean-up" opens the card
+// Phase 49 (TFP-327, Decision 6, the wireframes as items 33 and 34 changed them, items 14, 17, 26 and 28 to 35,
+// Acceptance Criteria 4): the evidence clean-up's screens in the real app, on the regression suite's temporary runs
+// folder (playwright.regression.config.ts). Each test seeds saved runs there, as persistRunJob leaves them, and removes
+// them after; approving and clearing happen only there. The states:
+//   item 33: the Run page shows nothing; Site lookup before a search: one line under the search box, no card, no
+//            numbers; "Review" opens the card, focus on it; after a search the card comes last; the lookup window
+//            opened from the Run page is the same; the line goes once approved and after "Not now"
 //   2  the card, waiting                                          -> its rows; reload keeps it; no address in a reply
-//   3  approved                                                   -> removed on disk, "On. Last cleaned ..."; Turn off
+//   3  approved (item 34)                                         -> removed on disk, "On", "Runs by itself ..."
 //   4-6 a site's Saved evidence, the warning, afterwards           -> second click, focus, names, reports kept
-//   7  nothing old enough; a refused or partly failed clean-up    -> says so; an alert beside its button
+//   7  nothing to remove; a refused or partly failed clean-up     -> says so; an alert beside its button
 //   item 29: runs or evidence that couldn't be read, stopped early, a run going, the set changed
+//   items 31 and 35: no answer isn't "nothing was removed" or "nothing was changed"
 //   item 28: approved and a day due, a real run from the app      -> old evidence gone
 //   item 17: "Not now", kept by the server until it restarts      -> last, as nothing in the suite can undo it
 
@@ -85,14 +88,18 @@ function repliesOf(page: Page) {
     return bodies;
 }
 
-const card = (page: Page | Locator) => page.getByRole("region", { name: "Evidence clean-up" });
+const card = (page: Page | Locator) => page.getByRole("region", { name: "Clean up old evidence, all sites" });
+/** Item 33: the line under the search box, while the first approval waits; "Review" opens the card. */
+const LINE = "Old evidence from all sites can be cleaned up.";
+/** Item 33: the card shows only after a search (or "Review"): /sites with a site searched that has nothing saved. */
+const SEARCHED = `/sites?url=${encodeURIComponent(EMPTY)}`;
 const row = (where: Locator, name: string) => where.getByRole("definition").filter({ has: where.page().locator(`xpath=preceding-sibling::dt[1][normalize-space(.)="${name}"]`) });
 
-async function lookUp(page: Page, url: string): Promise<Locator> {
+async function lookUp(page: Page | Locator, url: string): Promise<Locator> {
     await page.getByLabel("Site URL").fill(url);
     await page.getByRole("button", { name: "Look up" }).click();
     const results = page.getByRole("region", { name: "Results" });
-    await expect(results.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(results.getByRole("heading", { level: 2, name: new URL(url).origin })).toBeVisible();
     return results;
 }
 
@@ -111,77 +118,127 @@ async function realRunFromTheApp(page: Page) {
     };
 }
 
-test("wireframes 1 and 2: the run page's notice opens the waiting card, which counts what goes and what stays, and a reload keeps it", async ({ page }) => {
+/** The card's top below the bottom of what it must follow. */
+async function below(lower: Locator, upper: Locator) {
+    const [low, up] = [await lower.boundingBox(), await upper.boundingBox()];
+    expect(low!.y, "below").toBeGreaterThanOrEqual(up!.y + up!.height);
+}
+const SIZE = /\d(\.\d)? (B|KB|MB|GB)\b/;
+
+test("item 33: the Run page shows nothing about the clean-up, even while the first approval waits", async ({ page }) => {
+    await seedThreeRepeats();
+    const asked = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/evidence-cleanup", { timeout: 5_000 }).catch(() => null);
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Generate test suite" })).toBeVisible();
+    expect(await asked, "the Run page doesn't ask for the clean-up's preview").toBeNull();
+    await expect(page.getByText(/old (test )?evidence/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Review/ })).toHaveCount(0);
+});
+
+test("item 33: Site lookup before a search has the line under the search box, no card and no numbers; 'Review' opens the card with focus on it", async ({ page }) => {
     const replies = repliesOf(page);
     const { older, newest } = await seedThreeRepeats();
     const pinned = await seed({ daysOld: 70, pinned: true, tests: [failing("search: results load")] });
+    await page.goto("/sites");
+    const line = page.getByText(LINE);
+    await expect(line).toBeVisible();
+    await below(line, page.getByRole("search", { name: "Site lookup" }));
+    await expect(card(page)).toHaveCount(0);
+    expect(await page.locator("main").innerText(), "no numbers before a search").not.toMatch(SIZE);
 
-    await page.goto("/");
-    const notice = page.getByText("Old test evidence is using 2.0 KB. Nothing is removed until you say so.");
-    await expect(notice).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: "Review clean-up" }).click();
-    const dialog = page.getByRole("dialog", { name: "Site lookup" });
-    const shown = card(dialog);
-    await expect(shown.getByText("Videos, traces and screenshots more than 30 days old. Reports and history always stay.")).toBeVisible();
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    const shown = card(page);
+    await expect(shown.getByRole("heading", { name: "Clean up old evidence, all sites" })).toBeFocused();
+    await expect(shown.getByText("Videos, traces and screenshots more than 30 days old, from every site you've tested. Reports and history always stay.")).toBeVisible();
     await expect(row(shown, "Would be removed")).toHaveText("2 runs, 2.0 KB");
     await expect(row(shown, "Kept, newest evidence of a failure not shown fixed")).toHaveText("1 run, 1.0 KB");
     await expect(row(shown, "Kept, pinned")).toHaveText("1 run");
     await expect(shown.getByText("After this, it runs by itself at most once a day, after a run. This can't be undone.")).toBeVisible();
     await expect(shown.getByRole("button", { name: "Clean up now and keep it on" })).toBeEnabled();
     await expect(shown.getByRole("button", { name: "Not now" })).toBeEnabled();
-    // The card sits above the search box, in the dialog as on the page.
-    const cardBox = await shown.boundingBox();
-    const searchBox = await dialog.getByLabel("Site URL").boundingBox();
-    expect(cardBox!.y + cardBox!.height).toBeLessThanOrEqual(searchBox!.y);
-    await dialog.getByRole("button", { name: "Close" }).click();
-
-    await page.goto("/sites");
-    await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
+    await below(shown, page.getByRole("search", { name: "Site lookup" }));
     await page.reload();
-    await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
+    await expect(page.getByText(LINE)).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
 
-    // Nothing was removed by looking.
+    // Nothing was removed by looking; AC4: no reply behind the line or the card names a site.
     for (const folder of [...older, newest, pinned]) expect(evidenceThere(folder), folder).toBe(true);
-    // AC4: no reply behind the card or the notice names a site.
     expect(replies.length).toBeGreaterThan(0);
     for (const body of replies) expect(body).not.toContain("evidence-shop.example.com");
 });
 
+test("item 33: after a search the card comes last, below the site searched, and 'Review' moves focus to it", async ({ page }) => {
+    await seedThreeRepeats();
+    await page.goto("/sites");
+    const results = await lookUp(page, SHOP);
+    const shown = card(page);
+    await expect(row(shown, "Would be removed")).toHaveText("2 runs, 2.0 KB");
+    await expect(results.getByRole("heading", { name: "Saved evidence for this site" })).toBeVisible();
+    await below(shown, results);
+    await expect(page.getByText(LINE)).toBeVisible();
+    await page.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(shown.getByRole("heading", { name: "Clean up old evidence, all sites" })).toBeFocused();
+});
+
+test("item 33: the lookup window opened from the Run page has the same layout", async ({ page }) => {
+    await seedThreeRepeats();
+    await page.goto("/");
+    // The window opens on the run form's site, already searched (Decision 1; an empty Base URL falls back to its
+    // default, so it is never opened before a search): the line under the search box, then the site, then the card.
+    await page.getByLabel("Base URL").fill(SHOP);
+    await page.getByRole("button", { name: "This site's confirmation and settings" }).click();
+    const dialog = page.getByRole("dialog", { name: "Site lookup" });
+    let results = dialog.getByRole("region", { name: "Results" });
+    await expect(results.getByRole("heading", { level: 2, name: new URL(SHOP).origin })).toBeVisible();
+    await expect(dialog.getByText(LINE)).toBeVisible();
+    await below(results, dialog.getByText(LINE));
+    await below(card(dialog), results);
+    await expect(results.getByRole("heading", { name: "Saved evidence for this site" })).toBeVisible();
+    await expect(row(card(dialog), "Would be removed")).toHaveText("2 runs, 2.0 KB");
+    await dialog.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(card(dialog).getByRole("heading", { name: "Clean up old evidence, all sites" })).toBeFocused();
+    // Another search in the window keeps the card last.
+    results = await lookUp(dialog, EMPTY);
+    await below(card(dialog), results);
+});
+
 test("wireframe 3: 'Clean up now and keep it on' removes what the card showed, then reads On, after a reload too; 'Turn off' stays off", async ({ page }) => {
     const { older, newest } = await seedThreeRepeats();
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const shown = card(page);
     await shown.getByRole("button", { name: "Clean up now and keep it on" }).click();
 
     await expect(shown.getByRole("status")).toHaveText("Cleaned up: 2 runs, 2.0 KB removed.");
-    await expect(shown.getByText(/^On\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
+    await expect(shown.getByText(/^Runs by itself, at most once a day\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
     for (const folder of older) {
         expect(evidenceThere(folder), `${folder}'s evidence`).toBe(false);
         expect(recordThere(folder), `${folder}'s report`).toBe(true);
     }
     expect(evidenceThere(newest), "the newest evidence of an unfixed failure").toBe(true);
     await page.reload();
-    await expect(card(page).getByText(/^On\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
 
-    await card(page).getByRole("button", { name: "Turn off" }).click();
+    // Item 34: on, the card can't be misread: an "On" label, what it does by itself, and what the button turns off.
+    await expect(card(page).getByText("On", { exact: true })).toBeVisible();
+    await expect(page.getByText(LINE), "the line is gone once approved").toHaveCount(0);
+    await card(page).getByRole("button", { name: "Turn off automatic clean-up", exact: true }).click();
     await expect(card(page).getByRole("status")).toHaveText("Turned off.");
     await expect(card(page).getByRole("status")).toBeFocused();
     await expect(card(page).getByText("The clean-up is off.")).toBeVisible();
+    await expect(card(page).getByText("On", { exact: true })).toHaveCount(0);
     expect(JSON.parse(await readFile(approvalFile(), "utf8")).state).toBe("off");
     await page.reload();
     await expect(card(page).getByText("The clean-up is off.")).toBeVisible();
     // Off asks again, as waiting does; with the old repeats gone, nothing is old enough, so it offers "Turn it on".
     await expect(card(page).getByText("There's nothing to remove right now.")).toBeVisible();
     await expect(card(page).getByRole("button", { name: "Turn it on" })).toBeVisible();
-    // Off isn't "waiting": the run page has no notice.
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Generate test suite" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Review clean-up" })).toHaveCount(0);
+    // Off isn't "waiting": no line under the search box.
+    await expect(page.getByText(LINE)).toHaveCount(0);
 });
 
 test("item 29: a set changed since the card was shown removes nothing and shows the new numbers", async ({ page }) => {
     const { older, newest } = await seedThreeRepeats();
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
     const another = await seed({ daysOld: 45, tests: [failing("checkout: the card form shows its errors")] });
     await card(page).getByRole("button", { name: "Clean up now and keep it on" }).click();
@@ -192,16 +249,13 @@ test("item 29: a set changed since the card was shown removes nothing and shows 
     expect(existsSync(approvalFile()), "nothing was approved").toBe(false);
 });
 
-test("wireframe 7: with nothing old enough the card says so and still offers to turn the clean-up on; the run page has no notice", async ({ page }) => {
+test("wireframe 7: with nothing old enough the card says so and still offers to turn the clean-up on; there is no line under the search box", async ({ page }) => {
     await seed({ daysOld: 3, tests: [failing("checkout: the card form shows its errors")] });
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Generate test suite" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Review clean-up" })).toHaveCount(0);
-
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(card(page).getByText("There's nothing to remove right now.")).toBeVisible();
+    await expect(page.getByText(LINE)).toHaveCount(0);
     await card(page).getByRole("button", { name: "Turn it on" }).click();
-    await expect(card(page).getByText(/^On\. Last cleaned \d{4}-\d{2}-\d{2}: 0 runs, 0 B removed\.$/)).toBeVisible();
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned \d{4}-\d{2}-\d{2}: 0 runs, 0 B removed\.$/)).toBeVisible();
     expect(JSON.parse(await readFile(approvalFile(), "utf8")).state).toBe("on");
 });
 
@@ -209,7 +263,7 @@ test("item 29: runs that couldn't be read hold the clean-up back, and evidence t
     await seedThreeRepeats();
     await seedUnreadable();
     await seed({ daysOld: 40, tests: [failing("cart: the quantity updates")], unreadableEvidence: true });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(card(page).getByText("1 saved run couldn't be read, so nothing is cleared for now.")).toBeVisible();
     await expect(card(page).getByText("1 run is kept because its evidence couldn't be read.")).toBeVisible();
     await expect(card(page).getByRole("button", { name: "Clean up now and keep it on" })).toHaveCount(0);
@@ -221,15 +275,15 @@ test("item 29: runs that couldn't be read hold the clean-up back, and evidence t
 
 test("item 29 and wireframe 7: an approved clean-up that stopped early, or left files, says so", async ({ page }) => {
     await writeApproval({ state: "on", approvedAt: daysAgo(2), lastCleanup: lastCleanup(daysAgo(1), { stoppedEarly: "A run started, so the clean-up stopped; it carries on once runs have finished.", notCleared: { runs: 1, bytes: 1500 } }) });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(card(page).getByText("Stopped when a run started: 2 runs, 2.0 KB removed so far. It carries on after the next run.")).toBeVisible();
     await expect(card(page).getByText("1 run, 1.5 KB couldn't be removed. The next clean-up tries again.")).toBeVisible();
-    await expect(card(page).getByRole("button", { name: "Turn off" })).toBeVisible();
+    await expect(card(page).getByRole("button", { name: "Turn off automatic clean-up", exact: true })).toBeVisible();
 });
 
 test("item 29: a clean-up stopped for another reason gives that reason, not a run's", async ({ page }) => {
     await writeApproval({ state: "on", approvedAt: daysAgo(2), lastCleanup: lastCleanup(daysAgo(1), { stoppedEarly: "The clean-up was turned off, so it stopped; the rest stays." }) });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(card(page).getByText("Stopped early: 2 runs, 2.0 KB removed so far. The clean-up was turned off, so it stopped; the rest stays.")).toBeVisible();
     await expect(card(page).getByText(/Stopped when a run started/)).toHaveCount(0);
 });
@@ -246,7 +300,7 @@ test("wireframe 7: a partly failed clean-up is an alert beside its button, with 
             json: { outcome: "cleaned", result: { clearedRuns: 1, clearedBytes: 1000, notCleared: { runs: 1, bytes: 1000 }, recordsNotMarked: 0, notRead: 0, evidenceUnreadable: 0, marked: 0 }, preview: null },
         });
     });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await card(page).getByRole("button", { name: "Clean up now and keep it on" }).click();
     await expect(card(page).getByRole("status")).toHaveText("Cleaned up: 1 run, 1.0 KB removed.");
     await expect(card(page).getByTestId("cleanup-actions").getByRole("alert")).toHaveText("1 run, 1.0 KB removed; 1 run, 1.0 KB couldn't be removed. The next clean-up tries again.");
@@ -262,7 +316,7 @@ test("wireframes 4 to 6, items 26 and 29: a site's evidence is cleared after a w
     const pinned = await seed({ daysOld: 9, pinned: true, tests: [failing("wishlist: an item stays")] });
     await seedUnreadable();
 
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const results = await lookUp(page, `${SHOP}/shop`);
     const section = results.getByRole("region", { name: "Saved evidence" });
     await expect(section.getByText("6 runs with videos, traces or screenshots, 6.0 KB.")).toBeVisible();
@@ -305,7 +359,7 @@ test("wireframes 4 to 6, items 26 and 29: a site's evidence is cleared after a w
 test("wireframe 6: a site with reports and no saved evidence says so", async ({ page }) => {
     await seed({ site: EMPTY, daysOld: 3, tests: [{ title: "home: loads", status: "Passed" }] });
     await seed({ site: EMPTY, daysOld: 50, tests: [{ title: "home: loads", status: "Passed" }] });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const results = await lookUp(page, EMPTY);
     await expect(results.getByRole("region", { name: "Saved evidence" }).getByText("No saved evidence for this site. Its 2 reports are kept.")).toBeVisible();
     await expect(results.getByRole("button", { name: "Clear this site's evidence" })).toHaveCount(0);
@@ -314,7 +368,7 @@ test("wireframe 6: a site with reports and no saved evidence says so", async ({ 
 test("wireframe 7: a site's clear refused by the API is an alert beside its button, in its words, and nothing goes", async ({ page }) => {
     const first = await seed({ daysOld: 5, tests: [failing("cart: the quantity updates")] });
     const second = await seed({ daysOld: 6, tests: [failing("search: results load")] });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
     await expect(section.getByRole("button", { name: /^Clear: yes, remove / })).toBeFocused();
@@ -328,7 +382,7 @@ test("wireframe 7: a site's clear refused by the API is an alert beside its butt
 
 test("wireframe 7: a refused clear that leaves nothing to clear keeps focus in the section, on its status line", async ({ page }) => {
     const only = await seed({ daysOld: 5, tests: [failing("cart: the quantity updates")] });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
     await expect(section.getByRole("button", { name: /^Clear: yes, remove / })).toBeFocused();
@@ -355,7 +409,7 @@ test("item 29: a site's clear stopped by a run says how much went and that the r
             },
         });
     });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
     await section.getByRole("button", { name: /^Clear: yes, remove / }).click();
@@ -379,10 +433,10 @@ async function dropAfterClearing(page: Page, path: string) {
 test("item 31: no answer while cleaning up isn't 'nothing was removed': the card says some may be gone and reads its numbers again", async ({ page }) => {
     const { older } = await seedThreeRepeats();
     await dropAfterClearing(page, "/api/evidence-cleanup");
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await card(page).getByRole("button", { name: "Clean up now and keep it on" }).click();
     await expect(card(page).getByTestId("cleanup-actions").getByRole("alert")).toHaveText(NO_ANSWER_MAY_HAVE);
-    await expect(card(page).getByText(/^On\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
     await expect(card(page).getByText(/nothing was removed/i)).toHaveCount(0);
     for (const folder of older) expect(evidenceThere(folder), `${folder}: the clean-up did begin`).toBe(false);
 });
@@ -391,7 +445,7 @@ test("item 31: no answer while clearing a site isn't 'nothing was removed': the 
     const first = await seed({ daysOld: 5, tests: [failing("cart: the quantity updates")] });
     const second = await seed({ daysOld: 6, tests: [failing("search: results load")] });
     await dropAfterClearing(page, "/api/evidence-cleanup/site");
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
     await section.getByRole("button", { name: /^Clear: yes, remove / }).click();
@@ -403,7 +457,7 @@ test("item 31: no answer while clearing a site isn't 'nothing was removed': the 
 
 test("item 31: a site with reports or evidence isn't 'Nothing saved'; a site with neither is", async ({ page }) => {
     await seed({ daysOld: 5, tests: [failing("cart: the quantity updates")] });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     const shop = await lookUp(page, SHOP);
     await expect(shop.getByRole("region", { name: "Saved evidence" }).getByText("1 run with videos, traces or screenshots, 1.0 KB.")).toBeVisible();
     await expect(shop.getByText(/^Nothing saved for /)).toHaveCount(0);
@@ -413,7 +467,7 @@ test("item 31: a site with reports or evidence isn't 'Nothing saved'; a site wit
 
 test("item 31: old evidence that is kept isn't 'nothing old enough': the card says there's nothing to remove right now", async ({ page }) => {
     await seed({ daysOld: 40, tests: [failing("checkout: the card form shows its errors")] });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(row(card(page), "Kept, newest evidence of a failure not shown fixed")).toHaveText("1 run, 1.0 KB");
     await expect(card(page).getByText("There's nothing to remove right now.")).toBeVisible();
     await expect(card(page).getByText(/old enough/)).toHaveCount(0);
@@ -421,21 +475,21 @@ test("item 31: old evidence that is kept isn't 'nothing old enough': the card sa
 
 test("item 31: approving once it is already on says nothing more was removed, not 'Here are the new numbers'", async ({ page, context }) => {
     await seedThreeRepeats();
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
     const other = await context.newPage();
-    await other.goto("/sites");
+    await other.goto(SEARCHED);
     await card(other).getByRole("button", { name: "Clean up now and keep it on" }).click();
     await expect(card(other).getByRole("status")).toHaveText("Cleaned up: 2 runs, 2.0 KB removed.");
     await other.close();
     await card(page).getByRole("button", { name: "Clean up now and keep it on" }).click();
     await expect(card(page).getByRole("alert")).toHaveText("The clean-up is already on, so nothing more was removed.");
-    await expect(card(page).getByText(/^On\. Last cleaned /)).toBeVisible();
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned /)).toBeVisible();
 });
 
 test("item 31: after a site is cleared, the card above reads its numbers again", async ({ page }) => {
     await seedThreeRepeats();
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
@@ -452,10 +506,10 @@ test("item 31: an approval whose answer is cut off is no answer: the card says s
         await route.fetch();
         await route.fulfill({ status: 200, contentType: "application/json", body: '{"outcome":"clea' });
     });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await card(page).getByRole("button", { name: "Clean up now and keep it on" }).click();
     await expect(card(page).getByTestId("cleanup-actions").getByRole("alert")).toHaveText(NO_ANSWER_MAY_HAVE);
-    await expect(card(page).getByText(/^On\. Last cleaned /)).toBeVisible();
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned /)).toBeVisible();
     for (const folder of older) expect(evidenceThere(folder), `${folder}: the clean-up did begin`).toBe(false);
 });
 
@@ -467,7 +521,7 @@ test("item 31: a site's clear that fails part-way still has the card read its nu
         await route.fetch();
         await route.fulfill({ status: 500, body: "" });
     });
-    await page.goto("/sites");
+    await page.goto(SEARCHED);
     await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
     const section = (await lookUp(page, SHOP)).getByRole("region", { name: "Saved evidence" });
     await section.getByRole("button", { name: "Clear this site's evidence" }).click();
@@ -543,7 +597,7 @@ test("item 29: while a run is going the card says so and offers no clean-up; onc
     await seedThreeRepeats();
     const run = await realRunFromTheApp(page);
     const other = await context.newPage();
-    await other.goto("/sites");
+    await other.goto(SEARCHED);
     await expect(card(other).getByText("A run is going. You can clean up when it has finished.")).toBeVisible({ timeout: 30_000 });
     await expect(card(other).getByRole("button", { name: "Clean up now and keep it on" })).toBeDisabled();
     await run.finished();
@@ -566,24 +620,78 @@ test("item 28: approved and a day due, a real run from the app clears old eviden
         expect(recordThere(folder), `${folder}'s report`).toBe(true);
     }
     expect(evidenceThere(newest), "the newest evidence of an unfixed failure").toBe(true);
-    await page.goto("/sites");
-    await expect(card(page).getByText(/^On\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
+    await page.goto(SEARCHED);
+    await expect(card(page).getByText(/^Runs by itself, at most once a day\. Last cleaned \d{4}-\d{2}-\d{2}: 2 runs, 2\.0 KB removed\.$/)).toBeVisible();
+});
+
+// Item 35: no answer while turning it off or choosing "Not now" doesn't say "nothing was changed".
+const MAY_NOT_HAVE = "Mr Onion didn't answer, so this may not have changed.";
+
+test("item 35: no answer while turning it off says it may not have changed, and reads the state again", async ({ page }) => {
+    await writeApproval({ state: "on", approvedAt: daysAgo(2), lastCleanup: lastCleanup(daysAgo(1)) });
+    // The app turns it off; then the connection drops, so its answer never arrives.
+    await page.route("**/api/evidence-cleanup", async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        await route.fetch();
+        await route.abort("connectionreset");
+    });
+    await page.goto(SEARCHED);
+    await card(page).getByRole("button", { name: "Turn off automatic clean-up", exact: true }).click();
+    await expect(card(page).getByTestId("cleanup-actions").getByRole("alert")).toHaveText(MAY_NOT_HAVE);
+    await expect(card(page).getByText("The clean-up is off.")).toBeVisible();
+    await expect(card(page).getByText(/nothing was changed/i)).toHaveCount(0);
+    // Its button is gone with the change: focus goes to the card, not to the page.
+    await expect(card(page).getByRole("heading", { name: "Clean up old evidence, all sites" })).toBeFocused();
+});
+
+test("item 35: no answer while choosing 'Not now' says it may not have changed, and reads the state again", async ({ page }) => {
+    await seedThreeRepeats();
+    // The request never reaches the app ("Not now" can't be undone in the suite, so it isn't let through).
+    await page.route("**/api/evidence-cleanup", async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        await route.abort("connectionreset");
+    });
+    await page.goto(SEARCHED);
+    await card(page).getByRole("button", { name: "Not now" }).click();
+    await expect(card(page).getByTestId("cleanup-actions").getByRole("alert")).toHaveText(MAY_NOT_HAVE);
+    await expect(row(card(page), "Would be removed")).toHaveText("2 runs, 2.0 KB");
+    await expect(page.getByText(LINE)).toBeVisible();
+});
+
+test("item 35: when 'Not now' gets no answer but the state read again shows it was recorded, the card goes as if answered", async ({ page }) => {
+    await seedThreeRepeats();
+    // "Not now" can't be undone in the suite, so the app never gets the request; the state read again after it is the
+    // app's real answer with "Not now" recorded, as it would be had the connection dropped after the app acted.
+    let posted = false;
+    await page.route("**/api/evidence-cleanup", async (route) => {
+        if (route.request().method() === "POST") {
+            posted = true;
+            return route.abort("connectionreset");
+        }
+        if (!posted) return route.fallback();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...(await response.json()), notNow: true } });
+    });
+    await page.goto(SEARCHED);
+    await card(page).getByRole("button", { name: "Not now" }).click();
+    await expect(card(page)).toHaveCount(0);
+    await expect(page.getByText(LINE)).toHaveCount(0);
+    await expect(page.getByLabel("Site URL")).toBeFocused();
 });
 
 // Last: "Not now" lasts until the server restarts, and nothing in the suite restarts it.
-test("item 17: 'Not now' hides the card and the run page's notice, after a reload too", async ({ page }) => {
+test("item 17: 'Not now' hides the card and the line under the search box, after a reload too", async ({ page }) => {
     await seedThreeRepeats();
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Review clean-up" })).toBeVisible({ timeout: 20_000 });
     await page.goto("/sites");
+    await page.getByRole("button", { name: "Review", exact: true }).click();
     await card(page).getByRole("button", { name: "Not now" }).click();
     await expect(card(page)).toHaveCount(0);
+    await expect(page.getByText(LINE)).toHaveCount(0);
     await expect(page.getByLabel("Site URL")).toBeFocused();
     await page.reload();
     await expect(page.getByLabel("Site URL")).toBeVisible();
+    await expect(page.getByText(LINE)).toHaveCount(0);
+    await lookUp(page, EMPTY);
     await expect(card(page)).toHaveCount(0);
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Generate test suite" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Review clean-up" })).toHaveCount(0);
     expect(existsSync(approvalFile()), "Not now writes nothing to the folder").toBe(false);
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmationForm } from "@/app/_components/ConfirmationForm";
 import { EvidenceCleanupCard } from "@/app/_components/EvidenceCleanupCard";
+import { EvidenceCleanupLine } from "@/app/_components/EvidenceCleanupLine";
 import { SiteEvidenceSection } from "@/app/_components/SiteEvidenceSection";
 import { SITE_LOOKUP_CLOSED } from "@/app/_components/SiteLookupDialog";
 import { replyOf } from "@/app/_lib/api-reply";
@@ -141,8 +142,10 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
     // Cancel returns focus to the button that opened the form (the fresh-context review).
     const openForm = useRef<HTMLButtonElement>(null);
     const refocusOpen = useRef(false);
-    // TFP-327: "Not now" hides the clean-up card above the search box; focus moves on to the box.
+    // TFP-327: "Not now" hides the clean-up card; focus moves on to the search box.
     const urlInput = useRef<HTMLInputElement>(null);
+    // Item 33: each "Review" press shows the clean-up's card at the bottom, before a search too, and focuses it.
+    const [reviews, setReviews] = useState(0);
     useEffect(() => {
         if (!formOpen && refocusOpen.current) {
             refocusOpen.current = false;
@@ -224,9 +227,6 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
 
     return (
         <div className="space-y-6">
-            {/* Phase 49 (TFP-327, wireframes 2 and 3): the evidence clean-up's card, above the search box. Counts and
-                sizes only: it names no site (Decision 6). */}
-            <EvidenceCleanupCard onHidden={() => urlInput.current?.focus()} />
             <form
                 role="search"
                 aria-label="Site lookup"
@@ -259,6 +259,8 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                     </button>
                 </div>
             </form>
+            {/* Phase 49 (TFP-327, item 33): one line, no numbers, while the first approval waits. */}
+            <EvidenceCleanupLine onReview={() => setReviews((times) => times + 1)} />
 
             {/* One status line, always in the page, only its text changing, so a screen reader announces each change
                 once (the fresh-context review); the entry itself isn't a live region. Errors are alerts outside the
@@ -400,6 +402,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                     </div>
                 ) : null}
             </section>
+            {/* Phase 49 (TFP-327, item 33): the clean-up's card comes last, for all sites, after a search or "Review".
+                Counts and sizes only: it names no site (Decision 6). */}
+            {entry || reviews > 0 ? <EvidenceCleanupCard focusKey={reviews} onHidden={() => urlInput.current?.focus()} /> : null}
         </div>
     );
 }

@@ -145,7 +145,7 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
 
     return (
         <section aria-labelledby={headingId}>
-            <h3 id={headingId} className="text-base font-semibold text-zinc-900">Saved evidence</h3>
+            <h3 id={headingId} className="text-base font-semibold text-zinc-900">Saved evidence for this site</h3>
             {preview === null && !loadError ? <p className="mt-1 text-sm text-zinc-500">Reading this site&apos;s saved evidence...</p> : null}
             {preview ? (
                 <div className="mt-1 space-y-1 text-sm text-zinc-800">

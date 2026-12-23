@@ -5,7 +5,6 @@ import { useSessionState } from "@/app/_hooks/useSessionState";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, getSiteUrl } from "@/lib/seo";
 import { CreationSection } from "@/app/_components/CreationSection";
-import { EvidenceCleanupNotice } from "@/app/_components/EvidenceCleanupNotice";
 import { GeneratedSuiteSection } from "@/app/_components/GeneratedSuiteSection";
 import { HelpPanel } from "@/app/_components/HelpPanel";
 import { JourneyReviewSection } from "@/app/_components/JourneyReviewSection";
@@ -330,8 +329,6 @@ export default function Home() {
             />
 
             <main className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10">
-                {/* Phase 49 (TFP-327, wireframe 1): only while the first clean-up waits for approval. */}
-                <EvidenceCleanupNotice paused={isRunning} />
                 <script
                     type="application/ld+json"
                     suppressHydrationWarning

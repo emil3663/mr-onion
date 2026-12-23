@@ -132,7 +132,8 @@ export async function removeFolder(dir: string, remove: Remove = rm, waitMs = 15
     }
 }
 
-function guide(state: State, runsRoot: string) {
+/** What the first look prints: where each part of the clean-up is, in the layout of item 33 (the owner's first look). */
+export function guide(state: State, runsRoot: string) {
     const url = `http://127.0.0.1:${PORT}`;
     return [
         "",
@@ -140,13 +141,18 @@ function guide(state: State, runsRoot: string) {
         `  Runs folder: ${runsRoot}`,
         "  It is removed when you stop this (Ctrl+C). The repo's runs/ folder isn't used.",
         "",
-        `  ${url}/        the run page: the notice and "Review clean-up" (only while the first approval waits)`,
-        `  ${url}/sites   the card; "Clean up now and keep it on", then "Turn off"; "Not now" lasts until you restart this`,
+        `  ${url}/sites   Site lookup. Under the search box, while the first approval waits:`,
+        `      "Old evidence from all sites can be cleaned up." with "Review", which opens the card at the bottom, for all sites.`,
+        `      There: "Clean up now and keep it on" or "Not now" ("Not now" lasts until you restart this);`,
+        `      once on, the "On" label and "Turn off automatic clean-up".`,
         `  Look up ${SITES.shop} (failures not shown fixed, a pinned run), ${SITES.fixed} (all fixed),`,
-        `  or ${SITES.quiet} (reports, no evidence), then "Clear this site's evidence".`,
+        `  or ${SITES.quiet} (reports, no evidence): "Saved evidence for this site", then "Clear this site's evidence";`,
+        "  the card for all sites comes after it, at the bottom.",
+        `  The Run page (${url}/) shows nothing about the clean-up; its "This site's confirmation and settings" opens the`,
+        "  same Site lookup in a window.",
         "",
         "  Changed since shown: open /sites in two tabs, clean up in one, then in the other.",
-        `  A run going: start a run on the run page (${url} itself can be its site), then open /sites in another tab.`,
+        `  A run going: start a run on the Run page (${url} itself can be its site), then open /sites in another tab and "Review".`,
         "  Other states: npm run first-look:evidence -- unread | stopped | nothing",
         "",
     ].join("\n");

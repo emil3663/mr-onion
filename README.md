@@ -86,8 +86,9 @@ is gone from the disk; a file held open leaves it "full" for the next
 clean-up.
 
 **Nothing is removed until the tester approves** (TFP-326), on Site
-lookup's "Evidence clean-up" card; while the first approval waits, the run
-page says so with "Review clean-up" (TFP-327). The approval is a file in the runs folder,
+lookup's "Clean up old evidence, all sites" card, at the bottom after a
+search; while the first approval waits, a line under the search box says
+so with "Review" (TFP-327). The approval is a file in the runs folder,
 `evidence-cleanup.json`, so it applies to that folder only. Missing or
 shaped wrong, it counts as not given. A file that is there but can't be
 read is an error: nothing is removed, and the card and "Turn off" answer

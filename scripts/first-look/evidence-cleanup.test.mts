@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { firstLookEnv, firstLookRunsFolder, removeFolder, seedSamples, SITES } from "./evidence-cleanup.mts";
+import { firstLookEnv, firstLookRunsFolder, guide, removeFolder, seedSamples, SITES } from "./evidence-cleanup.mts";
 
 // Phase 49 (TFP-327, item 30): the owner's first look runs on a temporary runs folder, never the repo's runs/.
 
@@ -95,4 +95,15 @@ test("item 32: a folder it can't remove is said, with its path, and nothing is t
 test("item 32: a folder still held after the wait is given up on, and said", { timeout: 5_000 }, async () => {
     const said = await removeFolder("D:/tmp/mr-onion-first-look-x", () => new Promise<void>(() => {}), 50);
     assert.match(said, /^Couldn't remove D:\/tmp\/mr-onion-first-look-x within 0\.05 s: a file in it is still in use\./);
+});
+
+// Item 33 (the owner's first look): the printed guide walks the new layout, not the old places.
+test("item 33: the guide sends the owner to Site lookup's line, 'Review' and the card at the bottom, not the Run page", () => {
+    const text = guide("waiting", "D:/tmp/mr-onion-first-look-x/runs");
+    assert.doesNotMatch(text, /notice|Review clean-up|the run page: /i);
+    assert.match(text, /Old evidence from all sites can be cleaned up\./);
+    assert.match(text, /"Review"/);
+    assert.match(text, /at the bottom/);
+    assert.match(text, /"Turn off automatic clean-up"/);
+    assert.match(text, /Saved evidence for this site/);
 });

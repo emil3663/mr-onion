@@ -35,3 +35,7 @@ export const NO_ANSWER_CLEARING = "Mr Onion didn't answer. Some evidence may hav
 
 /** Fired when a site's evidence may have been cleared, so the clean-up card reads its numbers again (item 31). */
 export const EVIDENCE_CLEARED = "mronion:evidence-cleared";
+
+/** Fired when the clean-up's card changed its state (approved, turned off, "Not now"), so the line under Site lookup's
+ * search box reads it again (item 33). */
+export const CLEANUP_CHANGED = "mronion:cleanup-changed";

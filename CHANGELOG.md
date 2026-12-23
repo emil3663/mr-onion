@@ -20,14 +20,17 @@ the report and the CI command are declared stable, after Phase 47.
   runs at most once a day, after a run started from the app is saved, and
   can be turned off. One site's evidence can be cleared on purpose, after
   its warning (`/api/evidence-cleanup/site`) (TFP-326).
-- **The evidence clean-up's screens.** While the first approval waits, the
-  run page says how much old evidence there is, with "Review clean-up".
-  Site lookup has the clean-up's card above its search box: what would go
-  and what stays, "Clean up now and keep it on" or "Not now", and once on,
-  when it last cleaned and "Turn off". A looked-up site's entry has "Saved
-  evidence", cleared on a second click after a warning that names the
-  failures not shown fixed. A report whose evidence was cleared says
-  "Evidence cleared" in place of its Download link (TFP-327).
+- **The evidence clean-up's screens.** Site lookup has them; the run page
+  says nothing about the clean-up. While the first approval waits, one
+  line under the search box says "Old evidence from all sites can be
+  cleaned up." with "Review". The card, "Clean up old evidence, all
+  sites", comes last, after a search or "Review": what would go and what
+  stays, "Clean up now and keep it on" or "Not now", and once on, an "On"
+  label, when it last cleaned and "Turn off automatic clean-up". A
+  looked-up site's "Saved evidence for this site" is cleared on a second
+  click after a warning that names the failures not shown fixed. A report
+  whose evidence was cleared says "Evidence cleared" in place of its
+  Download link (TFP-327).
 
 ### Removed
 
