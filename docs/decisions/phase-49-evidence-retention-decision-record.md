@@ -174,6 +174,30 @@ override older wording below. Numbers in brackets are the findings.
     TFP-328, on a temporary runs folder with sample runs, so every button
     can be pressed safely. The real folder waits for Gate B.
 
+**Added at TFP-327's check (planning session, 2026-12-23, on `18b484a`)**
+31. **The screens never say more than they know, and never contradict
+    themselves.** Found reading the code and the screenshots:
+    - **No answer isn't "nothing was removed".** If the connection drops
+      while clearing, some evidence may be gone. Both screens say: "Mr
+      Onion didn't answer. Some evidence may have been removed." and read
+      the numbers again (Decision 8).
+    - **"Nothing saved for <site>"** shows above a site's reports and
+      evidence. It isn't shown for a site that has either.
+    - **With runs that couldn't be read,** the card leaves out its table
+      and "After this, it runs by itself": every row reads 0, which looks
+      like an answer.
+    - **"Nothing is old enough to remove yet"** also shows when old
+      evidence is there and kept. It reads "There's nothing to remove right
+      now."
+    - **Changed, and already on:** "Here are the new numbers" has none. It
+      reads "The clean-up is already on, so nothing more was removed."
+    - **A site's clear refused because its runs changed** reads "This
+      site's saved runs have changed, so nothing was removed. Look again
+      before clearing." The API's own sentence stays in the API.
+    - **After a site is cleared,** the card's numbers are read again.
+32. **The first look removes its temporary folder on Ctrl+C,** trying again
+    while Windows still holds a file, and says so if it can't.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
