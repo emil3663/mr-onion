@@ -8,8 +8,8 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. In progress: TFP-325 and TFP-326 done; Gate A passed (planning
-session, 2026-12-23).**
+below. In progress: TFP-325 to TFP-327 done; Gate A passed (planning
+session, 2026-12-23). TFP-328 is next, then Gate B.**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -234,7 +234,28 @@ wireframes 1 to 4 where they differ.
     Onion didn't answer, so this may not have changed." and the state is
     read again.
 36. **A short second look** by the owner, on the same command, before
-    TFP-328.
+    TFP-328. **Passed (Emil, 2026-12-23), on `4131a62`.**
+
+**Added before TFP-328 (planning session, 2026-12-23): what the command
+does where the record is silent**
+37. **When it cleans up:** once, after its own run has finished and been
+    saved, on every run that has the option. "At most once a day" belongs
+    to the app's approval, which the command doesn't use. It uses
+    `clearOldEvidence` (`retention.ts`), so the rule stays in one place.
+    - A run that couldn't run (exit 2) or a configuration error (exit 3)
+      cleans nothing.
+    - It neither reads nor writes `evidence-cleanup.json`: the app's
+      approval, state and last result are the same bytes before and after.
+38. **It never changes the exit code.** The verdict is the tests'. A
+    clean-up that fails is one printed line, and the run's reports are
+    already written.
+39. **What it prints,** one line for each that applies, counts and sizes
+    only, naming no site or run:
+    - "Evidence clean-up: <runs>, <size> removed." It prints this with
+      "0 runs" too, so a pipeline's log shows that it worked;
+    - what couldn't be removed, and that the next run tries again;
+    - saved runs that couldn't be read, so nothing was cleared;
+    - runs kept because their evidence couldn't be read.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -578,6 +599,11 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-327 — The screens
 
+- **Status:** Done and verified (planning session, 2026-12-23, on
+  `4131a62`; PR #169). The owner's first look changed the layout (review
+  items 33 to 35) and his second look passed. Nothing under `src/lib` or
+  `src/app/api` changed in that rebuild. Its last fix and one rewritten
+  test came after its review, so Gate B's reviews cover them.
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `ui`, `enhancement`
 - **Problem it solves:** pinning, archiving and sweeping have been in the
   API since TFP-198 and nobody has used them, because nothing shows them.
@@ -598,7 +624,9 @@ older repeats of unfixed failures. It needs the approval too.
   the usage text, `docs/CI_INTEGRATION.md`. The GitHub Action gets no new
   input: the config file covers it.
 - **Deliverables:** the option, its unit tests, the docs.
-- **Acceptance criteria:** 5; the option's test shown red first.
+- **Acceptance criteria:** 5 and review items 37 to 39; the option's test
+  shown red first, and attack 9 through the command itself: a folder with
+  the app's approval on, run without the option, loses nothing.
 - **Dependencies:** TFP-325.
 
 ## Recommended Execution Order
