@@ -198,6 +198,44 @@ override older wording below. Numbers in brackets are the findings.
 32. **The first look removes its temporary folder on Ctrl+C,** trying again
     while Windows still holds a file, and says so if it can't.
 
+**The owner's first look (Emil, 2026-12-23, on `bc5b99a`, in his own Chrome,
+on sample runs)**
+
+Clearing a site that is all fixed, clearing one with unfixed failures and a
+pinned run, and using only the keyboard all worked as expected. Two things
+change, and the new layout is approved (Emil, 2026-12-23). It overrides
+wireframes 1 to 4 where they differ.
+
+33. **Site lookup's order: the search box, the site searched, the clean-up
+    last.**
+    - **The Run page shows nothing about the clean-up.** Its yellow line
+      goes.
+    - **Under the search box, one line:** "Old evidence from all sites can
+      be cleaned up." with "Review". No numbers. It shows only when the
+      Run page's line did: never approved, something to remove, and not
+      hidden by "Not now". It is gone once approved.
+    - **The card is at the bottom, below the searched site,** and shows only
+      after a search, or after "Review", which opens it and moves focus to
+      it. Why: its numbers showed before any search and read as a site's
+      own, when they are every site's.
+    - **Its title is "Clean up old evidence, all sites",** and its text says
+      "more than 30 days old, from every site you've tested". Its table's
+      rows stay. The site's own section reads "Saved evidence for this
+      site".
+    - **The lookup window opened from the Run page** has the same layout.
+    - **Accepted (Emil):** once it is on, turning it off means searching for
+      a site and going to the bottom. It is rarely changed.
+34. **On and off can't be misread.** The owner read the "Turn off" button as
+    the state. When on, a green "On" label sits beside the title, the text
+    reads "Runs by itself, at most once a day. Last cleaned <date>: <runs>,
+    <size> removed.", and the button reads "Turn off automatic clean-up".
+35. **No answer while turning it off or choosing "Not now"** doesn't say
+    "nothing was changed", which may be false (item 31's rule). It reads "Mr
+    Onion didn't answer, so this may not have changed." and the state is
+    read again.
+36. **A short second look** by the owner, on the same command, before
+    TFP-328.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
@@ -337,7 +375,7 @@ override older wording below. Numbers in brackets are the findings.
   run is saved, so the 5-second rule and its measurement are dropped. That
   it never works while tests are running stays (review item 11).
 
-### Wireframes (approved by Emil, 2026-12-22)
+### Wireframes (approved by Emil, 2026-12-22; changed by review items 33 and 34, 2026-12-23)
 
 1. **Run page, only while the first approval waits.** One line: "Old test
    evidence is using 1.3 GB. Nothing is removed until you say so." with
