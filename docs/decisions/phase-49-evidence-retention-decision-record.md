@@ -257,6 +257,18 @@ does where the record is silent**
     - saved runs that couldn't be read, so nothing was cleared;
     - runs kept because their evidence couldn't be read.
 
+**Added at TFP-328's verification (planning session, 2026-12-23, on
+`22f62a6`)**
+40. **A run that couldn't be saved cleans nothing.** Item 37 says "finished
+    and been saved", but `waitForRun` (`src/cli/run.ts`) ignores a failed
+    save, so the clean-up goes ahead without the newest result. A failure
+    that has just come back would still look fixed, and its older evidence
+    could go. The clean-up is skipped, with one line: "Evidence clean-up
+    skipped: this run couldn't be saved." The exit code stays the tests'.
+41. **Accepted as built:** the printed lines' exact words; an error shown
+    by its code only, because its message can name a run's folder; and a
+    small module of its own, `src/cli/clean-evidence.ts`.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
