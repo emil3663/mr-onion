@@ -1,0 +1,12 @@
+2026-12-23T10:46:47+02:00 runs/ runs-before.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-23T10:46:47+02:00 start unit: npm run test:unit
+2026-12-23T11:08:37+02:00 end unit: exit 0 in 1310 s
+2026-12-23T11:08:37+02:00 runs/ after unit: 3779 folders
+2026-12-23T11:08:37+02:00 start regression: npm run test:regression
+2026-12-23T11:22:28+02:00 end regression: exit 0 in 831 s
+2026-12-23T11:22:28+02:00 runs/ after regression: 3779 folders
+2026-12-23T11:22:28+02:00 start template: npm run check:template-unchanged -- v0.6.0 d553398
+2026-12-23T11:22:33+02:00 end template: exit 0 in 5 s
+2026-12-23T11:22:35+02:00 runs/ runs-after.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-23T11:22:35+02:00 status afterwards: 0 changed files; sandbox containers: 0
+2026-12-23T11:22:36+02:00 all done

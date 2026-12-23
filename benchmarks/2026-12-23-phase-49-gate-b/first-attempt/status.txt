@@ -1,0 +1,8 @@
+2026-12-23T08:55:50+02:00 runs/ runs-before.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-23T08:55:50+02:00 start unit: npm run test:unit
+2026-12-23T09:18:16+02:00 end unit: exit 0 in 1346 s
+2026-12-23T09:18:16+02:00 runs/ after unit: 3779 folders
+2026-12-23T09:18:16+02:00 start regression: npm run test:regression
+2026-12-23T09:32:30+02:00 end regression: exit 1 in 854 s
+2026-12-23T09:43:48+02:00 runs/ runs-after.txt: 3779 run folders, 23222 files, 2356595608 bytes, sha256 284612353cca27c452333b8ab4d62f8181d8c5d370d390382d17af39e813f02f
+2026-12-23T09:43:49+02:00 stopped after regression failed
