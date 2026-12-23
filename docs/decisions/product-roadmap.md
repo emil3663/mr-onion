@@ -528,7 +528,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: Gate A passed and screens done 2026-12-23)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: all four tickets done, Gate B under way 2026-12-23)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a

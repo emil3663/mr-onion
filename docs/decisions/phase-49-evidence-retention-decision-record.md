@@ -8,8 +8,8 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. In progress: TFP-325 to TFP-327 done; Gate A passed (planning
-session, 2026-12-23). TFP-328 is next, then Gate B.**
+below. In progress: all four tickets done; Gate A passed (planning
+session, 2026-12-23). Gate B is in progress.**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -268,6 +268,29 @@ does where the record is silent**
 41. **Accepted as built:** the printed lines' exact words; an error shown
     by its code only, because its message can name a run's folder; and a
     small module of its own, `src/cli/clean-evidence.ts`.
+
+**Added at Gate B's reviews (planning session, 2026-12-23, on `09e140b`)**
+42. **The reviews' four findings are fixed,** each red first: a run whose
+    report step crashed stayed "running" for good and blocked every
+    clean-up (High); a `runId` that isn't text crashed every clean-up; a
+    pin made during a clear was answered "pinned" while its evidence went;
+    and a partly cleared run's removed files didn't say they were cleared.
+    The planning session added a fifth: the crashed report's message, which
+    can quote the page unredacted, is no longer printed to the log.
+43. **Accepted:**
+    - after a clean-up that removed only some of a run's files, the report
+      still shows Download for the removed ones; the link says they were
+      cleared, and the next clean-up tries the rest (put to Emil,
+      2026-12-23, with no objection);
+    - record changes are kept in order within one process only (item 11).
+44. **What is pinned before the first real clean-up (Emil, 2026-12-23):**
+    7 of the 154 cited runs whose evidence would go, all on
+    the-internet.herokuapp.com, 39.5 MB, the source runs of labelled
+    failures: `0a73a87b`, `f2fd9c89`, `15dbf0fd`, `04f40ce8`, `db67113c`,
+    `5c1c8351` and `84094801`. The other 147 (20.3 MB) lose their
+    evidence: 145 benchmark runs whose results are committed in
+    `benchmarks/2026-09-29/`, and 2 that proved a finished check. The
+    planning session's own count gave the same 154.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -628,6 +651,10 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-328 — The command's option
 
+- **Status:** Done and verified (planning session, 2026-12-23, on
+  `09e140b`, Gate B's review fixes included; PR #173). First refused on
+  `22f62a6`: a run that couldn't be saved still cleaned up (review item
+  40).
 - **Phase:** 49 · **Priority:** P2 · **Labels:** `ci`, `enhancement`
 - **Problem it solves:** a pipeline that restores and saves its data
   folder between jobs grows it without limit, and has nobody to approve a
