@@ -5,8 +5,11 @@ import { lstat, readdir, readFile, realpath } from "fs/promises";
 import { join, resolve } from "path";
 import { isValidRunId, RUNS_ROOT, type RunRecord } from "@/lib/run/persistence";
 
-/** Folder names and run ids compared as the folder name is the run's id everywhere: without regard to case (item 4). */
-export const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/**
+ * Folder names and run ids compared as the folder name is the run's id everywhere: without regard to case (item 4).
+ * A runId that isn't text names no run (Gate B finding 2).
+ */
+export const sameId = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
 
 /** What the disk says about one folder in runs/, read without following any link. */
 export interface SavedRun {

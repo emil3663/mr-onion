@@ -88,7 +88,7 @@ function keptOnItsOwn(run: SavedRun, now: number, { anyAge = false } = {}): Keep
     if (run.readError) return "couldn't be read";
     if (run.linked) return "linked";
     if (!run.record) return "unreadable";
-    if (typeof run.record.runId !== "string" || !sameId(run.record.runId, run.folder)) return "not its folder";
+    if (!sameId(run.record.runId, run.folder)) return "not its folder";
     if (!anyAge && finishedTime(run.record, now) === null) return "finished at unreadable or in the future";
     if (run.evidence?.unreadable) return "evidence unreadable";
     if (run.evidence?.outside) return "evidence outside its folder";
@@ -114,7 +114,7 @@ const failureName = (title: unknown, browser: unknown) => (typeof browser === "s
  */
 export function decideRetention(runs: SavedRun[], now: number, options: { site?: string } = {}): RetentionDecision[] {
     // Runs that can take part in judging others: readable, in their own folder, with a usable finishedAt.
-    const judged = runs.filter((run) => run.record && typeof run.record.runId === "string" && sameId(run.record.runId, run.folder) && finishedTime(run.record, now) !== null);
+    const judged = runs.filter((run) => run.record && sameId(run.record.runId, run.folder) && finishedTime(run.record, now) !== null);
     const bySuite = new Map<string, SavedRun[]>();
     for (const run of judged) {
         const key = suiteKey(run.record!);
@@ -128,7 +128,7 @@ export function decideRetention(runs: SavedRun[], now: number, options: { site?:
     const undatedFailing = new Set<string>();
     if (options.site !== undefined) {
         for (const run of runs) {
-            if (!run.record || typeof run.record.runId !== "string" || !sameId(run.record.runId, run.folder) || finishedTime(run.record, now) !== null) continue;
+            if (!run.record || !sameId(run.record.runId, run.folder) || finishedTime(run.record, now) !== null) continue;
             for (const execution of executionsOf(run.record)) {
                 if (isFailing(execution.status)) undatedFailing.add(failureKey(suiteKey(run.record), execution.browser, execution.title));
             }

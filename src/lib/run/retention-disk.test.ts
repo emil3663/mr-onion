@@ -288,6 +288,24 @@ test("review item 25: a run whose evidence is gone but whose run.json wasn't mar
     assert.equal(JSON.parse(await readFile(join(RUNS_ROOT, notItsFolder, "run.json"), "utf8")).retention, "full", "a record naming another run is never written");
 });
 
+// Gate B code review, finding 2: a run.json whose runId isn't text, with its evidence gone, threw in the "mark" check
+// (run.record.runId.toLowerCase), so one such file stopped every clean-up and the card's preview.
+test("a run whose record's runId isn't text and whose evidence is gone is left alone; the rest are cleared (Gate B finding 2)", async () => {
+    const odd = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "listed" }] });
+    const path = join(RUNS_ROOT, odd, "run.json");
+    const record = JSON.parse(await readFile(path, "utf8"));
+    record.runId = 5;
+    record.result.runId = 5;
+    await writeFile(path, JSON.stringify(record), "utf8");
+    const clearable = await saveRun({ daysOld: 40, tests: [{ title: "b", status: "Passed", file: "on disk" }] });
+
+    const result = await clearOldEvidence(NOW);
+    assert.equal(result.clearedRuns, 1);
+    assert.equal(existsSync(evidenceOf(clearable)), false);
+    assert.equal(result.marked, 0, "a record that names no run is never written");
+    assert.equal(JSON.parse(await readFile(path, "utf8")).runId, 5);
+});
+
 test("review item 25: the preview and the result count runs that couldn't be read and evidence that couldn't be read", { skip: asRoot && "root reads any file" }, async () => {
     const run = await saveRun({ daysOld: 40, tests: [{ title: "pay", status: "Failed", file: "on disk" }] });
     const undo = denyReads(join(evidenceOf(run), "test-0"), "folder");
