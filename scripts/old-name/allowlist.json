@@ -15,6 +15,8 @@
         { "path": "src/lib/storage/data-dir.ts", "why": "compatibility: the data folder's 0.2.x names, for the one-time move (Decision 6)" },
         { "path": "src/lib/storage/data-dir.test.ts", "why": "compatibility tests: the move, on 0.2.x folders" },
         { "path": "src/test-support/suite-isolation.test.ts", "line": "TESTFORGE_DATA_DIR|TESTFORGE_RUNS_ROOT", "why": "compatibility: clears the old names too, which setting() still falls back to, so a config's own defaults are what is checked (TFP-323)" },
+        { "path": "scripts/first-look/evidence-cleanup.mts", "line": "TESTFORGE_DATA_DIR|TESTFORGE_RUNS_ROOT", "why": "compatibility: the first look drops the old names, which setting() still falls back to, so they can't point the app at the real runs folder (TFP-327)" },
+        { "path": "scripts/first-look/evidence-cleanup.test.mts", "line": "TESTFORGE_DATA_DIR|TESTFORGE_RUNS_ROOT", "why": "compatibility: proves the first look drops the old names, which setting() still falls back to, so they can't point the app at the real runs folder (TFP-327)" },
         { "path": "src/lib/run/interactive.ts", "why": "compatibility: the interactive switch's old name, which suites saved by 0.2.0 check (Decision 8)" },
         { "path": "src/lib/generate/ollama.ts", "line": "OLD_LOCAL_MODEL_TAG|testforge-qwen7b", "why": "compatibility: the local model's old tag, used when only it is built (Decision 3)" },
         { "path": "src/lib/generate/ollama.test.ts", "why": "compatibility tests: the old tag's fallback" },
@@ -48,7 +50,7 @@
         { "path": "docs/HANDOVER_PLANNING_2026-12-22.md", "line": "repos\\\\testforge", "why": "owner decision (Emil, 2026-12-22): the main clone's folder on the owner's machine keeps its name" },
 
         { "path": "TEST_PLAN.md", "line": "^9\\. \\*\\*The local \\(Ollama\\) model's suites compile", "why": "history: Phase 31's measurements on the model as it was tagged then" },
-        { "path": "docs/test-plan/", "line": "^\\| (CI-(12|19|2[0-3])|GEN-(28|54|109|11[0-2])|RUN-5[0-3]|RPT-22|TST-08) \\|", "why": "history and compatibility: CI-12, GEN-28 and GEN-54 record runs under the old names; Phase 48's own cases test that the old names still work" },
+        { "path": "docs/test-plan/", "line": "^\\| (CI-(12|19|2[0-3])|GEN-(28|54|109|11[0-2])|RUN-5[0-3]|RUN-130|RPT-22|TST-08) \\|", "why": "history and compatibility: CI-12, GEN-28 and GEN-54 record runs under the old names; Phase 48's own cases test that the old names still work; RUN-130 says the first look drops them" },
         { "path": "docs/README.md", "line": "The proposal to rebuild TestForge as skills only", "why": "history: describes the dated proposal" },
         { "path": "docs/APPLICATION_OVERVIEW.md", "line": "Rewriting TestForge as skills only", "why": "history: a past decision, as it was taken" },
         { "path": "skills/README.md", "line": "Phase 19's dogfooding", "why": "history: what Phase 19's dogfooding ran" },

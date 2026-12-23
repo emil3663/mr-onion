@@ -21,6 +21,7 @@ import { mkdir, readFile } from "fs/promises";
 import { originOf } from "@/lib/ownership/confirmation";
 import { runJobs } from "@/lib/run/jobs";
 import { isValidRunId, RUNS_ROOT } from "@/lib/run/persistence";
+import { NOT_READ, RUN_STARTED, TURNED_OFF } from "@/lib/run/cleanup-reasons";
 import { applyDecisions, decideRetention, summarizeRetention, type CleanupResult } from "@/lib/run/retention";
 import { readSavedRuns } from "@/lib/run/saved-run-reader";
 import { writeFileAtomic } from "@/lib/storage/atomic-write";
@@ -151,9 +152,6 @@ function changeApproval(change: (current: Approval) => Approval | null): Promise
     return done;
 }
 
-const RUN_STARTED = "A run started, so the clean-up stopped; it carries on once runs have finished.";
-const TURNED_OFF = "The clean-up was turned off, so it stopped; the rest stays.";
-const NOT_READ = "The clean-up's approval couldn't be read, so it stopped; the rest stays.";
 /** Asked before each run one site's clear removes: a run that has started stops it (B). */
 const stopForRun = async () => (runGoing() ? RUN_STARTED : null);
 /** Asked before each run the clean-up removes: a run that has started, or the clean-up turned off, stops it (A, B). */

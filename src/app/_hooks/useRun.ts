@@ -6,6 +6,7 @@ import type { ExecutionStatus, RunReport } from "@/lib/report/types";
 import { BASE_REPORT_TABS } from "@/app/_lib/constants";
 import { getContinuationExcludedTitles } from "@/app/_lib/derive";
 import { pollRunUntilDone } from "@/app/_hooks/pollRun";
+import { SITE_LOOKUP_CLOSED } from "@/app/_components/SiteLookupDialog";
 import { RUN_FORM_LABELS, withLabels } from "@/app/_lib/field-labels";
 import { selectSeoPageGroup } from "@/app/_hooks/seoPageSelection";
 import type { ContentProfile, ReportTab, RunLifecycleStatus, RunProgressSnapshot, RunResult, RunStatusSnapshot, Step, TestAuditMode } from "@/app/_lib/types";
@@ -127,6 +128,26 @@ export function useRun(
             }
         };
     }, [activeRunId, step, setError, setStep, setActiveRunId]);
+
+    // Phase 49 (TFP-327, review item 14): evidence cleared from the site lookup over this page (TFP-294's dialog) shows
+    // as "Evidence cleared" in the report on screen, never a Download link to a file that's gone. The run is read again
+    // from the API when the lookup closes; the API applies the clearing to what it serves.
+    const shownRunId = step === "done" ? result?.runId : undefined;
+    useEffect(() => {
+        if (!shownRunId) return;
+        // A re-read still on its way when this run stops being shown (a new run started) is dropped.
+        let shown = true;
+        const reread = () => void fetch(`/api/run?runId=${encodeURIComponent(shownRunId)}`, { cache: "no-store" })
+            .then((response) => (response.ok ? (response.json() as Promise<RunStatusSnapshot>) : null))
+            .then((snapshot) => {
+                if (shown && snapshot?.result?.runId === shownRunId) setResult(snapshot.result);
+            }, () => undefined);
+        window.addEventListener(SITE_LOOKUP_CLOSED, reread);
+        return () => {
+            shown = false;
+            window.removeEventListener(SITE_LOOKUP_CLOSED, reread);
+        };
+    }, [shownRunId]);
 
     useEffect(() => {
         if (!openReportInNewPage || !result) {

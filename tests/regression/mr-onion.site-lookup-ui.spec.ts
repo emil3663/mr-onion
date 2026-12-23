@@ -132,7 +132,7 @@ test("TFP-232: withdrawing needs a second click, and the withdrawal is written i
     await expect(confirm).toBeFocused();
     await expect(confirm).toHaveAccessibleDescription("From the next run on, this site counts as unconfirmed.");
     await confirm.click();
-    const status = page.getByRole("status");
+    const status = page.getByTestId("lookup-status");
     await expect(status).toHaveText("The confirmation was withdrawn.");
     await expect(status).toBeFocused();
     await expect(results.getByTestId("confirmation-status")).toHaveText(/^Withdrawn on \d{4}-\d{2}-\d{2}$/);
@@ -165,7 +165,7 @@ test("TFP-232: the gap writer is set through the API, written in place and kept 
 
     await results.getByLabel("Who writes gap tests").selectOption("claude-code");
     await results.getByRole("button", { name: "Save gap writer" }).click();
-    await expect(page.getByRole("status")).toHaveText("The gap writer was saved.");
+    await expect(page.getByTestId("lookup-status")).toHaveText("The gap writer was saved.");
     await expect(results.getByTestId("gap-writer-now")).toHaveText("Claude Code");
     await expect(results.getByText(/^Nothing saved for /)).toHaveCount(0);
     expect((await (await page.request.get(`/api/site-settings?baseUrl=${encodeURIComponent(SHOP)}`)).json()).gapWriter).toBe("claude-code");

@@ -279,8 +279,8 @@ test("TFP-233: a confirmation is created and renewed through the API, shown in p
     await form.getByRole("button", { name: "Save the confirmation" }).click();
 
     const results = page.getByRole("region", { name: "Results" });
-    await expect(page.getByRole("status")).toHaveText("The confirmation was saved.");
-    await expect(page.getByRole("status")).toBeFocused();
+    await expect(page.getByTestId("lookup-status")).toHaveText("The confirmation was saved.");
+    await expect(page.getByTestId("lookup-status")).toBeFocused();
     await expect(results.getByTestId("confirmation-status")).toHaveText(`Valid until ${at(expires)}`);
     await expect(results.getByText("t***@example.com")).toBeVisible();
     await expect(results.getByText("Runs without the request limits; active tests (attack-shaped input)")).toBeVisible();
@@ -307,7 +307,7 @@ test("TFP-233: a confirmation is created and renewed through the API, shown in p
     const later = isoDay(new Date(Date.now() + 200 * DAY));
     await fillValid(renewal, { name: "Robin Renewer", email: "robin@example.org", expires: later, basis: "I have written permission to test it" });
     await renewal.getByRole("button", { name: "Save the change", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("The confirmation was saved.");
+    await expect(page.getByTestId("lookup-status")).toHaveText("The confirmation was saved.");
     const after = page.getByRole("region", { name: "Results" });
     await expect(after.getByTestId("confirmation-status")).toHaveText(`Valid until ${at(later)}`);
     await expect(after.getByText(/^Robin Renewer, on /)).toBeVisible();
@@ -339,7 +339,7 @@ test("TFP-295: an expired confirmation is changed or renewed from what it was, a
     await form.getByLabel("Contact email").fill("new@example.com");
     await form.getByLabel("I confirm the statement above").check();
     await form.getByRole("button", { name: "Save the change", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("The confirmation was saved.");
+    await expect(page.getByTestId("lookup-status")).toHaveText("The confirmation was saved.");
     await expect(results.getByTestId("confirmation-status")).toHaveText(/^Valid until /);
     const saved = await ownership(page);
     expect(saved.history.map((entry: { name: string }) => entry.name)).toEqual(["Old Owner"]);
@@ -367,7 +367,7 @@ test("TFP-295: a withdrawn confirmation is confirmed again from what it was, the
     await form.getByLabel("Contact email").fill("again@example.com");
     await form.getByLabel("I confirm the statement above").check();
     await form.getByRole("button", { name: "Save the confirmation", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("The confirmation was saved.");
+    await expect(page.getByTestId("lookup-status")).toHaveText("The confirmation was saved.");
     await expect(results.getByTestId("confirmation-status")).toHaveText(/^Valid until /);
     const saved = await ownership(page);
     expect(saved.history.map((entry: { name: string }) => entry.name)).toEqual(["Was Owner"]);
@@ -378,7 +378,7 @@ test("TFP-233: the expiry left at its default is the API's own 90 days from the 
     const form = await openForm(page);
     await fillValid(form);
     await form.getByRole("button", { name: "Save the confirmation" }).click();
-    await expect(page.getByRole("status")).toHaveText("The confirmation was saved.");
+    await expect(page.getByTestId("lookup-status")).toHaveText("The confirmation was saved.");
     const { confirmation } = await ownership(page);
     expect(Date.parse(confirmation.expiresAt) - Date.parse(confirmation.confirmedAt)).toBe(90 * DAY);
 });

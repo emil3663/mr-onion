@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmationForm } from "@/app/_components/ConfirmationForm";
+import { EvidenceCleanupCard } from "@/app/_components/EvidenceCleanupCard";
+import { SiteEvidenceSection } from "@/app/_components/SiteEvidenceSection";
 import { SITE_LOOKUP_CLOSED } from "@/app/_components/SiteLookupDialog";
+import { replyOf } from "@/app/_lib/api-reply";
 import { LOOKUP_LABELS, withLabels } from "@/app/_lib/field-labels";
 
 /**
@@ -57,13 +60,6 @@ const when = (iso: string) => {
     const date = new Date(iso);
     return Number.isNaN(date.getTime()) ? iso : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 };
-
-/** An API reply's error, or why there is none: a reply that isn't JSON, or no reply at all, is said so in words. */
-async function replyOf(response: Response): Promise<{ data: Record<string, unknown>; error: string }> {
-    const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
-    if (data === null) return { data: {}, error: response.ok ? "" : `the server answered ${response.status}, with no reason given` };
-    return { data, error: response.ok ? "" : typeof data.error === "string" ? data.error : `refused (${response.status})` };
-}
 
 async function readEntry(url: string): Promise<Entry> {
     const query = `?baseUrl=${encodeURIComponent(url)}`;
@@ -141,6 +137,8 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
     // Cancel returns focus to the button that opened the form (the fresh-context review).
     const openForm = useRef<HTMLButtonElement>(null);
     const refocusOpen = useRef(false);
+    // TFP-327: "Not now" hides the clean-up card above the search box; focus moves on to the box.
+    const urlInput = useRef<HTMLInputElement>(null);
     useEffect(() => {
         if (!formOpen && refocusOpen.current) {
             refocusOpen.current = false;
@@ -222,6 +220,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
 
     return (
         <div className="space-y-6">
+            {/* Phase 49 (TFP-327, wireframes 2 and 3): the evidence clean-up's card, above the search box. Counts and
+                sizes only: it names no site (Decision 6). */}
+            <EvidenceCleanupCard onHidden={() => urlInput.current?.focus()} />
             <form
                 role="search"
                 aria-label="Site lookup"
@@ -237,6 +238,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                 </p>
                 <div className="mt-3 flex flex-wrap gap-3">
                     <input
+                        ref={urlInput}
                         id="site-lookup-url"
                         aria-describedby="site-lookup-help"
                         value={url}
@@ -257,7 +259,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
             {/* One status line, always in the page, only its text changing, so a screen reader announces each change
                 once (the fresh-context review); the entry itself isn't a live region. Errors are alerts outside the
                 entry, so a refusal still shows when the read-back fails. */}
-            <p ref={statusRef} tabIndex={-1} role="status" className={`text-sm ${busy ? "text-zinc-500" : "text-emerald-700"} focus:outline-none`}>
+            <p ref={statusRef} tabIndex={-1} role="status" data-testid="lookup-status" className={`text-sm ${busy ? "text-zinc-500" : "text-emerald-700"} focus:outline-none`}>
                 {busy ? "Looking up the site..." : saved}
             </p>
             {error ? <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">{error}</p> : null}
@@ -388,6 +390,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                                 </ul>
                             )}
                         </section>
+
+                        {/* Phase 49 (TFP-327, wireframes 4 to 6): this site's saved evidence, cleared after a warning. */}
+                        <SiteEvidenceSection key={entry.origin} origin={entry.origin} />
                     </div>
                 ) : null}
             </section>

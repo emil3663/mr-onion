@@ -136,8 +136,8 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
   per data folder. Phase 49 (D29) decides which runs keep their evidence
   after 30 days (`src/lib/run/retention.ts`); reports always stay, and the
   clean-up that applies it waits for the tester's approval
-  (`src/lib/run/evidence-cleanup.ts`, TFP-326; the screens come with
-  TFP-327).
+  (`src/lib/run/evidence-cleanup.ts`, TFP-326), on Site lookup's card and
+  a site's "Saved evidence" (TFP-327).
 - **Async runs.** `POST /api/run` returns a job (202); the UI polls
   `GET /api/run`. Concurrency is by worker count with per-host request caps
   (Phase 39).
