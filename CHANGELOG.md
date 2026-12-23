@@ -31,6 +31,13 @@ the report and the CI command are declared stable, after Phase 47.
   click after a warning that names the failures not shown fixed. A report
   whose evidence was cleared says "Evidence cleared" in place of its
   Download link (TFP-327).
+- **`mr-onion run --clean-evidence`** (`"cleanEvidence": true` in the
+  config file). After a run that ran (exit `0` or `1`), it removes the data
+  folder's evidence over 30 days old by the same rule, and prints
+  "Evidence clean-up: <runs>, <size> removed.", with "0 runs" too. Off by
+  default. It never changes the exit code, cleans nothing on exits `2` and
+  `3`, and neither reads nor writes the app's approval. The GitHub Action
+  gets it through the config file, with the release that has it (TFP-328).
 
 ### Removed
 

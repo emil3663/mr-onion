@@ -108,7 +108,8 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   during one, or "Turn off", stops it before its next run, and the result
   says it stopped early. Stopped for a run, it stays due and carries on
   after the next saved run. A failure of its own never fails the run. `mr-onion run` never cleans up on the app's
-  approval, even on the same folder.
+  approval, even on the same folder; it cleans only with its own
+  `--clean-evidence` (below).
 - `GET /api/evidence-cleanup/site?baseUrl=` is one site's warning: what
   clearing it would remove, of any age, and the failures not shown fixed
   it would lose, by name. A run whose finish time is unreadable or in the
@@ -452,6 +453,7 @@ It does what the UI does, through the same code: crawls the site, picks the page
 - `--pages /,/contact` — test these pages instead of crawling.
 - `--interactive` — also run the journey tests that submit forms (off by default, as in the UI).
 - `--data-dir <dir>` — Mr Onion's data folder, saved runs included. Restore it before the job and save it after (a CI cache or artifact), so site suites carry over between runs.
+- `--clean-evidence` — after a run that ran (exit `0` or `1`), remove the data folder's videos, traces and screenshots over 30 days old, by the app's rule: the newest evidence of a failure not shown fixed, and pinned runs, stay; reports and history always do. It prints `Evidence clean-up: <runs>, <size> removed.` (with `0 runs` too), and a line for what couldn't be removed or read. It never changes the exit code, cleans nothing on exits `2` and `3`, and neither reads nor writes the app's approval. Off by default; `"cleanEvidence": true` in the config file (Phase 49, TFP-328).
 - `--config mr-onion.json` — any of the options as JSON fields, plus `login` (the UI's login settings: environment variable names only, never a value). A flag wins over the file.
 
 **Starting the app in the same job:** `--server "<command>" --port <n>` starts the command, waits until the port answers (`--server-timeout`, default 120 s), runs, then stops it, whatever the result: it closes the server's stdin, sends SIGTERM on Linux and macOS, and after 30 s kills its whole process tree. Repeat the pair for a backend and a frontend. A port already in use, or a server that exits or doesn't answer in time, ends the run with exit `2`. So does Ctrl+C, a cancelled job (SIGTERM) or a crash, each after stopping the servers it started. The local Toolshop, for example:
@@ -475,7 +477,7 @@ npm run mr-onion -- run --url http://localhost:4200 --data-dir .mr-onion-data --
 - `--baseline <run.json>` takes a given run: an earlier job's `--out/run.json` (downloaded as an artifact, say), or one in `<data-dir>/runs/<id>/`. One of another site, or with no report, is exit `3` before anything starts.
 - The comparison is the UI's run diff, per test and browser, with each page's path in a title read as its page type (`/product/:id`), so a target whose ids change each time it starts keeps its tests, and with both runs' titles redacted. A type of which either run tested two pages keeps their exact paths. **New**: failing now, and passing, not run or absent in the baseline. **Known**: failing in both. **Fixed**: failing in the baseline, passing now. A test failing in the baseline that no longer runs is none of the three. Only new failures fail the build; the log names every new, fixed and known test (redacted like the files), and `baseline.json` has all three lists. `junit.xml` still marks every failing test as failed: it reports the run, not the verdict.
 
-**Keeping state between jobs** (Decision 6). Point `--data-dir` at a workspace folder, restore it before the run and save it after. It holds `runs/` (the baselines) and `site-suites/` (the suite Mr Onion reuses while each page type is unchanged, and regenerates for a page type whose structure changed: RUN-29, RUN-30). Restore it with the CI's cache or artifact step, and save it after every run: a run that failed on a new failure is saved too, and never taken as a baseline. A cache step that saves only when the job passes never saves a first run that fails (any failing test, with no baseline), so every run would stay a first run. Saved runs, evidence included, accumulate in `runs/`.
+**Keeping state between jobs** (Decision 6). Point `--data-dir` at a workspace folder, restore it before the run and save it after. It holds `runs/` (the baselines) and `site-suites/` (the suite Mr Onion reuses while each page type is unchanged, and regenerates for a page type whose structure changed: RUN-29, RUN-30). Restore it with the CI's cache or artifact step, and save it after every run: a run that failed on a new failure is saved too, and never taken as a baseline. A cache step that saves only when the job passes never saves a first run that fails (any failing test, with no baseline), so every run would stay a first run. Saved runs accumulate in `runs/`, and so does their evidence unless `--clean-evidence` clears what is over 30 days old (above); a run cleared of its evidence is still a baseline.
 
 ### The image and the GitHub Action (TFP-247, TFP-248)
 

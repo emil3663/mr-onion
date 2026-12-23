@@ -63,7 +63,7 @@ Outputs: `exit-code`, `out` and `artifact-id`.
 The config file takes the command's options by name: `url`, `mode`,
 `area`, `pageCap`, `practices`, `auditMode`, `description`, `pages`,
 `interactive`, `login`, `out`, `dataDir`, `reportOnly`, `baseline`,
-`servers` and `serverTimeout`. An input given to the action wins over the
+`servers`, `serverTimeout` and `cleanEvidence`. An input given to the action wins over the
 file. `out` and `dataDir` are the exceptions: under the action, its `out`
 and `data-dir` inputs decide them, because the action reads the reports
 from there. `mr-onion run --help` lists what each option does.
@@ -127,6 +127,27 @@ only on success would miss, and a first run that fails (any failing test,
 with no baseline) would then never be saved, so every run would stay a
 first run. Mr Onion's own CI runs the baseline itself (clean twice, with
 one data folder, in one job) but not this cache across jobs.
+
+### Keeping the data folder small
+
+Every run's videos, traces and screenshots stay in `data-dir`, so a cache
+that carries it from job to job grows. With `"cleanEvidence": true` in the
+config file (`--clean-evidence` on the command), each run that ran (exit
+`0` or `1`) then removes evidence over 30 days old, by the app's rule. The
+newest evidence of a failure not shown fixed stays, and so do pinned runs.
+Reports and history always stay, so a cleared run is still a baseline.
+
+- It prints `Evidence clean-up: <runs>, <size> removed.`, with `0 runs`
+  too, and a line for what couldn't be removed (the next run tries again)
+  or read. It names no site or run.
+- It never changes the exit code. A run that couldn't run (`2`) or a
+  configuration error (`3`) cleans nothing.
+- It is the command's own option. The app's approval in the same folder
+  is neither used nor changed.
+
+The action has no input for it: the config file covers it. Action users
+get it with the release that has it; the action and image at `v0.6.0`
+don't.
 
 The data folder also holds the site's suite. A page type that hasn't
 changed keeps its tests, and one that has changed is regenerated.

@@ -43,6 +43,8 @@ export interface CliConfig {
     baseline: string | null;
     servers: ServerSpec[];
     serverTimeoutMs: number;
+    /** Phase 49 (TFP-328): after a run that ran, clear old evidence by the rule (Decision 3); off by default. */
+    cleanEvidence: boolean;
 }
 
 const PRACTICES = BEST_PRACTICE_OPTIONS.map((option) => option.id) as BestPracticeArea[];
@@ -67,11 +69,13 @@ export const USAGE = `Usage: mr-onion run --url <base URL> [options]
   --server "<command>"     start this before the run; give its --port next (repeatable)
   --port <n>               the port the --server before it answers on
   --server-timeout <s>     how long a server may take to answer (default 120)
+  --clean-evidence         after the run, remove evidence (videos, traces, screenshots) over 30 days old
+                           from the data folder's runs, by the app's rule; reports and history stay
   --config <file>          a JSON file with any of these, plus "login"
 
 Exit codes: 0 no failures (with --baseline: no new ones), 1 test failures, 2 couldn't run, 3 invalid configuration.`;
 
-const FILE_FIELDS = ["url", "mode", "area", "pageCap", "practices", "auditMode", "description", "pages", "interactive", "login", "out", "dataDir", "reportOnly", "baseline", "servers", "serverTimeout"] as const;
+const FILE_FIELDS = ["url", "mode", "area", "pageCap", "practices", "auditMode", "description", "pages", "interactive", "login", "out", "dataDir", "reportOnly", "baseline", "servers", "serverTimeout", "cleanEvidence"] as const;
 type FileField = (typeof FILE_FIELDS)[number];
 type Raw = Partial<Record<FileField, unknown>>;
 
@@ -90,6 +94,7 @@ const FLAGS: Record<string, { field: FileField; kind: "string" | "boolean" | "li
     "--report-only": { field: "reportOnly", kind: "boolean" },
     "--baseline": { field: "baseline", kind: "string" },
     "--server-timeout": { field: "serverTimeout", kind: "number" },
+    "--clean-evidence": { field: "cleanEvidence", kind: "boolean" },
 };
 
 function numberFrom(flag: string, value: string) {
@@ -248,6 +253,7 @@ export function buildConfig(fileRaw: Raw, flagRaw: Raw, cwd: string): CliConfig 
         baseline: baseline === null || baseline === "latest" ? baseline : resolve(cwd, baseline),
         servers: servers(raw.servers),
         serverTimeoutMs: serverTimeout * 1000,
+        cleanEvidence: optionalBoolean("cleanEvidence", raw.cleanEvidence),
     };
 }
 

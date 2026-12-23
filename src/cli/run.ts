@@ -1,6 +1,7 @@
 import { copyFile, mkdir, writeFile } from "fs/promises";
 import { basename, join } from "path";
 import { compareWithBaseline, describeComparison, findBaseline, type Baseline } from "@/cli/baseline";
+import { cleanEvidenceAfter } from "@/cli/clean-evidence";
 import { ConfigError, type CliConfig } from "@/cli/config";
 import { buildJUnit } from "@/cli/junit";
 import { ServerStartError, startServers, stopServers, type StartedServer } from "@/cli/servers";
@@ -243,7 +244,8 @@ export async function runTarget(config: CliConfig, log: Log = (line) => console.
         const baseline = await findBaseline(config);
         log(baseline ? `Baseline: run ${baseline.runId} (${baseline.finishedAt}), from ${baseline.from}.` : config.baseline ? "Baseline: no earlier run of this site and these tests in the data folder; a first run, so any failing test fails the build." : "No baseline: any failing test fails the build.");
         servers = await startServers(config.servers, config.serverTimeoutMs, log);
-        return await runPipeline(config, log, baseline);
+        // TFP-328: the run is finished and saved here; with --clean-evidence and an exit of 0 or 1, old evidence goes.
+        return await cleanEvidenceAfter(config, await runPipeline(config, log, baseline), log);
     } catch (error) {
         if (error instanceof ConfigError) {
             log(`mr-onion: invalid configuration: ${error.message}`);
