@@ -86,12 +86,21 @@ async function boxGaps(page: Page) {
 }
 
 test("R1: the site lookup modal is centred in the window", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+    // Phase 49 (review item 33): a looked-up site now shows its saved evidence and the clean-up card, so the lookup is
+    // taller than the 900 px this had (Gate B's run: the gaps came to 32, the clamp). Measured with the card shown:
+    // 1,201 px, so 1,600 leaves it clearly shorter than the window.
+    await page.setViewportSize({ width: 1280, height: 1600 });
     await page.goto("/");
     await page.getByLabel("Base URL").fill(REMOTE);
     await page.getByRole("button", { name: "This site's confirmation and settings", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Site lookup" });
     await expect(dialog.getByRole("region", { name: "Results" }).getByRole("heading", { level: 2 })).toHaveText(REMOTE);
+    // Measured once both have loaded: each grows when its numbers arrive. Both mount with the entry above, each
+    // showing its loading line first; the card's line also goes when "Not now" (pressed earlier in a full run, by the
+    // evidence clean-up's spec) hides it until the server restarts.
+    await expect(dialog.getByRole("heading", { name: "Saved evidence for this site" })).toBeVisible();
+    await expect(dialog.getByText("Reading this site's saved evidence...")).toHaveCount(0);
+    await expect(dialog.getByText("Counting old evidence...")).toHaveCount(0);
     const gaps = await boxGaps(page);
     // This partition is content shorter than the window (the fresh-context review): not the clamped case below.
     expect(gaps.top + gaps.bottom, "the modal is shorter than the window").toBeGreaterThan(32);
