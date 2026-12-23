@@ -19,6 +19,7 @@ import { folderBytes, lstatIfThere, readSavedRun, readSavedRuns, sameId, type Sa
 import {
     RUNS_ROOT,
     suiteIdentity,
+    onRunRecord,
     writeRunRecordFields,
     type RunRecord,
 } from "@/lib/run/persistence";
@@ -259,7 +260,12 @@ export interface ClearedRun {
  * nothing a run.json says is ever a path to delete. After the delete the disk is checked: a run whose files remain
  * isn't marked cleared, so the next clean-up tries again.
  */
-export async function clearRunEvidence(runId: string, now: number, options: ClearOptions = {}): Promise<ClearedRun> {
+export function clearRunEvidence(runId: string, now: number, options: ClearOptions = {}): Promise<ClearedRun> {
+    // Gate B finding 3: the read, the delete and the mark as one change to the run's record, so a pin waits for them.
+    return onRunRecord(runId, () => clearOwnEvidence(runId, now, options));
+}
+
+async function clearOwnEvidence(runId: string, now: number, options: ClearOptions): Promise<ClearedRun> {
     const run = await readSavedRun(runId);
     if (!run) return { runId, cleared: false, bytesFreed: 0, bytesLeft: 0, skipped: "unreadable" };
     const own = keptOnItsOwn(run, now, { anyAge: options.anyAge });
@@ -306,16 +312,18 @@ export interface CleanupResult {
 }
 
 /** Review item 25: marks a run whose evidence is gone, once read again and still so. True when its record now says it. */
-async function markEvidenceGone(runId: string): Promise<boolean> {
-    const run = await readSavedRun(runId);
-    if (!run?.evidenceGone || !run.record || !sameId(run.record.runId, run.folder)) return false;
-    const marked = await writeRunRecordFields(run.folder, { retention: "archived", artifactFiles: {} }).catch(() => false);
-    const job = runJobs.get(run.folder);
-    if (marked && job) {
-        job.artifactFiles = new Map();
-        job.evidenceCleared = true;
-    }
-    return marked;
+function markEvidenceGone(runId: string): Promise<boolean> {
+    return onRunRecord(runId, async () => {
+        const run = await readSavedRun(runId);
+        if (!run?.evidenceGone || !run.record || !sameId(run.record.runId, run.folder)) return false;
+        const marked = await writeRunRecordFields(run.folder, { retention: "archived", artifactFiles: {} }).catch(() => false);
+        const job = runJobs.get(run.folder);
+        if (marked && job) {
+            job.artifactFiles = new Map();
+            job.evidenceCleared = true;
+        }
+        return marked;
+    });
 }
 
 /**

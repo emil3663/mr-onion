@@ -10,7 +10,8 @@
 import assert from "node:assert";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import fsPromises, { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -171,6 +172,37 @@ test("review item 8: a pin set after the rule decided wins; the run is read agai
     assert.equal(cleared.cleared, false);
     assert.equal(cleared.skipped, "pinned");
     assert.ok(existsSync(join(evidenceOf(run), "test-0", "test-failed-1.png")));
+});
+
+// Gate B code review, finding 3: the clear read the record, then deleted; a pin answered in between was told "pinned"
+// while its evidence went. Pins and the clean-up's record writes also each read, then wrote, so one could undo the other.
+test("a pin that answers while a clear is under way is never told it pinned evidence that then goes (Gate B finding 3)", async () => {
+    const run = await saveRun({ daysOld: 40, tests: [{ title: "x", status: "Passed", file: "on disk" }] });
+    const realRm = fsPromises.rm;
+    let pin: Promise<unknown> = Promise.resolve();
+    let evidenceWhenPinAnswered: boolean | null = null;
+    fsPromises.rm = (async (path: Parameters<typeof realRm>[0], ...rest: unknown[]) => {
+        if (String(path).endsWith("evidence")) {
+            pin = setRunPinned(run, true).then((record) => {
+                evidenceWhenPinAnswered = record ? existsSync(evidenceOf(run)) : null;
+            });
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return (realRm as (...args: unknown[]) => Promise<void>)(path, ...rest);
+    }) as typeof realRm;
+    syncBuiltinESMExports();
+    try {
+        await clearRunEvidence(run, NOW);
+    } finally {
+        fsPromises.rm = realRm;
+        syncBuiltinESMExports();
+    }
+    await pin;
+    assert.ok(evidenceWhenPinAnswered !== null, "the pin was written");
+    assert.equal(evidenceWhenPinAnswered, existsSync(evidenceOf(run)), "evidence there when the pin answered is still there");
+    const record = await loadRunRecord(run);
+    assert.equal(record?.pinned, true, "the pin stays");
+    assert.equal(record?.retention, existsSync(evidenceOf(run)) ? "full" : "archived", "the record says what the disk holds");
 });
 
 test("clearOldEvidence applies the rule to the folder and says what it cleared; the preview's counts match", async () => {

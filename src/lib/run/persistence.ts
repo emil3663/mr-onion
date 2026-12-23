@@ -130,17 +130,42 @@ async function writeRunRecord(runId: string, record: RunRecord): Promise<boolean
     return true;
 }
 
-/** TFP-325 (review item 8): changes only the given fields, on the record as it is on disk now. False when not written. */
+const recordQueues = globalThis as typeof globalThis & { __mrOnionRunRecordQueues?: Map<string, Promise<unknown>> };
+const queues = recordQueues.__mrOnionRunRecordQueues ?? (recordQueues.__mrOnionRunRecordQueues = new Map());
+
+/**
+ * Gate B code review, finding 3: one change to a run's record at a time, in this server, each started once the last
+ * has finished, so each reads what the last wrote. A pin, a verdict, a first view, and the clean-up's read, delete and
+ * mark of one run go through it. Kept on globalThis, as runJobs is. Within one process only: the app and a
+ * `mr-onion run` on the same data folder are not kept apart by it.
+ */
+export function onRunRecord<T>(runId: string, work: () => Promise<T>): Promise<T> {
+    const key = runId.toLowerCase();
+    const result = (queues.get(key) ?? Promise.resolve()).then(work, work);
+    const settled = result.then(() => undefined, () => undefined);
+    queues.set(key, settled);
+    void settled.then(() => {
+        if (queues.get(key) === settled) queues.delete(key);
+    });
+    return result;
+}
+
+/**
+ * TFP-325 (review item 8): changes only the given fields, on the record as it is on disk now. False when not written.
+ * Called only inside onRunRecord (the clean-up's), which it doesn't take itself.
+ */
 export async function writeRunRecordFields(runId: string, fields: Partial<Pick<RunRecord, "retention" | "artifactFiles">>): Promise<boolean> {
     const record = await loadRunRecord(runId);
     return record ? writeRunRecord(runId, { ...record, ...fields }) : false;
 }
 
 /** TFP-246 (ruling 2): the CLI's verdict, added to a saved run's record. False when the run wasn't saved. */
-export async function recordRunVerdict(runId: string, verdict: RunVerdict): Promise<boolean> {
-    const record = await loadRunRecord(runId);
-    if (!record) return false;
-    return writeRunRecord(runId, { ...record, verdict });
+export function recordRunVerdict(runId: string, verdict: RunVerdict): Promise<boolean> {
+    return onRunRecord(runId, async () => {
+        const record = await loadRunRecord(runId);
+        if (!record) return false;
+        return writeRunRecord(runId, { ...record, verdict });
+    });
 }
 
 /**
@@ -288,26 +313,30 @@ export async function listRunRecords(): Promise<RunRecord[]> {
  * A no-op once it's already set - this is a "has this ever been looked at"
  * signal, not a last-viewed timestamp.
  */
-export async function markRunAccessed(runId: string): Promise<void> {
-    const record = await loadRunRecord(runId);
+export function markRunAccessed(runId: string): Promise<void> {
+    return onRunRecord(runId, async () => {
+        const record = await loadRunRecord(runId);
 
-    if (!record || record.lastAccessedAt !== null) {
-        return;
-    }
+        if (!record || record.lastAccessedAt !== null) {
+            return;
+        }
 
-    record.lastAccessedAt = new Date().toISOString();
-    await writeRunRecord(runId, record);
+        record.lastAccessedAt = new Date().toISOString();
+        await writeRunRecord(runId, record);
+    });
 }
 
-export async function setRunPinned(runId: string, pinned: boolean): Promise<RunRecord | null> {
-    const record = await loadRunRecord(runId);
+export function setRunPinned(runId: string, pinned: boolean): Promise<RunRecord | null> {
+    return onRunRecord(runId, async () => {
+        const record = await loadRunRecord(runId);
 
-    if (!record) {
-        return null;
-    }
+        if (!record) {
+            return null;
+        }
 
-    record.pinned = pinned;
-    return (await writeRunRecord(runId, record)) ? record : null;
+        record.pinned = pinned;
+        return (await writeRunRecord(runId, record)) ? record : null;
+    });
 }
 
 /**
