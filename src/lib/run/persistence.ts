@@ -28,6 +28,11 @@ export interface RunRecord {
     finishedAt: string;
     pinned: boolean;
     retention: RunRetention;
+    /**
+     * Gate B code review, finding 4: a clear removed some of this run's evidence and not all (a file held open), so a
+     * file that is gone was cleared, not lost. Set by the clean-up only; the next one clears the rest.
+     */
+    evidencePartlyCleared?: true;
     lastAccessedAt: string | null;
     result: RunResultPayload;
     artifactFiles: Record<string, PersistedArtifactFile>;
@@ -154,7 +159,7 @@ export function onRunRecord<T>(runId: string, work: () => Promise<T>): Promise<T
  * TFP-325 (review item 8): changes only the given fields, on the record as it is on disk now. False when not written.
  * Called only inside onRunRecord (the clean-up's), which it doesn't take itself.
  */
-export async function writeRunRecordFields(runId: string, fields: Partial<Pick<RunRecord, "retention" | "artifactFiles">>): Promise<boolean> {
+export async function writeRunRecordFields(runId: string, fields: Partial<Pick<RunRecord, "retention" | "artifactFiles" | "evidencePartlyCleared">>): Promise<boolean> {
     const record = await loadRunRecord(runId);
     return record ? writeRunRecord(runId, { ...record, ...fields }) : false;
 }

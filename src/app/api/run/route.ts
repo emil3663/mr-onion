@@ -82,8 +82,13 @@ export async function GET(req: NextRequest) {
 
         const record = artifact ? null : await loadRunRecord(runId);
         if (!artifact) artifact = record?.artifactFiles[artifactId] ?? null;
-        // TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so, in memory or on disk.
-        const cleared = async () => Boolean(job?.evidenceCleared) || (record ?? await loadRunRecord(runId))?.retention === "archived";
+        // TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so, in memory or on disk; Gate B
+        // finding 4: also a file a clear removed when it couldn't remove them all.
+        const cleared = async () => {
+            if (job?.evidenceCleared) return true;
+            const saved = record ?? await loadRunRecord(runId);
+            return saved?.retention === "archived" || saved?.evidencePartlyCleared === true;
+        };
         const CLEARED = { error: "This evidence was cleared by the evidence clean-up; the report and its results are kept." };
 
         if (!artifact) {

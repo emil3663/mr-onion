@@ -227,6 +227,39 @@ test("TFP-325 (Phase 49, review item 14): evidence the clean-up removed says so,
     }
 });
 
+// Gate B code review, finding 4 (acceptance criterion 6): a clear that removed some files and not others (one held
+// open) left the record "full", so a removed file's link said "Artifact file is unavailable", not that it was cleared.
+test("after a clear that removed only some files, a removed file's link says it was cleared; the one left still downloads (Gate B finding 4)", async () => {
+    const { saveRun, NOW } = await import("../../../test-support/saved-runs.ts");
+    const { clearRunEvidence } = await import("@/lib/run/retention");
+    const fsPromises = (await import("node:fs/promises")).default;
+    const { syncBuiltinESMExports } = await import("node:module");
+    const runId = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Passed", file: "on disk" }, { title: "b", status: "Passed", file: "on disk" }] });
+    const realRm = fsPromises.rm;
+    // As Windows does with a file held open: the rest goes, the held one stays, and rm fails.
+    fsPromises.rm = (async (path: Parameters<typeof realRm>[0], ...rest: unknown[]) => {
+        if (!String(path).endsWith("evidence")) return (realRm as (...args: unknown[]) => Promise<void>)(path, ...rest);
+        await realRm(join(String(path), "test-0"), { recursive: true, force: true });
+        throw Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" });
+    }) as typeof realRm;
+    syncBuiltinESMExports();
+    let cleared;
+    try {
+        cleared = await clearRunEvidence(runId, NOW);
+    } finally {
+        fsPromises.rm = realRm;
+        syncBuiltinESMExports();
+    }
+    assert.equal(cleared.cleared, false);
+    assert.ok(cleared.bytesFreed > 0, "one file went");
+
+    const removed = await GET(new NextRequest(new URL(`http://localhost/api/run?runId=${runId}&artifactId=artifact-0`)));
+    assert.equal(removed.status, 404);
+    assert.match((await removed.json()).error, /cleared by the evidence clean-up/);
+    const left = await GET(new NextRequest(new URL(`http://localhost/api/run?runId=${runId}&artifactId=artifact-1`)));
+    assert.equal(left.status, 200, "the file still there still downloads");
+});
+
 test("TFP-326 (review finding 1): the app's run asks for the daily evidence clean-up once it has started", async () => {
     // A real run would start Playwright; the route's own source is read instead. The helper it calls is tested in
     // src/lib/run/evidence-cleanup.test.ts (review item 12); this fails if the route stops calling it.

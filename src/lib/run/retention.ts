@@ -280,6 +280,8 @@ async function clearOwnEvidence(runId: string, now: number, options: ClearOption
     // Gone only when the disk says ENOENT; a folder that can't even be looked at is still there (review items 6, 19).
     if (await lstatIfThere(evidenceDir).catch(() => true)) {
         const left = await folderBytes(evidenceDir).catch(() => before);
+        // Gate B finding 4 (criterion 6): what went says it was cleared. Not marked archived: some is still there.
+        if (left < before) await writeRunRecordFields(runId, { evidencePartlyCleared: true }).catch(() => false);
         return { runId, cleared: false, bytesFreed: Math.max(0, before - left), bytesLeft: left };
     }
 
