@@ -92,7 +92,8 @@ function portOf(origin: string): string {
     }
 }
 
-/** Nothing saved: no confirmation now or before, the gap writer off (its default), and no saved suite. */
+/** Nothing saved: no confirmation now or before, the gap writer off (its default), and no saved suite; the lookup also
+ * needs Saved evidence to have found no saved runs (item 31). */
 const nothingSaved = (entry: Entry) => entry.confirmation === null && entry.history.length === 0 && entry.gapWriter === "off" && entry.suites.length === 0;
 
 function describeSuite(suite: Suite) {
@@ -120,6 +121,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
     const [url, setUrl] = useState(initialUrl);
     const [searched, setSearched] = useState("");
     const [entry, setEntry] = useState<Entry | null>(null);
+    // Item 31: whether the looked-up site has saved runs (reports or evidence), as its Saved evidence read them; until
+    // then, "Nothing saved" isn't said.
+    const [savedRuns, setSavedRuns] = useState<{ origin: string; any: boolean } | null>(null);
     const [error, setError] = useState("");
     // Opened from the run form, the page starts looking its target up.
     const [busy, setBusy] = useState(Boolean(initialUrl.trim()));
@@ -270,7 +274,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                     <div className={`space-y-6 rounded-[28px] border border-zinc-200 bg-white p-6 shadow-sm transition-opacity ${busy ? "opacity-60" : ""}`}>
                         <div>
                             <h2 className="font-mono text-lg font-semibold text-zinc-950">{entry.origin}</h2>
-                            {nothingSaved(entry) ? <p className="mt-1 text-sm text-zinc-600">Nothing saved for {entry.origin} (port {portOf(entry.origin)})</p> : null}
+                            {nothingSaved(entry) && savedRuns?.origin === entry.origin && !savedRuns.any ? <p className="mt-1 text-sm text-zinc-600">Nothing saved for {entry.origin} (port {portOf(entry.origin)})</p> : null}
                         </div>
 
                         <section aria-labelledby="confirmation-heading">
@@ -392,7 +396,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                         </section>
 
                         {/* Phase 49 (TFP-327, wireframes 4 to 6): this site's saved evidence, cleared after a warning. */}
-                        <SiteEvidenceSection key={entry.origin} origin={entry.origin} />
+                        <SiteEvidenceSection key={entry.origin} origin={entry.origin} onRead={(read) => setSavedRuns({ origin: entry.origin, any: read.reports > 0 || read.runs > 0 })} />
                     </div>
                 ) : null}
             </section>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { postJson, replyOf } from "@/app/_lib/api-reply";
-import { count, formatBytes, runsAndSize } from "@/app/_lib/evidence-words";
+import { count, EVIDENCE_CLEARED, formatBytes, NO_ANSWER_CLEARING, runsAndSize } from "@/app/_lib/evidence-words";
 import { LOOKUP_LABELS, withLabels } from "@/app/_lib/field-labels";
 import type { SitePreview } from "@/lib/run/evidence-cleanup";
 import type { CleanupResult } from "@/lib/run/retention";
@@ -13,11 +13,16 @@ import type { CleanupResult } from "@/lib/run/retention";
  * not shown fixed by name, and the run ids the warning counted, which the clear sends back so a run saved since stays.
  * - The first click reads the warning again and removes nothing; focus moves to "Clear: yes, remove <size>".
  * - "Keep it" goes back, focus on the first button; the second click clears, and the status line says what went.
- * - A refusal or a partly failed clear is an alert beside the buttons, in the API's words with the lookup's labels.
+ * - A refusal or a partly failed clear is an alert beside the buttons, in the API's words with the lookup's labels;
+ *   a refusal because the site's runs changed, and no answer at all, in the screen's own (item 31).
+ * - Whatever may have been cleared, the clean-up card above reads its numbers again (EVIDENCE_CLEARED), and onRead
+ *   tells the lookup whether the site has saved runs, so it doesn't say "Nothing saved" over them (item 31).
  * It shows nothing about any other site (Phase 46 Decision 1).
  */
 
 const SHOWN_FIRST = 3;
+/** Item 31: the screen's own sentence for the only refusal its own request can meet; the API's stays in the API. */
+const RUNS_CHANGED = "This site's saved runs have changed, so nothing was removed. Look again before clearing.";
 
 type Read = { preview: SitePreview | null; error: string };
 
@@ -44,7 +49,7 @@ function warningLine(unfixed: number) {
         : `${unfixed} failures on this site aren't shown fixed. Their videos and traces will be gone for good.`;
 }
 
-export function SiteEvidenceSection({ origin }: { origin: string }) {
+export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead?: (preview: SitePreview) => void }) {
     const headingId = useId();
     const [preview, setPreview] = useState<SitePreview | null>(null);
     const [loadError, setLoadError] = useState("");
@@ -56,6 +61,10 @@ export function SiteEvidenceSection({ origin }: { origin: string }) {
     const clearButton = useRef<HTMLButtonElement>(null);
     const confirmButton = useRef<HTMLButtonElement>(null);
     const statusRef = useRef<HTMLParagraphElement>(null);
+    const onReadNow = useRef(onRead);
+    useEffect(() => {
+        onReadNow.current = onRead;
+    });
     /** Counts the times focus goes back after the warning: to the first button, or the status line once nothing is left to clear. */
     const [refocus, setRefocus] = useState(0);
 
@@ -69,7 +78,10 @@ export function SiteEvidenceSection({ origin }: { origin: string }) {
     /** Shows what the API answered, and answers it: state is set only once it has answered. */
     const apply = useCallback(({ preview: read, error }: Read) => {
         setLoadError(error ? `This site's saved evidence couldn't be read: ${withLabels(error, LOOKUP_LABELS)}` : "");
-        if (read) setPreview(read);
+        if (read) {
+            setPreview(read);
+            onReadNow.current?.(read);
+        }
         return read;
     }, []);
     const load = useCallback(() => readSite(origin).then(apply), [origin, apply]);
@@ -99,9 +111,11 @@ export function SiteEvidenceSection({ origin }: { origin: string }) {
         if (!preview || busy) return;
         setBusy(true);
         setAlert("");
-        const { data, error } = await postJson("/api/evidence-cleanup/site", { baseUrl: origin, runIds: preview.runIds }, "Mr Onion didn't answer, so nothing was removed. Try again.");
+        const { data, error, answered } = await postJson("/api/evidence-cleanup/site", { baseUrl: origin, runIds: preview.runIds }, NO_ANSWER_CLEARING);
         setShowAll(false);
         setArmed(false);
+        // Unless the answer says nothing was removed (refused, busy), the card's numbers may have changed too.
+        if (!answered || (data.outcome !== "refused" && data.outcome !== "busy")) window.dispatchEvent(new Event(EVIDENCE_CLEARED));
         if (data.outcome === "cleared") {
             const result = data.result as CleanupResult;
             setStatus(`Evidence cleared: ${runsAndSize(result.clearedRuns, result.clearedBytes)}.`);
@@ -116,7 +130,7 @@ export function SiteEvidenceSection({ origin }: { origin: string }) {
             await load();
             statusRef.current?.focus();
         } else {
-            setAlert(withLabels(error, LOOKUP_LABELS));
+            setAlert(data.outcome === "refused" ? RUNS_CHANGED : withLabels(error, LOOKUP_LABELS));
             // Back to the first button at once, and again after the re-read: it may leave nothing to clear, and so no
             // button, and then the status line.
             setRefocus((times) => times + 1);

@@ -7,9 +7,10 @@
 // It builds the app (as the regression suite does), writes sample runs into a new folder under the system's temporary
 // folder, and starts the app on http://127.0.0.1:3002 with that folder as its data folder and runs folder. The folder
 // is refused unless it is inside the temporary folder and outside this repo, and it is removed when the app stops
-// (Ctrl+C). The app reads its runs folder from MRONION_RUNS_ROOT only (src/lib/run/persistence.ts), set here for it.
+// (Ctrl+C), tried again while Windows still holds a file (item 32). The app reads its runs folder from MRONION_RUNS_ROOT only (src/lib/run/persistence.ts), set here for it.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,6 +108,30 @@ export async function seedSamples(runsRoot: string, state: State, now = Date.now
     }
 }
 
+type Remove = (dir: string, options: { recursive: boolean; force: boolean; maxRetries: number; retryDelay: number }) => Promise<void>;
+/**
+ * Item 32: the first look's folder, removed when it stops. Windows refuses to delete a file that is still open (a
+ * viewer, the stopping server), so it is tried again while it is held, for up to waitMs; then, or if it fails, the
+ * first look says so, with the folder to delete, rather than throwing or seeming to hang after Ctrl+C.
+ * fs.promises.rm, not rmSync: Node 24's rmSync takes maxRetries and gives up at once (EPERM after 0.0 s), and rm
+ * waits as long as a file is held (3 s for a 3 s hold, 60 s for a 60 s one; measured 2026-12-23), hence the bound.
+ */
+export async function removeFolder(dir: string, remove: Remove = rm, waitMs = 15_000): Promise<string> {
+    const gaveUp = Symbol("gave up");
+    let timer: NodeJS.Timeout | undefined;
+    try {
+        const removing = remove(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+        const outcome = await Promise.race([removing, new Promise((resolve) => { timer = setTimeout(resolve, waitMs, gaveUp); })]);
+        if (outcome === gaveUp) return `Couldn't remove ${dir} within ${waitMs / 1000} s: a file in it is still in use. Close what holds it, then delete the folder.`;
+        return `Removed ${dir}.`;
+    } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code ?? String(error);
+        return `Couldn't remove ${dir} (${code}): a file in it is still in use. Close what holds it, then delete the folder.`;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 function guide(state: State, runsRoot: string) {
     const url = `http://127.0.0.1:${PORT}`;
     return [
@@ -145,17 +170,20 @@ async function main() {
     console.log(guide(state, runsRoot));
 
     let done = false;
-    const finish = (code: number) => {
+    const appExited = new Promise<void>((resolve) => app.once("exit", () => resolve()));
+    /** Stops the app and waits for it (up to 5 s), so it holds none of the folder's files, then removes the folder. */
+    const finish = async (code: number) => {
         if (done) return;
         done = true;
-        app.kill();
-        rmSync(dataDir, { recursive: true, force: true });
-        console.log(`Removed ${dataDir}.`);
+        if (app.exitCode === null && app.signalCode === null) app.kill();
+        await Promise.race([appExited, new Promise((resolve) => setTimeout(resolve, 5_000))]);
+        console.log(`Removing ${dataDir}...`);
+        console.log(await removeFolder(dataDir));
         process.exit(code);
     };
-    process.on("SIGINT", () => finish(0));
-    process.on("SIGTERM", () => finish(0));
-    app.on("exit", (code) => finish(code ?? 0));
+    process.on("SIGINT", () => void finish(0));
+    process.on("SIGTERM", () => void finish(0));
+    app.on("exit", (code) => void finish(code ?? 0));
 }
 
 // Run as a script, not when its test imports it.

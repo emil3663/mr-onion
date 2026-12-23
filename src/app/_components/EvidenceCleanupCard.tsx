@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { postJson, replyOf } from "@/app/_lib/api-reply";
-import { count, dayOf, runsAndSize } from "@/app/_lib/evidence-words";
+import { count, dayOf, EVIDENCE_CLEARED, NO_ANSWER_CLEARING, runsAndSize } from "@/app/_lib/evidence-words";
 import { RUN_STARTED } from "@/lib/run/cleanup-reasons";
 import type { CleanupPreview, LastCleanup } from "@/lib/run/evidence-cleanup";
 import type { CleanupResult } from "@/lib/run/retention";
@@ -12,7 +12,8 @@ import type { CleanupResult } from "@/lib/run/retention";
  * lookup's search box. It shows what GET /api/evidence-cleanup answers, counts and sizes only, and its buttons are
  * that route's actions; what goes, when and why are the API's (one function decides). States:
  * - waiting (never approved) or off: what would go and what stays, "Clean up now and keep it on" and "Not now";
- *   with nothing old enough it says so and offers "Turn it on"; runs that couldn't be read leave no approve button;
+ *   with nothing to remove it says so and offers "Turn it on"; runs that couldn't be read leave no approve button,
+ *   and no table (item 31: its zeros would look like an answer);
  * - on: when it last cleaned and what it removed, and "Turn off";
  * - "Not now": hidden until the server restarts (the server keeps it, so a reload keeps it too).
  * One status line, its text changing, announces each answer once; a refusal or a partly failed clean-up is an alert
@@ -20,8 +21,9 @@ import type { CleanupResult } from "@/lib/run/retention";
  */
 
 const CHANGED = "This has changed since you opened it, so nothing was removed. Here are the new numbers.";
+/** Item 31: changed because it was approved elsewhere: there are no new numbers to show. */
+const ALREADY_ON = "The clean-up is already on, so nothing more was removed.";
 const NO_ANSWER = "Mr Onion didn't answer, so nothing was changed. Try again.";
-const NO_ANSWER_APPROVING = "Mr Onion didn't answer, so nothing was removed. Try again.";
 
 /** What couldn't be removed, said with what was. */
 const partly = (result: Pick<CleanupResult, "clearedRuns" | "clearedBytes" | "notCleared">) =>
@@ -69,6 +71,10 @@ export function EvidenceCleanupCard({ onHidden }: { onHidden?: () => void }) {
 
     useEffect(() => {
         void readPreview().then(apply);
+        // Item 31: a site's evidence cleared below changes these numbers too.
+        const reread = () => void readPreview().then(apply);
+        window.addEventListener(EVIDENCE_CLEARED, reread);
+        return () => window.removeEventListener(EVIDENCE_CLEARED, reread);
     }, [apply]);
 
     const approve = async () => {
@@ -76,11 +82,12 @@ export function EvidenceCleanupCard({ onHidden }: { onHidden?: () => void }) {
         setBusy(true);
         setAlert("");
         setStatus("Cleaning up...");
-        const { data, error } = await postJson("/api/evidence-cleanup", { action: "approve", fingerprint: preview.fingerprint }, NO_ANSWER_APPROVING);
+        const { data, error } = await postJson("/api/evidence-cleanup", { action: "approve", fingerprint: preview.fingerprint }, NO_ANSWER_CLEARING);
         if (data.outcome === "changed") {
+            const now = data.preview as CleanupPreview;
             setStatus("");
-            setAlert(CHANGED);
-            setPreview(data.preview as CleanupPreview);
+            setAlert(now.state === "on" ? ALREADY_ON : CHANGED);
+            setPreview(now);
         } else if (data.outcome === "cleaned") {
             const result = data.result as CleanupResult;
             setStatus(`Cleaned up: ${runsAndSize(result.clearedRuns, result.clearedBytes)} removed.`);
@@ -132,6 +139,8 @@ export function EvidenceCleanupCard({ onHidden }: { onHidden?: () => void }) {
 
     const asking = preview !== null && preview.state !== "on";
     const nothingOld = preview !== null && preview.clear.runs === 0 && preview.notRead === 0;
+    // Item 31: with runs unread, every row would read 0, which looks like an answer.
+    const counted = preview !== null && preview.notRead === 0;
     const last = preview?.lastCleanup ?? null;
 
     return (
@@ -149,6 +158,7 @@ export function EvidenceCleanupCard({ onHidden }: { onHidden?: () => void }) {
                 <div className="mt-2 space-y-3 text-sm text-zinc-800">
                     <p className="text-zinc-600">Videos, traces and screenshots more than 30 days old. Reports and history always stay.</p>
                     {preview.state === "off" ? <p>The clean-up is off.</p> : null}
+                    {counted ? (
                     <dl className="grid grid-cols-[1fr_max-content] gap-x-6 gap-y-1 rounded-2xl border border-zinc-200 px-4 py-3">
                         <dt className="text-zinc-600">Would be removed</dt>
                         <dd className="text-right font-medium text-zinc-950">{runsAndSize(preview.clear.runs, preview.clear.bytes)}</dd>
@@ -157,8 +167,9 @@ export function EvidenceCleanupCard({ onHidden }: { onHidden?: () => void }) {
                         <dt className="text-zinc-600">Kept, pinned</dt>
                         <dd className="text-right font-medium text-zinc-950">{count(preview.keptPinned.runs, "run", "runs")}</dd>
                     </dl>
-                    {nothingOld ? <p>Nothing is old enough to remove yet.</p> : null}
-                    <p>After this, it runs by itself at most once a day, after a run. This can&apos;t be undone.</p>
+                    ) : null}
+                    {nothingOld ? <p>There&apos;s nothing to remove right now.</p> : null}
+                    {counted ? <p>After this, it runs by itself at most once a day, after a run. This can&apos;t be undone.</p> : null}
                 </div>
             ) : null}
             {preview && preview.notRead > 0 ? (

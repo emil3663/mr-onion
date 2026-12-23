@@ -9,11 +9,19 @@ export async function replyOf(response: Response): Promise<{ data: Record<string
     return { data, error: response.ok ? "" : typeof data.error === "string" ? data.error : `refused (${response.status})` };
 }
 
-/** A JSON POST, as every write under /api is (the proxy guards those); a request that never answered is an error. */
-export async function postJson(path: string, body: Record<string, unknown>, noAnswer: string): Promise<{ data: Record<string, unknown>; error: string }> {
+/**
+ * A JSON POST, as every write under /api is (the proxy guards those). A request that never answered is an error, and
+ * says so with `answered: false`: the server may still have done what was asked (Phase 49 item 31). So is an answer
+ * whose start came (2xx) and whose body was cut off: what was done is just as unknown.
+ */
+export async function postJson(path: string, body: Record<string, unknown>, noAnswer: string): Promise<{ data: Record<string, unknown>; error: string; answered: boolean }> {
+    const noReply = { data: {}, error: noAnswer, answered: false };
+    let response: Response;
     try {
-        return await replyOf(await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+        response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     } catch {
-        return { data: {}, error: noAnswer };
+        return noReply;
     }
+    const reply = await replyOf(response);
+    return response.ok && Object.keys(reply.data).length === 0 ? noReply : { ...reply, answered: true };
 }

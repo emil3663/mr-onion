@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { firstLookEnv, firstLookRunsFolder, seedSamples, SITES } from "./evidence-cleanup.mts";
+import { firstLookEnv, firstLookRunsFolder, removeFolder, seedSamples, SITES } from "./evidence-cleanup.mts";
 
 // Phase 49 (TFP-327, item 30): the owner's first look runs on a temporary runs folder, never the repo's runs/.
 
@@ -54,4 +55,44 @@ test("each state's samples are written into the folder given, and only there", a
         }
     }
     assert.ok(SITES.shop.startsWith("https://"));
+});
+
+// Item 32: on Ctrl+C the folder goes, tried again while Windows still holds a file, and the first look says so if it
+// can't. A real held file and a real Ctrl+C are the owner's terminal's; here, the removal itself.
+test("item 32: the folder is removed, and the first look says so", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "mr-onion-first-look-test-"));
+    writeFileSync(join(dataDir, "file.png"), "x");
+    assert.equal(await removeFolder(dataDir), `Removed ${dataDir}.`);
+    assert.equal(existsSync(dataDir), false);
+});
+
+// A real held file: Node 24's rmSync takes maxRetries and gives up at once (EPERM after 0.0 s, measured 2026-12-23),
+// so only a file another process holds shows the removal tries again.
+test("item 32: a file Windows still holds is tried again until it is let go", { skip: process.platform !== "win32" && "Windows only: elsewhere an open file doesn't stop its folder's removal" }, async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "mr-onion-first-look-test-"));
+    const file = join(dataDir, "test-failed-1.png");
+    writeFileSync(file, "x");
+    const holder = spawn("powershell", ["-NoProfile", "-Command", `$f = [IO.File]::Open('${file}', 'Open', 'Read', 'None'); Write-Output held; Start-Sleep -Seconds 2; $f.Close()`], { stdio: ["ignore", "pipe", "ignore"] });
+    try {
+        await new Promise<void>((done) => holder.stdout!.on("data", (chunk) => String(chunk).includes("held") && done()));
+        assert.equal(await removeFolder(dataDir), `Removed ${dataDir}.`);
+        assert.equal(existsSync(dataDir), false);
+    } finally {
+        holder.kill();
+        rmSync(dataDir, { recursive: true, force: true });
+    }
+});
+
+test("item 32: a folder it can't remove is said, with its path, and nothing is thrown", async () => {
+    const held = Object.assign(new Error("EPERM: operation not permitted, rm"), { code: "EPERM" });
+    const said = await removeFolder("D:/tmp/mr-onion-first-look-x", async () => { throw held; });
+    assert.match(said, /^Couldn't remove D:\/tmp\/mr-onion-first-look-x \(EPERM\)/);
+    assert.match(said, /delete the folder/);
+});
+
+// fs.promises.rm waits as long as a file is held (60 s for a 60 s hold, measured 2026-12-23): the first look gives up
+// after its own wait, and says so, rather than seeming to hang after Ctrl+C.
+test("item 32: a folder still held after the wait is given up on, and said", { timeout: 5_000 }, async () => {
+    const said = await removeFolder("D:/tmp/mr-onion-first-look-x", () => new Promise<void>(() => {}), 50);
+    assert.match(said, /^Couldn't remove D:\/tmp\/mr-onion-first-look-x within 0\.05 s: a file in it is still in use\./);
 });
