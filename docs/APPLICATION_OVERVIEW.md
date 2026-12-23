@@ -137,9 +137,12 @@ Windows; `MRONION_DATA_DIR` overrides), never in the repo.
   after 30 days (`src/lib/run/retention.ts`); reports always stay, and the
   clean-up that applies it waits for the tester's approval
   (`src/lib/run/evidence-cleanup.ts`, TFP-326), on Site lookup's card for
-  all sites, at the bottom, and a site's "Saved evidence for this site"
-  (TFP-327). `mr-onion run --clean-evidence` applies the same rule after
-  its own run, never on the app's approval (TFP-328).
+  all sites, at the bottom. A looked-up site shows "Saved evidence for this site"
+  (TFP-327). That site's own clear, a second click after its warning,
+  needs no approval and takes runs of any age, so it can remove the only
+  evidence of a failure not shown fixed; pinned runs stay.
+  `mr-onion run --clean-evidence` applies the same rule after its own run,
+  never on the app's approval (TFP-328).
 - **Async runs.** `POST /api/run` returns a job (202); the UI polls
   `GET /api/run`. Concurrency is by worker count with per-host request caps
   (Phase 39).

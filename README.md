@@ -85,7 +85,7 @@ by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up, and the files that did go say they were cleared.
 
-**Nothing is removed until the tester approves** (TFP-326), on Site
+**The clean-up removes nothing until the tester approves it** (TFP-326), on Site
 lookup's "Clean up old evidence, all sites" card, at the bottom after a
 search; while the first approval waits, a line under the search box says
 so with "Review" (TFP-327). The approval is a file in the runs folder,
@@ -116,7 +116,9 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   future is cleared with its site, and its failures are named. The warning
   also counts saved runs that couldn't be read, since a missing newest run
   can make an open failure look fixed. `POST /api/evidence-cleanup/site` with
-  `{ baseUrl, runIds }` clears the runs that warning showed. A pin, a
+  `{ baseUrl, runIds }` clears the runs that warning showed, on the
+  screen's second click. It needs no approval, and it can remove the only
+  evidence of a failure not shown fixed. A pin, a
   link, a record naming another run, unreadable evidence or evidence
   outside its folder still keeps a run. An id that isn't one of that
   site's saved runs refuses the whole request. A run that starts during
@@ -519,7 +521,7 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 | `npm run start` | Start the production build |
 | `npm run dev:development` | Start Mr Onion in dev mode with `.env.development` |
 | `npm run lint` | Run ESLint |
-| `npm run test:unit` | Run the unit suite (1,226 tests on 2026-12-20, Gate B; about 25 min) |
+| `npm run test:unit` | Run the unit suite (1,381 tests on 2026-12-23, Phase 49 Gate B; about 22 min) |
 | `npm run check:template-unchanged -- <commit>` | Compare the template generator's output on 172 fixed inputs with a commit's |
 | `npm run check:visible-name -- --app <url> --out <run folder>` | List every use of the old name a person can see: the built app (it must be running), a run's report and `junit.xml`, and the CLI's output (Phase 48) |
 | `npm run check:old-name` | List every use of the product's old name that `scripts/old-name/allowlist.json` doesn't allow, with why each allowed one stays |
