@@ -141,7 +141,10 @@ Reports and history always stay, so a cleared run is still a baseline.
   too, and a line for what couldn't be removed (the next run tries again)
   or read. It names no site or run.
 - It never changes the exit code. A run that couldn't run (`2`) or a
-  configuration error (`3`) cleans nothing.
+  configuration error (`3`) cleans nothing. Nor does a run that couldn't
+  be saved, since without its result a failure that has just come back
+  would look fixed: it says "Evidence clean-up skipped: this run couldn't
+  be saved."
 - It is the command's own option. The app's approval in the same folder
   is neither used nor changed.
 

@@ -431,7 +431,11 @@ export async function startRunJob(
                     await requestCap.close();
                 }
                 void removeAuthState(authDir);
-                void finalizeRunJob(job);
+                // Phase 49 item 40: a save that fails is said here, not left unhandled (under `mr-onion run`, an
+                // unhandled rejection is a crash, exit 2). The run's result stays in memory; job.saving tells whoever waits.
+                void finalizeRunJob(job).catch((error: unknown) => {
+                    console.error(`Mr Onion: run ${job.id} couldn't be saved: ${error instanceof Error ? error.message : String(error)}`);
+                });
             });
     };
     if (first) first.on("close", onClose);

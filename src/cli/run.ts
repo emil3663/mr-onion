@@ -60,14 +60,18 @@ async function choosePages(config: CliConfig, log: Log) {
     return { paths, crawl };
 }
 
-async function waitForRun(runId: string, log: Log): Promise<RunJob> {
+/**
+ * The finished run, and whether it was saved (Phase 49 item 40). job.saving is set where the result is, with no await
+ * between (jobs.ts), so a job with a result always has it; one without is taken as not saved.
+ */
+async function waitForRun(runId: string, log: Log): Promise<{ job: RunJob; saved: boolean }> {
     let lastNote = 0;
     for (;;) {
         const job = runJobs.get(runId);
         if (!job) throw new CouldNotRun(`The run ${runId} disappeared before it finished.`);
         if (job.result) {
-            await job.saving?.catch(() => undefined);
-            return job;
+            const saved = job.saving ? await job.saving.then(() => true, () => false) : false;
+            return { job, saved };
         }
         if (Date.now() - lastNote > 15_000) {
             lastNote = Date.now();
@@ -199,8 +203,8 @@ export async function finishRun(config: CliConfig, job: RunJob, code: string, pr
     return verdict.exitCode;
 }
 
-/** The whole run, against servers already started. Throws CouldNotRun, or returns the verdict. */
-async function runPipeline(config: CliConfig, log: Log, baseline: Baseline | null): Promise<ExitCode> {
+/** The whole run, against servers already started. Throws CouldNotRun, or returns the verdict and whether it was saved. */
+async function runPipeline(config: CliConfig, log: Log, baseline: Baseline | null): Promise<{ exitCode: ExitCode; saved: boolean }> {
     const { paths, crawl } = await choosePages(config, log);
     const practices = practicesOf(config);
     const description = descriptionOf(config);
@@ -232,8 +236,8 @@ async function runPipeline(config: CliConfig, log: Log, baseline: Baseline | nul
         if (error instanceof RunLoginError) throw new CouldNotRun(error.message);
         throw error;
     }
-    const job = await waitForRun(started.runId, log);
-    return finishRun(config, job, code, profile, log, baseline);
+    const { job, saved } = await waitForRun(started.runId, log);
+    return { exitCode: await finishRun(config, job, code, profile, log, baseline), saved };
 }
 
 /** Starts the servers, runs, and stops every server it started, whatever happened. */
@@ -244,8 +248,9 @@ export async function runTarget(config: CliConfig, log: Log = (line) => console.
         const baseline = await findBaseline(config);
         log(baseline ? `Baseline: run ${baseline.runId} (${baseline.finishedAt}), from ${baseline.from}.` : config.baseline ? "Baseline: no earlier run of this site and these tests in the data folder; a first run, so any failing test fails the build." : "No baseline: any failing test fails the build.");
         servers = await startServers(config.servers, config.serverTimeoutMs, log);
-        // TFP-328: the run is finished and saved here; with --clean-evidence and an exit of 0 or 1, old evidence goes.
-        return await cleanEvidenceAfter(config, await runPipeline(config, log, baseline), log);
+        // TFP-328: the run has finished here; with --clean-evidence, an exit of 0 or 1 and the run saved, old evidence goes.
+        const { exitCode, saved } = await runPipeline(config, log, baseline);
+        return await cleanEvidenceAfter(config, exitCode, saved, log);
     } catch (error) {
         if (error instanceof ConfigError) {
             log(`mr-onion: invalid configuration: ${error.message}`);

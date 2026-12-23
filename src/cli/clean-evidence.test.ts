@@ -9,12 +9,13 @@
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/cli/clean-evidence.test.ts
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import fsPromises, { readFile, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import { createServer as createNetServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { after, test } from "node:test";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-clean-evidence-test-"));
@@ -26,6 +27,7 @@ after(() => rmSync(scratch, { recursive: true, force: true }));
 const { buildConfig, ConfigError, parseFlags, readConfigFile, USAGE } = await import("./config.ts");
 const { EXIT, runTarget } = await import("./run.ts");
 const { emptyRunsRootBeforeEach } = await import("../test-support/saved-runs.ts");
+const { RUNS_ROOT } = await import("../lib/run/persistence.ts");
 const { APPROVAL, clearable, hasEvidence, writeApproval } = await import("../test-support/evidence-cleanup.ts");
 const { chromiumSkipReason } = await import("../test-support/chromium.ts");
 const needsChromium = await chromiumSkipReason();
@@ -76,7 +78,7 @@ test("item 38: a clean-up that fails is one line, and exits 0 and 1 stay as they
         const failing = async () => {
             throw Object.assign(new Error(`EPERM: operation not permitted, rmdir '${join(scratch, "runs", "6f1c-run", "evidence")}'`), { code: "EPERM" });
         };
-        assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), code, (line) => lines.push(line), failing), code);
+        assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), code, true, (line) => lines.push(line), failing), code);
         assert.deepEqual(lines, ["Evidence clean-up couldn't finish (EPERM); the next run tries again."], "one line, naming no folder or run");
     }
 });
@@ -88,11 +90,15 @@ test("item 37: exits 2 and 3 clean nothing, and without the option nothing is as
         asked += 1;
         return RESULT;
     };
-    for (const code of [EXIT.couldNotRun, EXIT.invalidConfig]) assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), code, () => { }, clear), code);
-    for (const code of [EXIT.passed, EXIT.failed]) assert.equal(await cleanEvidenceAfter(config(), code, () => { }, clear), code);
+    for (const code of [EXIT.couldNotRun, EXIT.invalidConfig]) assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), code, true, () => { }, clear), code);
+    for (const code of [EXIT.passed, EXIT.failed]) assert.equal(await cleanEvidenceAfter(config(), code, true, () => { }, clear), code);
     assert.equal(asked, 0);
-    assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), EXIT.failed, () => { }, clear), EXIT.failed);
+    assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), EXIT.failed, true, () => { }, clear), EXIT.failed);
     assert.equal(asked, 1, "with the option, after a run that ran");
+    const lines: string[] = [];
+    assert.equal(await cleanEvidenceAfter(config({ cleanEvidence: true }), EXIT.passed, false, (line) => lines.push(line), clear), EXIT.passed);
+    assert.equal(asked, 1, "item 40: a run that couldn't be saved asks for nothing");
+    assert.deepEqual(lines, ["Evidence clean-up skipped: this run couldn't be saved."]);
 });
 
 // ---- Through the command itself ----
@@ -144,6 +150,51 @@ test("attack 9 and criterion 5, through the command: without the option a run re
         assert.equal(withIt.code, without.code, "item 38: the verdict is the tests'");
         assert.deepEqual(await readFile(APPROVAL()), before, "item 37: the command neither reads nor writes the app's approval");
     } finally {
+        await new Promise((resolve) => server.close(resolve));
+    }
+});
+
+/**
+ * The save made to fail: mkdir, faked through node:fs/promises (which persistence.ts imports), refuses a new folder
+ * directly under RUNS_ROOT, which only the run's save makes. Put back after.
+ */
+async function withRunSaveFailing<T>(work: () => Promise<T>): Promise<T> {
+    const realMkdir = fsPromises.mkdir;
+    fsPromises.mkdir = (async (path: Parameters<typeof realMkdir>[0], ...rest: unknown[]) => {
+        if (dirname(resolve(String(path))) === resolve(RUNS_ROOT) && !existsSync(String(path))) {
+            throw Object.assign(new Error(`EACCES: permission denied, mkdir '${String(path)}'`), { code: "EACCES" });
+        }
+        return (realMkdir as (...args: unknown[]) => Promise<unknown>)(path, ...rest);
+    }) as typeof realMkdir;
+    syncBuiltinESMExports();
+    try {
+        return await work();
+    } finally {
+        fsPromises.mkdir = realMkdir;
+        syncBuiltinESMExports();
+    }
+}
+
+test("item 40: a run that couldn't be saved cleans nothing, says so in one line, and keeps the tests' exit code", { skip: needsChromium, timeout: 600_000 }, async () => {
+    const server: Server = createServer((_req, res) => res.writeHead(200, { "content-type": "text/html" }).end(html));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+        const before = await approvalOn();
+        const old = await clearable("https://shop.example", 60);
+        const lines: string[] = [];
+        const code = await withRunSaveFailing(() => runTarget(config({ url, practices: ["seo/content"], pages: ["/"], out: join(scratch, "out-unsaved"), dataDir, cleanEvidence: true }), (line) => lines.push(line)));
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        assert.ok(code === EXIT.passed || code === EXIT.failed, `the tests' exit code: ${code}\n${lines.join("\n")}`);
+        assert.ok(hasEvidence(old), "nothing removed without the newest result");
+        assert.deepEqual(cleanupLines(lines), ["Evidence clean-up skipped: this run couldn't be saved."]);
+        assert.deepEqual(unhandled, [], "the failed save is handled, so the command's crash handler can't turn the exit into 2");
+        assert.deepEqual(await readFile(APPROVAL()), before);
+    } finally {
+        process.off("unhandledRejection", onUnhandled);
         await new Promise((resolve) => server.close(resolve));
     }
 });

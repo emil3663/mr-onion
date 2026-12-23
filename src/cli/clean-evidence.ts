@@ -23,12 +23,20 @@ export function cleanupLines(result: CleanupResult): string[] {
     return lines;
 }
 
+/** Item 40: without this run's result saved, a failure that has just come back would look fixed. */
+export const SKIPPED_UNSAVED = "Evidence clean-up skipped: this run couldn't be saved.";
+
 /**
- * With the option, after a run that ran: clears, and logs what it did. Answers `exitCode` as it was, whatever the
- * clean-up did; a clean-up that fails is one line, with the error's code only (its message can name a run's folder).
+ * With the option, after a run that ran and was saved: clears, and logs what it did. Answers `exitCode` as it was,
+ * whatever the clean-up did; a clean-up that fails is one line, with the error's code only (its message can name a
+ * run's folder). A run that couldn't be saved cleans nothing, in one line (item 40).
  */
-export async function cleanEvidenceAfter<Code extends number>(config: CliConfig, exitCode: Code, log: (line: string) => void, clear: () => Promise<CleanupResult> = () => clearOldEvidence(Date.now())): Promise<Code> {
+export async function cleanEvidenceAfter<Code extends number>(config: CliConfig, exitCode: Code, saved: boolean, log: (line: string) => void, clear: () => Promise<CleanupResult> = () => clearOldEvidence(Date.now())): Promise<Code> {
     if (!config.cleanEvidence || !EXITS_THAT_RAN.has(exitCode)) return exitCode;
+    if (!saved) {
+        log(SKIPPED_UNSAVED);
+        return exitCode;
+    }
     try {
         cleanupLines(await clear()).forEach(log);
     } catch (error) {
