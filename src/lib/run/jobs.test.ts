@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 const scratchRoot = mkdtempSync(join(tmpdir(), "mr-onion-jobs-test-"));
 process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
-const { createEmptyProgress, finalizeRunJob, runJobs } = await import("./jobs.ts");
+const { createEmptyProgress, finalizeRunJob, finishRunJob, runJobs } = await import("./jobs.ts");
 const { loadRunRecord } = await import("./persistence.ts");
 // Every module is loaded here, before the first test() is registered: on
 // Node 22 a top-level await between tests lets the file's after() hook run
@@ -148,6 +148,32 @@ test("a finalize that fails before the run has a result still ends the run, fail
     assert.match(job.result?.output ?? "", /^Mr Onion couldn't finish this run's report \(TypeError\)/);
     assert.equal(job.saving, undefined, "nothing was saved, so nothing says it was");
     assert.equal(await loadRunRecord(job.id), null);
+});
+
+// Phase 49 (on 9258636): the line the run's end prints, under `mr-onion run` into the CI log. A report step that fails
+// before there is a result can quote what the page printed, never redacted: only its code or name is said. A failed
+// save keeps its message (a path under the runs folder, nothing from the page).
+test("a report step that fails says only its code, never its message; a failed save still says why (finishRunJob)", async () => {
+    const lines: string[] = [];
+    const realError = console.error;
+    console.error = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+    try {
+        const SECRET = "page-said-hunter2-SECRET";
+        const leaky = makeJob({ outputChunks: [{ toString: () => { throw new Error(`the page printed ${SECRET}`); } }] });
+        await finishRunJob(leaky as never);
+        const unsaved = makeJob();
+        mkdirSync(process.env.MRONION_RUNS_ROOT!, { recursive: true });
+        await writeFile(join(process.env.MRONION_RUNS_ROOT!, unsaved.id), "not a folder", "utf8");
+        await finishRunJob(unsaved as never);
+
+        assert.equal(lines.length, 2, lines.join("\n"));
+        assert.ok(!lines.join("\n").includes(SECRET), `the secret reached stderr: ${lines[0]}`);
+        assert.equal(lines[0], `Mr Onion: run ${leaky.id}'s report couldn't be finished (Error), so it wasn't saved.`);
+        assert.match(lines[1], new RegExp(`^Mr Onion: run ${unsaved.id} couldn't be saved: E[A-Z]+: .*${unsaved.id}`), "a failed save says why");
+    } finally {
+        console.error = realError;
+        runJobs.clear();
+    }
 });
 
 // --- Phase 36 TFP-125: a suite with nothing to run is not a failed run ------

@@ -222,21 +222,12 @@ export async function finalizeRunJob(job: RunJob) {
     try {
         await finalizeRunJobUnredacted(job);
     } catch (error) {
-        // Phase 49 (Gate B finding 1): a failure before the run had a result would leave it "running" for good, so
-        // `mr-onion run` waited forever and the clean-up never ran. It ends failed, unsaved (no job.saving), and says
-        // only the error's code: its message could hold what the page printed, which was never redacted.
+        // Gate B finding 1: with no result the run stayed "running" for good (`mr-onion run` waited forever, no clean-up
+        // ran). It ends failed and unsaved (no job.saving), naming only the error's code (codeOf).
         if (!job.result) {
-            const code = (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.name : "unknown");
             job.finishedAt ??= Date.now();
-            job.result = {
-                runId: job.id,
-                runStatus: "failed",
-                passed: false,
-                output: `Mr Onion couldn't finish this run's report (${code}), so it wasn't saved.`,
-                producedBy: job.producedBy,
-                duration: job.finishedAt - job.createdAt,
-                progress: job.progress,
-            };
+            const output = `Mr Onion couldn't finish this run's report (${codeOf(error)}), so it wasn't saved.`;
+            job.result = { runId: job.id, runStatus: "failed", passed: false, output, producedBy: job.producedBy, duration: job.finishedAt - job.createdAt, progress: job.progress };
             job.status = "failed";
             job.process = null;
         }
@@ -245,6 +236,22 @@ export async function finalizeRunJob(job: RunJob) {
         job.redactions = [];
     }
 }
+
+/**
+ * The run's end, which the executor doesn't wait for. Item 40: a failure is said here, never unhandled (under `mr-onion
+ * run` that is a crash, exit 2). A failed save's message is a path under the runs folder; before a save, a message can
+ * quote what the page printed, never redacted, into the CI log, so only its code or name is said.
+ */
+export async function finishRunJob(job: RunJob) {
+    await finalizeRunJob(job).catch((error: unknown) => {
+        console.error(job.saving
+            ? `Mr Onion: run ${job.id} couldn't be saved: ${error instanceof Error ? error.message : String(error)}`
+            : `Mr Onion: run ${job.id}'s report couldn't be finished (${codeOf(error)}), so it wasn't saved.`);
+    });
+}
+
+/** An error's code, or its name: never its message. */
+const codeOf = (error: unknown) => (error as NodeJS.ErrnoException)?.code ?? (error instanceof Error ? error.name : "unknown");
 
 // Second, independent layer: the assembled result is scrubbed once more as a
 // whole, and any storageState key dropped, right before it is exposed or

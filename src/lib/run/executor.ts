@@ -7,7 +7,7 @@ import { randomUUID } from "crypto";
 import { mkdir, readdir, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import type { ContentProfile } from "@/lib/generate/mock/types";
-import { buildRunSnapshot, createEmptyProgress, plannedPlaceholders, finalizeRunJob, runJobs } from "@/lib/run/jobs";
+import { buildRunSnapshot, createEmptyProgress, plannedPlaceholders, finishRunJob, runJobs } from "@/lib/run/jobs";
 import { proxySecrets, runEnv } from "@/lib/run/child-env";
 import { authDirFor, prepareRunLogin, removeAuthState, removeStaleAuthDirs, STORAGE_STATE_ENV_VAR } from "@/lib/run/auth";
 import type { LoginConfig } from "@/lib/run/auth";
@@ -431,11 +431,7 @@ export async function startRunJob(
                     await requestCap.close();
                 }
                 void removeAuthState(authDir);
-                // Phase 49 item 40: a save that fails is said here, not left unhandled (under `mr-onion run`, an
-                // unhandled rejection is a crash, exit 2). The run's result stays in memory; job.saving tells whoever waits.
-                void finalizeRunJob(job).catch((error: unknown) => {
-                    console.error(`Mr Onion: run ${job.id} couldn't be saved: ${error instanceof Error ? error.message : String(error)}`);
-                });
+                void finishRunJob(job);
             });
     };
     if (first) first.on("close", onClose);
