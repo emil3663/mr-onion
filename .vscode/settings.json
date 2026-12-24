@@ -39,6 +39,7 @@
   // Editor
   "files.exclude": {
     "**/.next": true,
+    "**/.next-app": true,
     "**/test-results": true,
     "**/.playwright-runs": true,
     "**/runs": false,
@@ -50,12 +51,14 @@
   "search.exclude": {
     "**/node_modules": true,
     "**/.next": true,
+    "**/.next-app": true,
     "**/test-results": true,
     "**/artifacts/allure-report": true,
     "**/artifacts/allure-results": true
   },
   "files.watcherExclude": {
     "**/.next/**": true,
+    "**/.next-app/**": true,
     "**/node_modules/**": true,
     "**/artifacts/allure-results/**": true,
     "**/artifacts/allure-report/**": true,
