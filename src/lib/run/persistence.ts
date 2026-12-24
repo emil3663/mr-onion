@@ -180,7 +180,24 @@ export function recordRunVerdict(runId: string, verdict: RunVerdict): Promise<bo
  * it. Returns the rewritten artifact map so the caller's in-memory job can
  * stay consistent with the moved files for the rest of this process's life.
  */
-export async function persistRunJob(
+export function persistRunJob(job: RunJob): Promise<Record<string, PersistedArtifactFile>> {
+    // Added before anything is awaited, so there is no moment between the run's final status and its save; removed
+    // once the save ends either way, before the caller's afterSaved asks for a clean-up (TFP-331).
+    savesNow.add(job.id);
+    return persistRunJobNow(job).finally(() => savesNow.delete(job.id));
+}
+
+const saveState = globalThis as typeof globalThis & { __mrOnionSavesUnderWay?: Set<string> };
+const savesNow = (saveState.__mrOnionSavesUnderWay ??= new Set<string>());
+
+/**
+ * TFP-331 (Phase 49, review item 54): whether a run's save is under way in this process. Its status is final before
+ * its run.json is written, so the evidence clean-up waits while one is, or it judges without that result. Kept on
+ * globalThis, as the record queues are.
+ */
+export const saveUnderWay = () => savesNow.size > 0;
+
+async function persistRunJobNow(
     job: RunJob
 ): Promise<Record<string, PersistedArtifactFile>> {
     if (!job.result) {

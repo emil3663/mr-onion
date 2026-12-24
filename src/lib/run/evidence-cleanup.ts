@@ -20,7 +20,7 @@ import { join } from "path";
 import { mkdir, readFile } from "fs/promises";
 import { originOf } from "@/lib/ownership/confirmation";
 import { runJobs } from "@/lib/run/jobs";
-import { isValidRunId, RUNS_ROOT } from "@/lib/run/persistence";
+import { isValidRunId, RUNS_ROOT, saveUnderWay } from "@/lib/run/persistence";
 import { NOT_READ, RUN_STARTED, TURNED_OFF } from "@/lib/run/cleanup-reasons";
 import { applyDecisions, decideRetention, summarizeRetention, type CleanupResult } from "@/lib/run/retention";
 import { readSavedRuns } from "@/lib/run/saved-run-reader";
@@ -165,7 +165,8 @@ const stopForRunOrOff = async () => {
 const recordResult = (result: CleanupResult, now: number) =>
     changeApproval((current) => (current.state === "waiting" ? null : { ...current, lastCleanup: { at: new Date(now).toISOString(), ...result } }));
 
-const runGoing = () => [...runJobs.values()].some((job) => job.status === "queued" || job.status === "running");
+/** TFP-331 (review item 54): a run is going until its save has ended, as its status is final before it is saved. */
+const runGoing = () => saveUnderWay() || [...runJobs.values()].some((job) => job.status === "queued" || job.status === "running");
 
 /**
  * Runs `work` as the one clean-up, or answers busy: while another clean-up works, or while a run is going. Taken
@@ -176,7 +177,7 @@ async function asTheOneCleanup<T>(work: () => Promise<T>, { askAgain = false } =
         if (askAgain) state.askedAgain = true;
         return { outcome: "busy", reason: "Another clean-up is working; try again in a moment." };
     }
-    if (runGoing()) return { outcome: "busy", reason: "A run is going; evidence is cleared only once it has finished." };
+    if (runGoing()) return { outcome: "busy", reason: "A run is going; evidence is cleared only once it has finished and been saved." };
     state.working = true;
     try {
         return await work();

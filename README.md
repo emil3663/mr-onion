@@ -104,7 +104,7 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   answers 200 with what went, and says so if that couldn't be recorded. `{ action: "turn-off" }` turns it off, kept in the file;
   `{ action: "not-now" }` hides the card until the server restarts.
 - Once on, it runs after a run started from the app is saved, at most once
-  a day. One at a time, and never while a run is going: a run that starts
+  a day. One at a time, and never while a run is going or being saved: a run that starts
   during one, or "Turn off", stops it before its next run, and the result
   says it stopped early. Stopped for a run, it stays due and carries on
   after the next saved run. A failure of its own never fails the run. `mr-onion run` never cleans up on the app's
