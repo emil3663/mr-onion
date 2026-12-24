@@ -139,18 +139,18 @@ const recordQueues = globalThis as typeof globalThis & { __mrOnionRunRecordQueue
 const queues = recordQueues.__mrOnionRunRecordQueues ?? (recordQueues.__mrOnionRunRecordQueues = new Map());
 
 /**
- * Gate B code review, finding 3: one change to a run's record at a time, in this server, each started once the last
- * has finished, so each reads what the last wrote. A pin, a verdict, a first view, and the clean-up's read, delete and
- * mark of one run go through it. Kept on globalThis, as runJobs is. Within one process only: the app and a
- * `mr-onion run` on the same data folder are not kept apart by it.
- */
-/**
  * TFP-330: how many changes to saved runs have ended (a run saved, a pin, a verdict, a clear's delete and mark). A count
  * asked after one never shares a read of the saved runs begun before it (saved-runs-remembered.ts). On globalThis, as
  * a dev server can load this file more than once.
  */
 export const runRecordChanges = ((globalThis as { __mrOnionRunRecordChanges?: { ended: number } }).__mrOnionRunRecordChanges ??= { ended: 0 });
 
+/**
+ * Gate B code review, finding 3: one change to a run's record at a time, in this server, each started once the last
+ * has finished, so each reads what the last wrote. A pin, a verdict, a first view, and the clean-up's read, delete and
+ * mark of one run go through it. Kept on globalThis, as runJobs is. Within one process only: the app and a
+ * `mr-onion run` on the same data folder are not kept apart by it.
+ */
 export function onRunRecord<T>(runId: string, work: () => Promise<T>): Promise<T> {
     const key = runId.toLowerCase();
     const result = (queues.get(key) ?? Promise.resolve()).then(work, work).finally(() => {
