@@ -6,8 +6,10 @@ indexes them all.
 
 **Versioning** (TFP-257, decided 2026-10-27): semantic versioning, below 1.0
 while the report format can still change. The minor version goes up when a
-phase completes; the patch version for fixes between phases. 1.0 comes when
-the report and the CI command are declared stable, after Phase 47.
+phase completes; the patch version for fixes between phases. 1.0 waits for
+the whole build order and the login page set (amended 2026-12-24;
+`docs/decisions/product-roadmap.md`, "1.0 waits for all of it"). A stable
+report and CI command are still needed for it, but no longer enough.
 
 ## [Unreleased]
 
