@@ -409,6 +409,24 @@ does where the record is silent**
     page would be wrong. A clear, a clean-up and a pin each end the
     sharing; the read under way still answers those who asked before.
 
+**Added before TFP-329 (planning session, 2026-12-24)**
+59. **What the screens say while they work,** now that a count takes about
+    a second. A message shows only once a step has taken 0.3 seconds, so
+    quick steps don't flicker:
+
+    | Step | Message |
+    |---|---|
+    | Site lookup opens, first approval waiting | "Counting old evidence..." under the search box |
+    | That count fails | "Old evidence couldn't be counted." with "Try again" |
+    | A site's first click | "Checking what would be removed..." |
+    | A site's second click | "Removing evidence from <n> runs..." |
+    | "Clean up now and keep it on" | "Checking, then removing evidence from <n> runs..." |
+    | After either | "Updating the numbers..." |
+    | Any of these past 10 seconds | adds "This can take a few minutes. You can leave this page open." |
+
+    The button pressed shows it is busy and can't be pressed twice. A
+    failure replaces the message; it never stays beside one.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
@@ -795,10 +813,7 @@ older repeats of unfixed failures. It needs the approval too.
 - **Problem it solves:** the owner couldn't tell whether Site lookup was
   counting, deleting or stuck, and it repeated the same slow count.
 - **Scope:**
-  - words for each step, announced once: "Counting old evidence...";
-    "Checking what would be removed..." (a site's first click); "Removing
-    evidence from <n> runs..."; "Updating the numbers...". After 10
-    seconds one more line: "This can take a few minutes.";
+  - words for each step, announced once, as item 59;
   - the line under the search box shows that it is counting, and says so
     when the count fails. It shows nothing once the clean-up is on or off,
     or after "Not now", and then asks for no count;
@@ -824,6 +839,12 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-330 — An index of the saved runs, in memory
 
+- **Status:** Done and verified (planning session, 2026-12-24, on
+  `22215fc`; PR #182). On the real folder, in `npm run dev` after a page:
+  the first count 2.9 s, a repeated one 0.6 to 0.7 s, one site 0.6 to
+  0.8 s. All 366 daily and 252 one-site decisions are the same with and
+  without the remembered copy. Its review found one more change that must
+  end the sharing (item 58): a run being saved.
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `storage`, `performance`
 - **Problem it solves:** finding one site's runs, or judging what can go,
   reads every report in full. It gets slower with every run saved.
