@@ -104,12 +104,12 @@ async function lookUp(page: Page | Locator, url: string): Promise<Locator> {
     return results;
 }
 
-/** The run form's Base URL, filled once React has hydrated it. Filled before, the server's input takes the text and
- *  hydration then writes its default in as well ("http://127.0.0.1:3001/http://localhost:3000"): the first case of a
- *  cold run, its page loaded through the slow proxy, saw it every time. */
+/** The run form's Base URL, filled as soon as it is there, hydrated or not. Before D53's fix (TFP-306) hydration wrote
+ *  the default in as well ("http://127.0.0.1:3001/http://localhost:3000"): the first case of a cold run, its page
+ *  loaded through the slow proxy, saw it every time, so this waited for hydration. It no longer does, so a fill that
+ *  lands before hydration here can also catch D53 coming back; header-ui's D53 cases are the ones that always do. */
 async function fillBaseUrl(page: Page, value: string) {
     const field = page.getByLabel("Base URL");
-    await expect.poll(() => field.evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactFiber")))).toBe(true);
     await field.fill(value);
     await expect(field).toHaveValue(value);
 }

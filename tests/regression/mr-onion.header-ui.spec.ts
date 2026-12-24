@@ -275,15 +275,20 @@ for (const first of ["Base URL", "What do you want to test?"] as const) {
             const order = first === "Base URL" ? (["Base URL", "What do you want to test?"] as const) : (["What do you want to test?", "Base URL"] as const);
             for (const label of order) await page.getByLabel(label).fill(typed[label]);
             await isHydrated(page);
-            const seen = {
+            // The fiber key is set as hydration renders; the kept state is written after it commits, so on a slowed CPU it
+            // can lag (fresh-context review, Gate B). Read until it settles, for up to 15 s: a joined value or a state
+            // never kept doesn't, so it is still a miss.
+            const want = { url: typed["Base URL"], description: typed["What do you want to test?"], keptUrl: typed["Base URL"], keptDescription: typed["What do you want to test?"] };
+            const read = async () => ({
                 url: await page.getByLabel("Base URL").inputValue(),
                 description: await page.getByLabel("What do you want to test?").inputValue(),
                 keptUrl: await kept(page, "baseUrl"),
                 keptDescription: await kept(page, "description"),
-            };
+            });
+            let seen = await read();
+            for (const until = Date.now() + 15_000; JSON.stringify(seen) !== JSON.stringify(want) && Date.now() < until; seen = await read()) await page.waitForTimeout(200);
             await page.getByRole("button", { name: "This site's confirmation and settings", exact: true }).click();
             const searched = await page.getByRole("dialog", { name: "Site lookup" }).getByLabel("Site URL").inputValue();
-            const want = { url: typed["Base URL"], description: typed["What do you want to test?"], keptUrl: typed["Base URL"], keptDescription: typed["What do you want to test?"] };
             if (JSON.stringify(seen) !== JSON.stringify(want) || searched !== typed["Base URL"]) missed.push(`try ${time}: ${JSON.stringify({ ...seen, searched })}`);
             await context.close();
         }
