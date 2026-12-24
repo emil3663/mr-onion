@@ -395,6 +395,20 @@ does where the record is silent**
     - **A tester shouldn't be on development mode at all.** The README
       tells them to run `npm run dev`. TFP-332.
 
+**Added while TFP-330 was built (planning session, 2026-12-24)**
+57. **Accepted, two changes to its design:**
+    - **batches are cut by time, 10 ms, not by 50 runs,** which held the
+      server up to 86 ms. Another request now waits about 65 ms during a
+      read;
+    - **a report changed less than a second ago isn't remembered.** Windows
+      moves change times in ticks of a few milliseconds, so an edit within
+      one tick could keep the same key.
+58. **A count asked for after a delete must not share a read that began
+    before it.** Shared, it would show evidence that has just been removed.
+    Nothing would be deleted wrongly, as deletes read the disk, but the
+    page would be wrong. A clear, a clean-up and a pin each end the
+    sharing; the read under way still answers those who asked before.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
@@ -877,6 +891,11 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-332 — Start Mr Onion as built, not in development mode
 
+- **Status:** Done and verified (planning session, 2026-12-24, on
+  `e137db6`; PR #180), with one addition before it merges: VS Code's
+  excludes name `.next-app` as they do `.next`. It builds into its own
+  folder, so the regression suite can build while it runs. About 25
+  seconds to start, 75 the first time.
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `performance`, `docs`
 - **Problem it solves:** the README starts Mr Onion with `npm run dev`,
   which is for working on its code. Its counts are about three times

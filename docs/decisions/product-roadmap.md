@@ -417,7 +417,7 @@ Planned 2026-10-15 as `post-phase-42-review-plan.md` (R1 to R6).
 6. the APG patterns, with INP;
 7. the rest of accessibility and security Standard, then the login page
    set's read-only half (D94, 2026-12-24);
-8. failure triage;
+8. failure triage, then the other browsers (D98, 2026-12-24);
 9. D27, Mr Onion measured against an outside QA tool on local Toolshop,
    once Standard is complete;
 10. D28, a security sweep of the model-code paths;
@@ -436,8 +436,8 @@ based; a full desktop app (D97) is looked at again for 1.0.
 
 **1.0 waits for all of it (Emil, 2026-12-24).** 1.0 isn't released until
 the areas are built out: every item above still open (5 to 9, 12 to 17),
-the login page set (D94) and the other browsers (D98, proposed after
-item 8). Until then each finished phase is a 0.x
+the login page set (D94) and the other browsers (D98, after item 8).
+Until then each finished phase is a 0.x
 release. This replaces the earlier meaning, "when the report and the CI
 command are declared stable": that is still needed, but no longer enough.
 The 1.0 readiness record is written near the end, to check each area
