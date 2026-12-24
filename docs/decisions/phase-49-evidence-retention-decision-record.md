@@ -10,14 +10,14 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
 below. In progress: TFP-325 to TFP-328 done; Gate A passed (planning
 session, 2026-12-23). Gate B's suites and first real clean-up passed, and
-its walkthrough added TFP-329 and TFP-330 (2026-12-24).**
+its walkthrough added TFP-329 to TFP-331 (2026-12-24).**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
   planning session, and the screens were approved the same day.
 - Decisions 8 and 9 were the planning session's proposals, accepted by the
   owner the same day with the acceptance criteria and tickets.
-- Tickets TFP-325 to TFP-330 (highest before: TFP-324).
+- Tickets TFP-325 to TFP-331 (highest before: TFP-324).
 
 ## Review before building (2026-12-22)
 
@@ -344,6 +344,41 @@ does where the record is silent**
     267, mostly Mr Onion's own test runs, some model-written. Nothing to
     fix here. What is missing is an index across runs, TFP-330.
 
+**Added at TFP-330's design review (planning session, 2026-12-24, on
+`5d98d5a`)**
+50. **Measured, read only, on the real folder** (3,779 runs, 232 MB of
+    reports, 366 runs with evidence), in a plain Node script: one full read
+    takes 2 s on a quiet machine and 6 to 8 s on a busy one; checking only
+    each report's size and time, under 0.6 s. The folder and link checks
+    are the largest part, about 40%. A virus scan is not the main cost.
+51. **Not explained yet:** the same count took 23 to 27 seconds in the
+    owner's app, alone, with `npm run dev`. The script and the production
+    build don't show that. It is measured in `npm run dev` before TFP-330
+    is built, so the fix is judged where the owner waits.
+52. **Item 48 is confirmed:** the browser's six-connection limit. The
+    lookups were asked for at once, sent only when a count ended, and
+    answered in milliseconds. Closing the window must cancel its requests,
+    a page must ask for one count at a time, and counts must be fast, since
+    a second tab shares the same six connections.
+53. **The index is kept in memory, not in a file.** The review found that a
+    stale index could remove the last evidence of an open failure (what a
+    run still holds is only on the disk, not in its report) or clear
+    another site's run. So:
+    - **the counts on the screens** use a remembered copy of each report's
+      fields, taken again when that report's details change. The list of
+      runs and what evidence is on the disk are read fresh every time;
+    - **anything that deletes never uses the remembered copy.** Approving,
+      the daily clean-up, a site's clear and the command read every report
+      and folder fresh, as today. If the set differs from what the card
+      showed, nothing is removed (item 9).
+    - The cost: a delete still starts with one full read, and so does the
+      first count after a restart. A saved index file, which would fix
+      that, is D95.
+54. **A run counts as finished before it is saved** (the review's finding
+    9; confirmed in `jobs.ts`). A clean-up in that moment doesn't see the
+    run, so a failure that has just come back can look fixed: item 40's
+    fault, in the app. TFP-331.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
@@ -603,6 +638,10 @@ older repeats of unfixed failures. It needs the approval too.
 
 ## Related, deferred (not this phase)
 
+- **D95: a saved index file,** so the first count after a restart, and the
+  command, don't read every report (review item 53).
+- **D93: Mr Onion's own speed** as its data grows, beyond saved runs
+  (Emil, 2026-12-24).
 - **D87: a pin button** and a list of a site's runs. The API can pin today.
 - **D88: a setting for the 30 days.** Only if someone needs another limit.
 - **D89: deleting whole runs.** Reports and suites are about 300 MB of this
@@ -736,10 +775,10 @@ older repeats of unfixed failures. It needs the approval too.
   - the card uses the line's count. The approval still judges again and
     removes nothing if the set has changed (review item 9);
   - after a clear, the page is updated from one read, not three;
-  - closing the lookup window, or searching another site, stops waiting
-    for the old one's requests; counts asked for at the same moment share
-    one read on the server; and the site's own details show as each
-    arrives, never waiting for a count (item 48).
+  - closing the lookup window, or searching another site, cancels its
+    requests; a page has one all-sites count under way at most, and none
+    when the clean-up is on; and the site's own details show as each
+    arrives, never waiting for a count (items 48 and 52).
 - **Deliverables:** the screens, regression cases with a slowed reply.
 - **Acceptance criteria:**
   - no click that takes over a second leaves the screen unchanged;
@@ -753,44 +792,63 @@ older repeats of unfixed failures. It needs the approval too.
   - the screen checklist (`QUALITY_GATES.md` §4), then the owner's look.
 - **Dependencies:** TFP-330.
 
-### TFP-330 — An index of the saved runs
+### TFP-330 — An index of the saved runs, in memory
 
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `storage`, `performance`
 - **Problem it solves:** finding one site's runs, or judging what can go,
   reads every report in full. It gets slower with every run saved.
-- **Proposed design (planning session, 2026-12-24; to be reviewed against
-  the code and measured before it is built):**
-  - one file in `RUNS_ROOT` with a short entry for each run: its site,
-    suite, finish time, pin, archived or not, each test's title, browser
-    and status, what its evidence holds, and the size and modified time of
-    the `run.json` it was read from;
-  - **the reports stay the truth.** The index is a copy that can be thrown
-    away: missing, unreadable or an older version, it is rebuilt. An entry
-    whose `run.json` has another size or time is read again, and so is a
-    run that isn't in it;
-  - one site's lookup reads only that site's entries;
-  - **nothing is deleted on the index's word.** Each run is read again just
-    before it is cleared (review item 8), and so is each run the rule
-    relied on to call its failures fixed or to hold newer evidence;
-  - no API answer lists it: Phase 46 Decision 1 stays.
-- **Rejected:** a folder for each site, which moves every saved run and
-  breaks the links and citations to them; and a database, a second truth
-  to keep in step with the reports, for one tester's folder.
-- **Attacks, each red first:** an index that says a run is unpinned, fixed,
-  or another site's when its report says otherwise; an entry for a run
-  that is gone; a truncated index; a `run.json` changed with the same size;
-  two saves at once; the command and the app on one folder.
-- **Deliverables:** the index and its rebuild; `readSavedRuns`,
-  `listRunRecords`' callers that only need the summary, and the saves,
-  pins and clears that change a run; tests; the living docs.
+- **Design (amended 2026-12-24 by its review, items 50 to 53):** in this
+  order, each step measured:
+  1. **the reader:** the real path of `RUNS_ROOT` is looked up once for
+     each read, not once for each run. No check before a delete is
+     dropped;
+  2. **one read shared** by counts that ask while it is going;
+  3. **the remembered fields:** the ones the rule and the lookups read,
+     stored as the report has them, never a value worked out from them.
+     Keyed on the report's size, modified time, change time and file id,
+     shown by a test to work on Windows. A read error is never remembered,
+     and still blocks the clean-up (item 19);
+  4. `savedSuitesOf` uses it too. `--baseline latest` runs in its own
+     process and stays as it is, but no longer opens every file at once.
+- **Rejected:** an index file now (D95): a second copy on the disk that can
+  be stale, shared by two processes, to save one read after a restart; a
+  folder for each site, which moves every run and breaks the links to them;
+  a database, a second truth to keep in step.
+- **Attacks, each red first:**
+  - with a count remembered, the newest evidence of an open failure is
+    removed by hand: the older run's evidence stays;
+  - with a count remembered, a report changes to pinned, to failing again
+    or to another site: a delete follows the report;
+  - a report replaced with the same size and modified time is read again;
+  - a saved run removed by hand no longer counts;
+  - a report that can't be read, after it was remembered: nothing is
+    cleared.
 - **Acceptance criteria:**
-  - on a copy of this folder's reports, the decisions with the index are
-    identical to those without it, run by run;
-  - the time for a count and for one site, before and after, first and
-    repeated, measured on the real folder. The target is set from the
-    measurement, before the build;
-  - deleting the index loses nothing but time.
-- **Dependencies:** TFP-326.
+  - on a copy of this folder's reports, the decisions are identical with
+    and without the remembered copy, run by run;
+  - no code path that deletes reads the remembered copy, shown by a test;
+  - **the targets, set before the build, in `npm run dev` on this machine
+    and folder:** a repeated count and one site's count within 2 seconds;
+    the first after a restart within 10. If they aren't met, the reason is
+    reported and the owner decides; the targets aren't changed;
+  - **a test that catches the slowness coming back** (Emil, 2026-12-24):
+    with thousands of made-up saved runs in a temporary folder, a repeated
+    count opens no unchanged report, and counts asked for together make
+    one read. It counts reads, not seconds. The rest of Mr Onion's own
+    speed is D93.
+- **Dependencies:** TFP-326, and item 51's measurement.
+
+### TFP-331 — A run is going until it is saved
+
+- **Phase:** 49 · **Priority:** P1 · **Labels:** `bug`, `storage`
+- **Problem it solves:** item 54: a clean-up can judge without the newest
+  result.
+- **Scope:** the clean-up waits while any run's save is under way. A run
+  whose save failed doesn't block it for good.
+- **Acceptance criteria:** red first, a clean-up asked for while another
+  run is being saved removes nothing until that run is saved, then follows
+  its result; after a failed save, clean-ups still work.
+- **Dependencies:** none.
 
 ## Recommended Execution Order
 
@@ -803,9 +861,10 @@ older repeats of unfixed failures. It needs the approval too.
 6. TFP-328
 7. Gate B: the suites, the pins and the first real clean-up (done
    2026-12-24)
-8. TFP-330: measured and its design reviewed first, then built
-9. TFP-329
-10. Gate B's reviews, suites and nightly again, on the final code
+8. TFP-331
+9. TFP-330: item 51 measured first, then built
+10. TFP-329
+11. Gate B's reviews, suites and nightly again, on the final code
 
 ## Suggested Milestone Gates
 

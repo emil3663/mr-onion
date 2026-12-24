@@ -46,6 +46,9 @@ build is next, starting with a review of the record against the code.
    inputs), what counts as breaking afterwards, and which open items block
    1.0. Emil decides there whether D1 to D3 and Phase 44 come before or
    after 1.0.
+   **Changed 2026-12-24 (Emil):** 1.0 comes after the whole build order and
+   the login page set (D94), so this record is written near the end
+   (`product-roadmap.md`, "1.0 waits for all of it").
 4. Then the roadmap's order: D1 (SEO Standard), D2 with D9 (APG patterns,
    INP), D3 (the rest of accessibility and security Standard), failure
    triage, D27 (an outside QA tool comparison), Phase 44 (scenario gaps).

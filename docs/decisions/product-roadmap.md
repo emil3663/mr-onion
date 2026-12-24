@@ -415,18 +415,29 @@ Planned 2026-10-15 as `post-phase-42-review-plan.md` (R1 to R6).
    2026-12-22);
 5. the SEO Standard set;
 6. the APG patterns, with INP;
-7. the rest of accessibility and security Standard;
+7. the rest of accessibility and security Standard, then the login page
+   set's read-only half (D94, 2026-12-24);
 8. failure triage;
 9. D27, Mr Onion measured against an outside QA tool on local Toolshop,
    once Standard is complete;
 10. D28, a security sweep of the model-code paths;
 11. Phase 45;
 12. Phase 44;
-13. authenticated and active security;
+13. authenticated and active security, with the login page set's other
+    half (D94);
 14. Comprehensive negative tests;
 15. Comprehensive SEO;
 16. all-areas runs;
-17. load testing.
+17. load testing, and with it Mr Onion's own speed (D93, 2026-12-24).
+
+**1.0 waits for all of it (Emil, 2026-12-24).** 1.0 isn't released until
+the areas are built out: every item above still open (5 to 9, 12 to 17)
+and the login page set (D94). Until then each finished phase is a 0.x
+release. This replaces the earlier meaning, "when the report and the CI
+command are declared stable": that is still needed, but no longer enough.
+The 1.0 readiness record is written near the end, to check each area
+against its own record's acceptance criteria and to settle the smaller
+open items.
 
 **Amended 2026-11-21 (owner):** Phase 45 (11) moves up to next, with D29
 (4) straight after it. Why: since 0.5.0 nothing model-written runs
@@ -528,7 +539,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 and TFP-330 added)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 to TFP-331 added)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a
@@ -537,7 +548,7 @@ approves the first clean-up, at most once a day. One site's evidence can be
 cleared on purpose, after a warning. `mr-onion run` cleans up only if its
 configuration says so. Record:
 `phase-49-evidence-retention-decision-record.md`; tickets TFP-325 to
-TFP-330; Gate A after TFP-326, Gate B at the end.
+TFP-331; Gate A after TFP-326, Gate B at the end.
 
 ## Sequencing note
 
