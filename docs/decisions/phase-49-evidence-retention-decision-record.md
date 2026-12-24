@@ -10,14 +10,14 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
 below. In progress: TFP-325 to TFP-328 done; Gate A passed (planning
 session, 2026-12-23). Gate B's suites and first real clean-up passed, and
-its walkthrough added TFP-329 to TFP-331 (2026-12-24).**
+its walkthrough added TFP-329 to TFP-332 (2026-12-24).**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
   planning session, and the screens were approved the same day.
 - Decisions 8 and 9 were the planning session's proposals, accepted by the
   owner the same day with the acceptance criteria and tickets.
-- Tickets TFP-325 to TFP-331 (highest before: TFP-324).
+- Tickets TFP-325 to TFP-332 (highest before: TFP-324).
 
 ## Review before building (2026-12-22)
 
@@ -378,6 +378,22 @@ does where the record is silent**
     9; confirmed in `jobs.ts`). A clean-up in that moment doesn't see the
     run, so a failure that has just come back can look fixed: item 40's
     fault, in the app. TFP-331.
+55. **Item 51 is explained (2026-12-24): development mode.** Once
+    `npm run dev` has shown a page, React's development code follows every
+    asynchronous step in the server. One count makes about 364,000 of them.
+    On the same folder, quiet, one request at a time: 1.8 s in the
+    production build, 5.4 to 6.6 s in `npm run dev`, 10.4 s each for two at
+    once. The rest of the way to 23 to 27 s is inferred, not measured: a
+    busy machine (about 4 times slower) and five times as many runs with
+    evidence before the clean-up.
+56. **Two changes follow:**
+    - **The reader uses synchronous file calls in small batches,** letting
+      the server answer others between them, so development mode has almost
+      nothing to follow. The checks and their order stay the same.
+      Rejected: a worker thread, more to set up and keep working under
+      Next.js; it is the fallback if the batches miss the targets.
+    - **A tester shouldn't be on development mode at all.** The README
+      tells them to run `npm run dev`. TFP-332.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -799,7 +815,12 @@ older repeats of unfixed failures. It needs the approval too.
   reads every report in full. It gets slower with every run saved.
 - **Design (amended 2026-12-24 by its review, items 50 to 53):** in this
   order, each step measured:
-  1. **the reader:** the real path of `RUNS_ROOT` is looked up once for
+  0. **a trial of the batches first** (item 56), in `npm run dev` after a
+     page has been shown. If they can't meet the targets below on a quiet
+     machine, stop and report;
+  1. **the reader:** synchronous file calls, about 50 runs a batch; no
+     batch holds the server for more than about 50 ms on a quiet machine,
+     and one reader serves both counts and deletes. The real path of `RUNS_ROOT` is looked up once for
      each read, not once for each run. No check before a delete is
      dropped;
   2. **one read shared** by counts that ask while it is going;
@@ -840,6 +861,10 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-331 — A run is going until it is saved
 
+- **Status:** Done and verified (planning session, 2026-12-24, on
+  `302ea9c`; PR #178). Accepted: a clean-up asked for during a save is
+  answered busy and stays due, as during a run; a save that never ends
+  holds clean-ups until a restart, the safe direction.
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `bug`, `storage`
 - **Problem it solves:** item 54: a clean-up can judge without the newest
   result.
@@ -848,6 +873,25 @@ older repeats of unfixed failures. It needs the approval too.
 - **Acceptance criteria:** red first, a clean-up asked for while another
   run is being saved removes nothing until that run is saved, then follows
   its result; after a failed save, clean-ups still work.
+- **Dependencies:** none.
+
+### TFP-332 — Start Mr Onion as built, not in development mode
+
+- **Phase:** 49 · **Priority:** P1 · **Labels:** `performance`, `docs`
+- **Problem it solves:** the README starts Mr Onion with `npm run dev`,
+  which is for working on its code. Its counts are about three times
+  slower there, and every server task pays the same cost (item 55).
+- **Scope:** one command, `npm run app`, that builds and then starts it on
+  `127.0.0.1:3000`, so it can never start an old build. The README's
+  "Start Mr Onion" and the scripts table use it; `npm run dev` stays, named
+  as the one for changing Mr Onion's code. Other docs that tell a tester to
+  use `npm run dev` follow.
+- **Acceptance criteria:**
+  - after a code change, `npm run app` serves the new code;
+  - it listens on this machine only (RUN-43 extended);
+  - the start time is measured and in the README;
+  - what happens if the regression suite builds while it is running is
+    checked, and said or prevented.
 - **Dependencies:** none.
 
 ## Recommended Execution Order
@@ -861,10 +905,11 @@ older repeats of unfixed failures. It needs the approval too.
 6. TFP-328
 7. Gate B: the suites, the pins and the first real clean-up (done
    2026-12-24)
-8. TFP-331
-9. TFP-330: item 51 measured first, then built
-10. TFP-329
-11. Gate B's reviews, suites and nightly again, on the final code
+8. TFP-331 (built and verified 2026-12-24), and item 51's measurement
+9. TFP-332
+10. TFP-330
+11. TFP-329
+12. Gate B's reviews, suites and nightly again, on the final code
 
 ## Suggested Milestone Gates
 

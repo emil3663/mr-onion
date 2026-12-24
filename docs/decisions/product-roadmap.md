@@ -430,9 +430,14 @@ Planned 2026-10-15 as `post-phase-42-review-plan.md` (R1 to R6).
 16. all-areas runs;
 17. load testing, and with it Mr Onion's own speed (D93, 2026-12-24).
 
+**Added straight after step 4 (Emil, 2026-12-24): D96,** an icon that
+starts Mr Onion on Windows, macOS and Linux, with no terminal. It stays web
+based; a full desktop app (D97) is looked at again for 1.0.
+
 **1.0 waits for all of it (Emil, 2026-12-24).** 1.0 isn't released until
-the areas are built out: every item above still open (5 to 9, 12 to 17)
-and the login page set (D94). Until then each finished phase is a 0.x
+the areas are built out: every item above still open (5 to 9, 12 to 17),
+the login page set (D94) and the other browsers (D98, proposed after
+item 8). Until then each finished phase is a 0.x
 release. This replaces the earlier meaning, "when the report and the CI
 command are declared stable": that is still needed, but no longer enough.
 The 1.0 readiness record is written near the end, to check each area
@@ -539,7 +544,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 to TFP-331 added)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 to TFP-332 added)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a
@@ -548,7 +553,7 @@ approves the first clean-up, at most once a day. One site's evidence can be
 cleared on purpose, after a warning. `mr-onion run` cleans up only if its
 configuration says so. Record:
 `phase-49-evidence-retention-decision-record.md`; tickets TFP-325 to
-TFP-331; Gate A after TFP-326, Gate B at the end.
+TFP-332; Gate A after TFP-326, Gate B at the end.
 
 ## Sequencing note
 
