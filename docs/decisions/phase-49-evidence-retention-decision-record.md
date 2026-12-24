@@ -8,15 +8,16 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. In progress: all four tickets done; Gate A passed (planning
-session, 2026-12-23). Gate B is in progress.**
+below. In progress: TFP-325 to TFP-328 done; Gate A passed (planning
+session, 2026-12-23). Gate B's suites and first real clean-up passed, and
+its walkthrough added TFP-329 and TFP-330 (2026-12-24).**
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
   planning session, and the screens were approved the same day.
 - Decisions 8 and 9 were the planning session's proposals, accepted by the
   owner the same day with the acceptance criteria and tickets.
-- Tickets TFP-325 to TFP-328 (highest before: TFP-324).
+- Tickets TFP-325 to TFP-330 (highest before: TFP-324).
 
 ## Review before building (2026-12-22)
 
@@ -291,6 +292,57 @@ does where the record is silent**
     evidence: 145 benchmark runs whose results are committed in
     `benchmarks/2026-09-29/`, and 2 that proved a finished check. The
     planning session's own count gave the same 154.
+
+**Added at the owner's walkthrough (Emil, 2026-12-24, on `96dd4c3`)**
+45. **The first real clean-up worked,** checked on the disk by the planning
+    session: 1,525 runs, 1,295.5 MB, cleared in under two minutes, none
+    left over, and the clean-up is on. rizonetech.com was then cleared on
+    purpose: 2 runs, about 235 MB. All 3,779 reports are still there and
+    the 7 pinned runs kept their evidence. The count had grown from 1,506
+    to 1,525 overnight as runs passed 30 days.
+    `runs/` went from 23,222 files, 2,356,595,601 bytes, to 11,709 files,
+    822,191,726 bytes.
+46. **The wait is too long, and nothing says what is happening** (Emil).
+    Site lookup stayed blank while it counted, "Review" counted again, and
+    neither click on "Clear this site's evidence" said it was working. The
+    planning session's reading of the code:
+    - **There is no index.** Every count, one site's included, reads all
+      3,779 `run.json` files (232 MB) and checks each run's folder. In a
+      sample of 60 runs, what the rule needs was under 1 KB of a report
+      that averages about 60 KB.
+    - **The page repeats it.** Clearing one site makes about seven such
+      reads: two on the search, one for the warning, one before the delete
+      and three after it. For a site with a saved suite, the search
+      (`by-site.ts`) reads every report once more, as `--baseline latest`
+      does (`listRunRecords`).
+    - The line was built expecting about 2 seconds. The first count after
+      a restart took minutes.
+47. **Two tickets, inside this phase:** TFP-330, the index, is the cause;
+    TFP-329, the screens, builds on it. Gate B's reviews, suites and
+    nightly run again on the final code, since both change it.
+48. **The lookup window, opened a second time, said "Looking up the
+    site..." for 2 minutes 17 seconds** (Emil: not acceptable). The first
+    time it opened at once, and the site has no saved suite, so its own
+    lookup reads no reports. **The cause, from the server's log of the
+    walkthrough:** closing the window doesn't stop the counts it started,
+    and a browser sends only six requests to one server at a time, so the
+    second lookup waits behind them. The window also shows nothing until
+    all three of its answers are in. The log:
+    - the site's three lookups took 0.06 to 0.7 seconds every time the
+      server got them, during counts too;
+    - counts finished in groups of six, two groups at 2.3 minutes (2 min
+      18 s), the wait Emil timed, and others at 2.9 and 3.1;
+    - one count alone took 23 to 27 seconds, two at once 50 to 74 seconds,
+      six at once 1.5 to 3.1 minutes: they slow one another down;
+    - the walkthrough asked for 51 counts. Many came in pairs, as `npm run
+      dev` runs a page's loading step twice (React's Strict Mode).
+    Still to be reproduced, as TFP-329's red test.
+49. **A test's section is stored with the test** (asked by Emil). Checked
+    over every saved report, 22,239 tests: all have a section, and all
+    19,534 whose title carries a section code (TFSE, TFAC and so on) are
+    in the matching one. A test in no named section goes to Functional:
+    267, mostly Mr Onion's own test runs, some model-written. Nothing to
+    fix here. What is missing is an index across runs, TFP-330.
 
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
@@ -668,6 +720,78 @@ older repeats of unfixed failures. It needs the approval too.
   the app's approval on, run without the option, loses nothing.
 - **Dependencies:** TFP-325.
 
+### TFP-329 — Say what is happening, and count once
+
+- **Phase:** 49 · **Priority:** P1 · **Labels:** `ui`, `enhancement`
+- **Problem it solves:** the owner couldn't tell whether Site lookup was
+  counting, deleting or stuck, and it repeated the same slow count.
+- **Scope:**
+  - words for each step, announced once: "Counting old evidence...";
+    "Checking what would be removed..." (a site's first click); "Removing
+    evidence from <n> runs..."; "Updating the numbers...". After 10
+    seconds one more line: "This can take a few minutes.";
+  - the line under the search box shows that it is counting, and says so
+    when the count fails. It shows nothing once the clean-up is on or off,
+    or after "Not now", and then asks for no count;
+  - the card uses the line's count. The approval still judges again and
+    removes nothing if the set has changed (review item 9);
+  - after a clear, the page is updated from one read, not three;
+  - closing the lookup window, or searching another site, stops waiting
+    for the old one's requests; counts asked for at the same moment share
+    one read on the server; and the site's own details show as each
+    arrives, never waiting for a count (item 48).
+- **Deliverables:** the screens, regression cases with a slowed reply.
+- **Acceptance criteria:**
+  - no click that takes over a second leaves the screen unchanged;
+  - with a count still going, closing the lookup window and opening it
+    again shows the site's confirmation and settings within a second, as
+    does a second tab;
+  - opening Site lookup and pressing "Review" makes one count, and none
+    when the clean-up is on;
+  - clearing one site makes at most three: the search, the warning and the
+    clear;
+  - the screen checklist (`QUALITY_GATES.md` §4), then the owner's look.
+- **Dependencies:** TFP-330.
+
+### TFP-330 — An index of the saved runs
+
+- **Phase:** 49 · **Priority:** P1 · **Labels:** `storage`, `performance`
+- **Problem it solves:** finding one site's runs, or judging what can go,
+  reads every report in full. It gets slower with every run saved.
+- **Proposed design (planning session, 2026-12-24; to be reviewed against
+  the code and measured before it is built):**
+  - one file in `RUNS_ROOT` with a short entry for each run: its site,
+    suite, finish time, pin, archived or not, each test's title, browser
+    and status, what its evidence holds, and the size and modified time of
+    the `run.json` it was read from;
+  - **the reports stay the truth.** The index is a copy that can be thrown
+    away: missing, unreadable or an older version, it is rebuilt. An entry
+    whose `run.json` has another size or time is read again, and so is a
+    run that isn't in it;
+  - one site's lookup reads only that site's entries;
+  - **nothing is deleted on the index's word.** Each run is read again just
+    before it is cleared (review item 8), and so is each run the rule
+    relied on to call its failures fixed or to hold newer evidence;
+  - no API answer lists it: Phase 46 Decision 1 stays.
+- **Rejected:** a folder for each site, which moves every saved run and
+  breaks the links and citations to them; and a database, a second truth
+  to keep in step with the reports, for one tester's folder.
+- **Attacks, each red first:** an index that says a run is unpinned, fixed,
+  or another site's when its report says otherwise; an entry for a run
+  that is gone; a truncated index; a `run.json` changed with the same size;
+  two saves at once; the command and the app on one folder.
+- **Deliverables:** the index and its rebuild; `readSavedRuns`,
+  `listRunRecords`' callers that only need the summary, and the saves,
+  pins and clears that change a run; tests; the living docs.
+- **Acceptance criteria:**
+  - on a copy of this folder's reports, the decisions with the index are
+    identical to those without it, run by run;
+  - the time for a count and for one site, before and after, first and
+    repeated, measured on the real folder. The target is set from the
+    measurement, before the build;
+  - deleting the index loses nothing but time.
+- **Dependencies:** TFP-326.
+
 ## Recommended Execution Order
 
 1. A fresh-context review of this record against the code, before any code
@@ -677,7 +801,11 @@ older repeats of unfixed failures. It needs the approval too.
 4. Gate A
 5. TFP-327
 6. TFP-328
-7. Gate B
+7. Gate B: the suites, the pins and the first real clean-up (done
+   2026-12-24)
+8. TFP-330: measured and its design reviewed first, then built
+9. TFP-329
+10. Gate B's reviews, suites and nightly again, on the final code
 
 ## Suggested Milestone Gates
 

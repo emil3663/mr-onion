@@ -528,7 +528,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: all four tickets done, Gate B under way 2026-12-23)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 and TFP-330 added)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a
@@ -537,7 +537,7 @@ approves the first clean-up, at most once a day. One site's evidence can be
 cleared on purpose, after a warning. `mr-onion run` cleans up only if its
 configuration says so. Record:
 `phase-49-evidence-retention-decision-record.md`; tickets TFP-325 to
-TFP-328; Gate A after TFP-326, Gate B at the end.
+TFP-330; Gate A after TFP-326, Gate B at the end.
 
 ## Sequencing note
 
