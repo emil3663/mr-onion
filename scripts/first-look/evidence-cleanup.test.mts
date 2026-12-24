@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { firstLookEnv, firstLookRunsFolder, guide, removeFolder, seedSamples, SITES } from "./evidence-cleanup.mts";
+import { firstLookEnv, firstLookRunsFolder, guide, removeFolder, seedSamples, SITES, slowRules, STATES } from "./evidence-cleanup.mts";
 
 // Phase 49 (TFP-327, item 30): the owner's first look runs on a temporary runs folder, never the repo's runs/.
 
@@ -43,7 +44,7 @@ test("the app gets this folder for its data and runs, and the old names can't st
 });
 
 test("each state's samples are written into the folder given, and only there", async () => {
-    for (const state of ["waiting", "unread", "stopped", "nothing"] as const) {
+    for (const state of STATES) {
         const dataDir = mkdtempSync(join(tmpdir(), "mr-onion-first-look-test-"));
         try {
             const runsRoot = firstLookRunsFolder(dataDir, repoRoot);
@@ -106,4 +107,69 @@ test("item 33: the guide sends the owner to Site lookup's line, 'Review' and the
     assert.match(text, /at the bottom/);
     assert.match(text, /"Turn off automatic clean-up"/);
     assert.match(text, /Saved evidence for this site/);
+});
+
+// TFP-329 (item 59): two states for the screens' messages, through a pass-through that holds the app's replies.
+test("TFP-329: 'slow' holds every count, and each delete's status and new numbers, for 12 seconds; nothing else", () => {
+    const slow = slowRules("slow")!;
+    for (const path of ["/api/evidence-cleanup?counts=waiting", "/api/evidence-cleanup", "/api/evidence-cleanup/site?baseUrl=x", "/api/site-suites?baseUrl=x"]) {
+        assert.deepEqual(slow("GET", path), { head: 12_000 }, path);
+    }
+    assert.deepEqual(slow("POST", "/api/evidence-cleanup/site"), { head: 12_000, body: 12_000 });
+    assert.deepEqual(slow("POST", "/api/evidence-cleanup"), { head: 12_000, body: 12_000 });
+    for (const [method, path] of [["GET", "/sites"], ["GET", "/api/site-ownership?baseUrl=x"], ["GET", "/api/site-settings?baseUrl=x"], ["POST", "/api/site-settings"], ["GET", "/_next/static/chunks/a.js"]]) {
+        assert.equal(slow(method, path), null, `${method} ${path}`);
+    }
+});
+
+test("TFP-329: 'count-fails' fails every other count, the first included, so 'Try again' then works; nothing else", () => {
+    const slow = slowRules("count-fails")!;
+    const counts = [1, 2, 3, 4].map(() => slow("GET", "/api/evidence-cleanup?counts=waiting"));
+    assert.deepEqual(counts.map((held) => held?.fail === true), [true, false, true, false]);
+    for (const held of counts) assert.equal(held?.head, 1_500);
+    assert.equal(slow("GET", "/api/evidence-cleanup/site?baseUrl=x"), null);
+    assert.equal(slow("POST", "/api/evidence-cleanup"), null);
+    for (const state of ["waiting", "unread", "stopped", "nothing"] as const) assert.equal(slowRules(state), null, state);
+});
+
+test("TFP-329: the guide says what each new state shows", () => {
+    assert.match(guide("slow", "D:/tmp/x/runs"), /about 12 s/);
+    assert.match(guide("slow", "D:/tmp/x/runs"), /Counting old evidence\.\.\./);
+    assert.match(guide("slow", "D:/tmp/x/runs"), /Updating the numbers\.\.\./);
+    assert.match(guide("count-fails", "D:/tmp/x/runs"), /Old evidence couldn't be counted\." with "Try again"/);
+    assert.match(guide("waiting", "D:/tmp/x/runs"), /slow \| count-fails/);
+});
+
+// TFP-329's fresh-context review: a slowed first look whose port is taken stops before starting the app, and removes
+// its folder, rather than leaving a server on 3012 holding files in it.
+test("TFP-329 review: 'slow' with port 3002 taken starts no app, removes its folder and says why", { timeout: 60_000, skip: process.platform !== "win32" && "Windows only: it asks PowerShell what listens on 3012" }, async () => {
+    const listening3012 = () => {
+        try {
+            return execFileSync("powershell", ["-NoProfile", "-Command", "(Get-NetTCPConnection -LocalPort 3012 -State Listen -ErrorAction SilentlyContinue).OwningProcess"], { encoding: "utf8" }).trim();
+        } catch {
+            return "";
+        }
+    };
+    assert.equal(listening3012(), "", "nothing on 3012 before");
+    const taken = createServer(() => undefined);
+    await new Promise<void>((resolve) => taken.listen(3002, "127.0.0.1", resolve));
+    const before = new Set(readdirSync(tmpdir()).filter((name) => name.startsWith("mr-onion-first-look-")));
+    try {
+        const run = spawn(process.execPath, ["--import", "./scripts/register-node-test-ts-resolver.mjs", "--experimental-strip-types", "scripts/first-look/evidence-cleanup.mts", "slow"], { stdio: ["ignore", "pipe", "pipe"] });
+        let said = "";
+        run.stdout!.on("data", (chunk) => (said += chunk));
+        run.stderr!.on("data", (chunk) => (said += chunk));
+        const code = await new Promise<number | null>((resolve) => run.on("exit", resolve));
+        // Give a leaked `next start` a moment to bind.
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+        const leaked = listening3012();
+        if (leaked) for (const pid of leaked.split(/\s+/)) execFileSync("taskkill", ["/PID", pid, "/T", "/F"]);
+        assert.equal(leaked, "", "no app left running on 3012");
+        assert.notEqual(code, 0);
+        assert.match(said, /3002 is in use/);
+        const left = readdirSync(tmpdir()).filter((name) => name.startsWith("mr-onion-first-look-") && !before.has(name));
+        assert.deepEqual(left, [], "its folder is removed");
+    } finally {
+        await new Promise<void>((resolve) => taken.close(() => resolve()));
+    }
 });
