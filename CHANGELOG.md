@@ -60,6 +60,17 @@ report and CI command are still needed for it, but no longer enough.
 
 ### Fixed
 
+- **The evidence clean-up's counts no longer take seconds,** on Site
+  lookup and the card: each saved report is remembered while it is
+  unchanged on the disk, and the reports are read with the server free to
+  answer others in between. Measured on 3,779 saved runs, once a page had
+  been shown in `npm run dev`: a count took 5.4 to 6.6 s (23 to 27 s was
+  seen on a busy machine); now a repeated one takes 0.6 to 0.7 s, and the
+  first after a start 2.9 s. A count asked after a run is saved, a pin, a
+  clear or a clean-up reads again, never sharing a read begun before it.
+  An approval, a site's clear and the daily clean-up still read every
+  report from the disk. The site lookup's saved suites read the same way,
+  and no longer count a linked run folder (TFP-330).
 - **A run whose report couldn't be finished now ends as failed,** where it
   stayed "running" for good: `mr-onion run` then waited forever (it now
   exits `2`), and the app's evidence clean-up waited on it. The line it

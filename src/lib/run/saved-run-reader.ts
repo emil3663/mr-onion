@@ -1,7 +1,15 @@
 // Phase 49 (TFP-325; split from retention.ts in TFP-326 to stay under 500 lines): reading runs/ for the retention rule.
 // Read only, never following a link, and a read error is never taken for "not there" (review items 2, 5, 19 to 21).
 // retention.ts judges what this reads and deletes; nothing here deletes or writes.
-import { lstat, readdir, readFile, realpath } from "fs/promises";
+//
+// TFP-330 (review items 55 and 56): synchronous file calls, in batches that give the server its turn every
+// BATCH_MS. Once `npm run dev` has shown a page, React's development code follows every asynchronous step in the
+// server; one read of 3,779 runs was 363,882 of them, a few hundred in the step 0 trial. The checks and their order
+// are unchanged.
+// readSavedRuns and readSavedRun always read the disk: every path that deletes uses them. Only counts may use the
+// remembered reports (saved-runs-remembered.ts), through readSavedRunsWith.
+import { lstatSync, readdirSync, readFileSync, realpathSync, type Stats } from "fs";
+import { lstat } from "fs/promises";
 import { join, resolve } from "path";
 import { isValidRunId, RUNS_ROOT, type RunRecord } from "@/lib/run/persistence";
 
@@ -56,32 +64,40 @@ function wellShaped(record: unknown): record is RunRecord {
     return isListOf(execution, (entry) => isObject(entry) && isListOf(entry.artifacts, isObject));
 }
 
-
 /** Review item 19: only a missing file or folder (ENOENT) is "not there"; any other error is thrown, never taken as absent. */
-const ifThere = <T>(read: Promise<T>): Promise<T | null> =>
-    read.catch((error: NodeJS.ErrnoException) => {
+export function ifThere<T>(read: () => T): T | null {
+    try {
+        return read();
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return null;
+        throw error;
+    }
+}
+const lstatSyncIfThere = (path: string): Stats | null => ifThere(() => lstatSync(path));
+/** For the delete's own checks (retention.ts), which stay asynchronous: one look each, not a whole read. */
+export const lstatIfThere = (path: string) =>
+    lstat(path).catch((error: NodeJS.ErrnoException) => {
         if (error?.code === "ENOENT") return null;
         throw error;
     });
-export const lstatIfThere = (path: string) => ifThere(lstat(path));
 
-/** Review item 20: how many runs are read at once, so a big runs/ never runs out of open files (one each at most). */
-const READ_AT_ONCE = 8;
+/** TFP-330: how long one batch may hold the server before it gives others their turn (step 0 trial: 10 ms). */
+const BATCH_MS = 10;
+const nextTurn = () => new Promise<void>((done) => setImmediate(done));
 
 /** Real paths compared as Windows compares them: without regard to case. */
 const samePath = (a: string, b: string) => (process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b);
 
-/** Total size of a folder's files, by lstat, never following a link (a link counts as its own small entry). */
-export async function folderBytes(dir: string): Promise<number> {
-    const entries = (await ifThere(readdir(dir, { withFileTypes: true }))) ?? [];
+function folderBytesSync(dir: string): number {
     let total = 0;
-    for (const entry of entries) {
+    for (const entry of ifThere(() => readdirSync(dir, { withFileTypes: true })) ?? []) {
         const path = join(dir, entry.name);
-        if (entry.isDirectory()) total += await folderBytes(path);
-        else total += (await lstatIfThere(path))?.size ?? 0;
+        total += entry.isDirectory() ? folderBytesSync(path) : (lstatSyncIfThere(path)?.size ?? 0);
     }
     return total;
 }
+/** Total size of a folder's files, by lstat, never following a link (a link counts as its own small entry). */
+export const folderBytes = async (dir: string) => folderBytesSync(dir);
 
 /**
  * Where a file the record lists is under this run's evidence/ now: the part of its path after `<folder>/evidence/`,
@@ -101,25 +117,32 @@ function underEvidence(filePath: string, folder: string, evidenceDir: string): s
 /**
  * The run folder and its evidence/, if each is a real folder where its name says (no link or junction on the way).
  * null when the run folder isn't; evidenceLinked when only evidence/ isn't, so the run's own run.json can still be read.
+ * realRoot: RUNS_ROOT's real path, looked up once for each read (TFP-330), or null when it isn't there.
  */
-async function realFolders(folder: string): Promise<{ runDir: string; evidenceDir: string | null; evidenceLinked: boolean } | null> {
+function realFolders(folder: string, realRoot: string | null): { runDir: string; evidenceDir: string | null; evidenceLinked: boolean } | null {
     const runDir = join(RUNS_ROOT, folder);
-    const realRoot = await ifThere(realpath(RUNS_ROOT));
-    const stats = await lstatIfThere(runDir);
+    const stats = lstatSyncIfThere(runDir);
     if (!realRoot || !stats || stats.isSymbolicLink() || !stats.isDirectory()) return null;
-    if (!samePath((await ifThere(realpath(runDir))) ?? "", join(realRoot, folder))) return null;
+    if (!samePath(ifThere(() => realpathSync(runDir)) ?? "", join(realRoot, folder))) return null;
     const evidenceDir = join(runDir, "evidence");
-    const evidenceStats = await lstatIfThere(evidenceDir);
+    const evidenceStats = lstatSyncIfThere(evidenceDir);
     if (!evidenceStats) return { runDir, evidenceDir: null, evidenceLinked: false };
     const linked = { runDir, evidenceDir: null, evidenceLinked: true };
     if (evidenceStats.isSymbolicLink() || !evidenceStats.isDirectory()) return linked;
-    if (!samePath((await ifThere(realpath(evidenceDir))) ?? "", join(realRoot, folder, "evidence"))) return linked;
+    if (!samePath(ifThere(() => realpathSync(evidenceDir)) ?? "", join(realRoot, folder, "evidence"))) return linked;
     return { runDir, evidenceDir, evidenceLinked: false };
 }
 
+/** How a read gets one run's record: from the disk, or (counts only) from what is remembered. */
+export type RecordSource = (folder: string) => RunRecord | null;
+
+/** TFP-330: run.json files opened, and reads of all saved runs, for the tests that count reads rather than seconds. */
+export const readsMade = { reports: 0, allRuns: 0 };
+
 /** null when run.json is missing, not JSON or shaped wrong; any other read error is thrown (review items 19, 21). */
-async function readRecord(folder: string): Promise<RunRecord | null> {
-    const text = await ifThere(readFile(join(RUNS_ROOT, folder, "run.json"), "utf8"));
+export function readRecordFromDisk(folder: string): RunRecord | null {
+    readsMade.reports += 1;
+    const text = ifThere(() => readFileSync(join(RUNS_ROOT, folder, "run.json"), "utf8"));
     if (!text) return null;
     try {
         const record: unknown = JSON.parse(text);
@@ -130,19 +153,19 @@ async function readRecord(folder: string): Promise<RunRecord | null> {
 }
 
 /** What evidence/ holds for the record. Throws on any read error but a missing file (review item 19). */
-async function readEvidence(record: RunRecord | null, folder: string, evidenceDir: string): Promise<NonNullable<SavedRun["evidence"]>> {
+function readEvidence(record: RunRecord | null, folder: string, evidenceDir: string): NonNullable<SavedRun["evidence"]> {
     const onDisk = new Set<string>();
     let outside = false;
     for (const [artifactId, file] of Object.entries(record?.artifactFiles ?? {})) {
         if (typeof file?.filePath !== "string") continue;
         const path = underEvidence(file.filePath, folder, evidenceDir);
         if (path) {
-            if ((await lstatIfThere(path))?.isFile()) onDisk.add(artifactId);
-        } else if (await lstatIfThere(resolve(file.filePath))) {
+            if (lstatSyncIfThere(path)?.isFile()) onDisk.add(artifactId);
+        } else if (lstatSyncIfThere(resolve(file.filePath))) {
             outside = true;
         }
     }
-    return { bytes: await folderBytes(evidenceDir), onDisk, outside, unreadable: false };
+    return { bytes: folderBytesSync(evidenceDir), onDisk, outside, unreadable: false };
 }
 
 /**
@@ -150,51 +173,101 @@ async function readEvidence(record: RunRecord | null, folder: string, evidenceDi
  * this run's evidence/, and none still on disk outside it (that is a failed move, item 7, never "gone"). Any read
  * error but a missing file means no.
  */
-async function evidenceGone(record: RunRecord | null, folder: string): Promise<boolean> {
+function evidenceGone(record: RunRecord | null, folder: string): boolean {
     if (!record || record.retention === "archived") return false;
     const evidenceDir = join(RUNS_ROOT, folder, "evidence");
     let listed = false;
     for (const file of Object.values(record.artifactFiles ?? {})) {
         if (typeof file?.filePath !== "string") continue;
         if (underEvidence(file.filePath, folder, evidenceDir)) listed = true;
-        else if (await lstatIfThere(resolve(file.filePath))) return false;
+        else if (lstatSyncIfThere(resolve(file.filePath))) return false;
     }
     return listed;
 }
 
-/**
- * One folder of runs/, read only. null when the name isn't a run id or nothing is there. A folder or run.json that
- * can't be read comes back with readError, and evidence that can't be read as unreadable (review item 19).
- */
-export async function readSavedRun(folder: string): Promise<SavedRun | null> {
+/** One folder, read only, with its record from recordOf. Every check but the record's own read is made on the disk. */
+function readOne(folder: string, realRoot: string | null, recordOf: RecordSource): SavedRun | null {
     if (!isValidRunId(folder)) return null;
     try {
-        const folders = await realFolders(folder);
+        const folders = realFolders(folder, realRoot);
         if (!folders) {
             // A link on the way: noted so it's kept and counted as kept, never read through.
-            return (await lstatIfThere(join(RUNS_ROOT, folder))) ? { folder, record: null, linked: true, evidence: null } : null;
+            return lstatSyncIfThere(join(RUNS_ROOT, folder)) ? { folder, record: null, linked: true, evidence: null } : null;
         }
-        const record = await readRecord(folder);
+        const record = recordOf(folder);
         // A linked evidence/ is never read or cleared, but the run's results still count in judging its suite.
         if (!folders.evidenceDir) {
-            const gone = !folders.evidenceLinked && (await evidenceGone(record, folder).catch(() => false));
+            let gone = false;
+            try {
+                gone = !folders.evidenceLinked && evidenceGone(record, folder);
+            } catch {
+                gone = false;
+            }
             return { folder, record, linked: folders.evidenceLinked, evidence: null, ...(gone ? { evidenceGone: true } : {}) };
         }
-        const evidence = await readEvidence(record, folder, folders.evidenceDir).catch(() => ({ bytes: 0, onDisk: new Set<string>(), outside: false, unreadable: true }));
+        let evidence: NonNullable<SavedRun["evidence"]>;
+        try {
+            evidence = readEvidence(record, folder, folders.evidenceDir);
+        } catch {
+            evidence = { bytes: 0, onDisk: new Set<string>(), outside: false, unreadable: true };
+        }
         return { folder, record, linked: false, evidence };
     } catch (error) {
         return { folder, record: null, linked: false, evidence: null, readError: (error as NodeJS.ErrnoException)?.code ?? "unknown" };
     }
 }
 
-/** Every folder of runs/ named as a run id, read only, READ_AT_ONCE at a time (review item 20). */
-export async function readSavedRuns(): Promise<SavedRun[]> {
-    const names = ((await ifThere(readdir(RUNS_ROOT, { withFileTypes: true }))) ?? [])
+const realRootNow = () => ifThere(() => realpathSync(RUNS_ROOT));
+
+/**
+ * One folder of runs/, read from the disk. null when the name isn't a run id or nothing is there. A folder or run.json
+ * that can't be read comes back with readError, and evidence that can't be read as unreadable (review item 19).
+ */
+export async function readSavedRun(folder: string): Promise<SavedRun | null> {
+    if (!isValidRunId(folder)) return null;
+    let realRoot: string | null;
+    try {
+        realRoot = realRootNow();
+    } catch (error) {
+        return { folder, record: null, linked: false, evidence: null, readError: (error as NodeJS.ErrnoException)?.code ?? "unknown" };
+    }
+    return readOne(folder, realRoot, readRecordFromDisk);
+}
+
+/** The folders of runs/ named as a run id, as the disk lists them now. */
+export function savedRunFolders(): string[] {
+    return (ifThere(() => readdirSync(RUNS_ROOT, { withFileTypes: true })) ?? [])
         .filter((entry) => isValidRunId(entry.name) && (entry.isDirectory() || entry.isSymbolicLink()))
         .map((entry) => entry.name);
+}
+
+/**
+ * Every folder of runs/, with each record from recordOf, in batches of at most about BATCH_MS. The root's real path is
+ * looked up once; a root that can't be looked at makes every run unreadable, as each run's own look did (item 19).
+ */
+export async function readSavedRunsWith(recordOf: RecordSource, folders = savedRunFolders()): Promise<SavedRun[]> {
+    readsMade.allRuns += 1;
+    let realRoot: string | null = null;
+    let rootError: string | null = null;
+    try {
+        realRoot = realRootNow();
+    } catch (error) {
+        rootError = (error as NodeJS.ErrnoException)?.code ?? "unknown";
+    }
     const runs: SavedRun[] = [];
-    for (let at = 0; at < names.length; at += READ_AT_ONCE) {
-        for (const run of await Promise.all(names.slice(at, at + READ_AT_ONCE).map(readSavedRun))) if (run) runs.push(run);
+    let batchStarted = performance.now();
+    for (const folder of folders) {
+        if (performance.now() - batchStarted >= BATCH_MS) {
+            await nextTurn();
+            batchStarted = performance.now();
+        }
+        const run = rootError
+            ? (isValidRunId(folder) ? { folder, record: null, linked: false, evidence: null, readError: rootError } : null)
+            : readOne(folder, realRoot, recordOf);
+        if (run) runs.push(run);
     }
     return runs;
 }
+
+/** Every folder of runs/ named as a run id, read from the disk (review item 20: one file open at a time). */
+export const readSavedRuns = (): Promise<SavedRun[]> => readSavedRunsWith(readRecordFromDisk);

@@ -95,7 +95,10 @@ read is an error: nothing is removed, and the card and "Turn off" answer
 500.
 
 - `GET /api/evidence-cleanup`: the card's preview, counts and sizes only,
-  with a fingerprint of what would go.
+  with a fingerprint of what would go. Counts remember each saved report
+  while it is unchanged on the disk, so a repeated one takes under a second
+  with thousands of runs; the approval, a site's clear and the daily
+  clean-up always read every report again (TFP-330).
 - `POST /api/evidence-cleanup` with `{ action: "approve", fingerprint }`
   turns the clean-up on, then clears what that preview showed. If the set
   has changed since, nothing is removed and the reply (409) has the new

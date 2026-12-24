@@ -23,7 +23,8 @@ import { runJobs } from "@/lib/run/jobs";
 import { isValidRunId, RUNS_ROOT, saveUnderWay } from "@/lib/run/persistence";
 import { NOT_READ, RUN_STARTED, TURNED_OFF } from "@/lib/run/cleanup-reasons";
 import { applyDecisions, decideRetention, summarizeRetention, type CleanupResult } from "@/lib/run/retention";
-import { readSavedRuns } from "@/lib/run/saved-run-reader";
+import { readSavedRuns, type SavedRun } from "@/lib/run/saved-run-reader";
+import { savedRunsForCounts } from "@/lib/run/saved-runs-remembered";
 import { writeFileAtomic } from "@/lib/storage/atomic-write";
 
 /** Waiting: never approved, or the file can't be trusted, so the card asks. On: approved. Off: turned off since. */
@@ -193,8 +194,12 @@ async function asTheOneCleanup<T>(work: () => Promise<T>, { askAgain = false } =
 
 // ---- The card: preview, approve, turn off, Not now ----
 
-async function decideNow(now: number) {
-    const decisions = decideRetention(await readSavedRuns(), now);
+/**
+ * TFP-330: read is readSavedRuns, from the disk, for anything that deletes after it (the approval, the daily
+ * clean-up); only the card's preview counts from the remembered reports.
+ */
+async function decideNow(now: number, read: () => Promise<SavedRun[]> = readSavedRuns) {
+    const decisions = decideRetention(await read(), now);
     return { decisions, summary: summarizeRetention(decisions) };
 }
 
@@ -215,7 +220,7 @@ function previewOf(approval: Approval, summary: ReturnType<typeof summarizeReten
 
 /** What the card shows: counts and sizes only (Decision 6), read now. Removes nothing. */
 export async function previewCleanup(now = Date.now()): Promise<CleanupPreview> {
-    const [approval, { summary }] = await Promise.all([readApproval(), decideNow(now)]);
+    const [approval, { summary }] = await Promise.all([readApproval(), decideNow(now, savedRunsForCounts)]);
     return previewOf(approval, summary);
 }
 
@@ -317,8 +322,9 @@ export interface SitePreview {
     notRead: number;
 }
 
+/** The site's entry and warning only: they count, so from the remembered reports (TFP-330). clearSite reads the disk. */
 async function siteDecisions(origin: string, now: number) {
-    const runs = await readSavedRuns();
+    const runs = await savedRunsForCounts();
     const decisions = decideRetention(runs, now, { site: origin });
     const reports = runs.filter((run) => run.record && originOf(run.record.baseUrl) === origin).length;
     return { decisions, reports, notRead: runs.filter((run) => !run.record).length };

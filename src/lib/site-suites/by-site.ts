@@ -1,7 +1,7 @@
 import { readdir, readFile } from "fs/promises";
 import { join, relative } from "path";
 import { originOf } from "@/lib/ownership/confirmation";
-import { listRunRecords } from "@/lib/run/persistence";
+import { savedRunsForCounts } from "@/lib/run/saved-runs-remembered";
 import { dataDir } from "@/lib/storage/data-dir";
 import { siteFolderName, siteSuiteDirFromStore, type SiteSuiteIdentity, type SiteSuiteManifest } from "./store";
 
@@ -49,7 +49,9 @@ export async function savedSuitesOf(origin: string): Promise<SavedSuiteSummary[]
     }
     if (suites.length === 0) return [];
 
-    const runs = (await listRunRecords())
+    // TFP-330: the remembered reports, as the clean-up's counts read them; a linked run folder or a report the rule
+    // can't read isn't one of this site's runs.
+    const runs = (await savedRunsForCounts()).flatMap((run) => (run.record ? [run.record] : []))
         // A run's store comes from the client's generation record, so a run on another site could name this site's
         // suite: its own address decides whose run it is (the fresh-context review).
         .filter((record) => originOf(record.baseUrl) === origin)

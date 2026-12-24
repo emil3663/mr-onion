@@ -11,7 +11,7 @@
  */
 import assert from "node:assert";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
@@ -23,44 +23,14 @@ process.env.MRONION_RUNS_ROOT = join(scratchRoot, "runs");
 
 const cleanup = await import("./evidence-cleanup.ts");
 const { RUNS_ROOT } = await import("./persistence.ts");
-const { createEmptyProgress, finalizeRunJob, runJobs } = await import("./jobs.ts");
+const { finalizeRunJob, runJobs } = await import("./jobs.ts");
 const { DAY, NOW, emptyRunsRootBeforeEach, saveRun } = await import("../../test-support/saved-runs.ts");
-const { clearable, hasEvidence, settle, writeApproval } = await import("../../test-support/evidence-cleanup.ts");
+const { clearable, finishedJob, hasEvidence, settle, writeApproval } = await import("../../test-support/evidence-cleanup.ts");
 
-const jobFiles = join(scratchRoot, "job-files");
-mkdirSync(jobFiles, { recursive: true });
 after(() => rmSync(scratchRoot, { recursive: true, force: true }));
 emptyRunsRootBeforeEach();
 
 const SITE = "https://shop.example";
-
-/** A run of the sample runs' suite that ends with no report, so finalizeRunJob saves it as failed, without T. */
-function finishedJob(baseUrl = SITE) {
-    const id = randomUUID();
-    return {
-        id,
-        status: "running" as const,
-        cancellationRequested: false,
-        createdAt: Date.now() - 5000,
-        finishedAt: null,
-        pendingOutput: "",
-        outputChunks: [],
-        progress: createEmptyProgress(),
-        activeExecutions: new Map(),
-        process: null,
-        testFile: join(jobFiles, `missing-suite-${id}.spec.ts`),
-        jsonReportFile: join(jobFiles, `missing-report-${id}.json`),
-        reporterFile: join(jobFiles, `unused-reporter-${id}.cjs`),
-        artifactDir: join(jobFiles, `artifacts-${id}`),
-        baseUrl,
-        description: "",
-        auditMode: "fast",
-        selectedPractices: ["functional"],
-        redactions: [] as string[],
-        artifactFiles: new Map(),
-        result: null,
-    };
-}
 
 /** Holds the rename that writes `runId`'s run.json until `release` is called; `held` settles once it is waiting. */
 function holdRunJson(runId: string) {

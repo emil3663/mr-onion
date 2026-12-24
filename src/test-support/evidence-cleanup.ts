@@ -4,14 +4,15 @@
  * sets (MRONION_RUNS_ROOT) before importing this; nothing here touches the real runs/.
  */
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import fsPromises, { writeFile } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 if (!process.env.MRONION_RUNS_ROOT) throw new Error("set MRONION_RUNS_ROOT to a temporary folder before importing evidence-cleanup.ts");
 const { RUNS_ROOT } = await import("../lib/run/persistence.ts");
 const { evidenceOf, saveRun } = await import("./saved-runs.ts");
+const { createEmptyProgress } = await import("../lib/run/jobs.ts");
 
 export const HOUR = 60 * 60 * 1000;
 export const APPROVAL = () => join(RUNS_ROOT, "evidence-cleanup.json");
@@ -64,3 +65,36 @@ export async function whileClearing<T>(during: () => unknown, work: () => Promis
     }
 }
 export const stillThere = (folders: string[]) => folders.filter(hasEvidence).length;
+
+/**
+ * A run of the sample runs' suite that ends with no report, so finalizeRunJob saves it as failed, without T (TFP-331).
+ * Its files would be beside the temporary RUNS_ROOT; none is ever written.
+ */
+export function finishedJob(baseUrl = "https://shop.example") {
+    const jobFiles = join(dirname(RUNS_ROOT), "job-files");
+    mkdirSync(jobFiles, { recursive: true });
+    const id = randomUUID();
+    return {
+        id,
+        status: "running" as const,
+        cancellationRequested: false,
+        createdAt: Date.now() - 5000,
+        finishedAt: null,
+        pendingOutput: "",
+        outputChunks: [],
+        progress: createEmptyProgress(),
+        activeExecutions: new Map(),
+        process: null,
+        testFile: join(jobFiles, `missing-suite-${id}.spec.ts`),
+        jsonReportFile: join(jobFiles, `missing-report-${id}.json`),
+        reporterFile: join(jobFiles, `unused-reporter-${id}.cjs`),
+        artifactDir: join(jobFiles, `artifacts-${id}`),
+        baseUrl,
+        description: "",
+        auditMode: "fast",
+        selectedPractices: ["functional"],
+        redactions: [] as string[],
+        artifactFiles: new Map(),
+        result: null,
+    };
+}

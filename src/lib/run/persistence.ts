@@ -144,9 +144,18 @@ const queues = recordQueues.__mrOnionRunRecordQueues ?? (recordQueues.__mrOnionR
  * mark of one run go through it. Kept on globalThis, as runJobs is. Within one process only: the app and a
  * `mr-onion run` on the same data folder are not kept apart by it.
  */
+/**
+ * TFP-330: how many changes to saved runs have ended (a run saved, a pin, a verdict, a clear's delete and mark). A count
+ * asked after one never shares a read of the saved runs begun before it (saved-runs-remembered.ts). On globalThis, as
+ * a dev server can load this file more than once.
+ */
+export const runRecordChanges = ((globalThis as { __mrOnionRunRecordChanges?: { ended: number } }).__mrOnionRunRecordChanges ??= { ended: 0 });
+
 export function onRunRecord<T>(runId: string, work: () => Promise<T>): Promise<T> {
     const key = runId.toLowerCase();
-    const result = (queues.get(key) ?? Promise.resolve()).then(work, work);
+    const result = (queues.get(key) ?? Promise.resolve()).then(work, work).finally(() => {
+        runRecordChanges.ended += 1;
+    });
     const settled = result.then(() => undefined, () => undefined);
     queues.set(key, settled);
     void settled.then(() => {
@@ -184,7 +193,11 @@ export function persistRunJob(job: RunJob): Promise<Record<string, PersistedArti
     // Added before anything is awaited, so there is no moment between the run's final status and its save; removed
     // once the save ends either way, before the caller's afterSaved asks for a clean-up (TFP-331).
     savesNow.add(job.id);
-    return persistRunJobNow(job).finally(() => savesNow.delete(job.id));
+    return persistRunJobNow(job).finally(() => {
+        savesNow.delete(job.id);
+        // TFP-330 (the fresh-context review): a saved run is a change too; it is written outside onRunRecord.
+        runRecordChanges.ended += 1;
+    });
 }
 
 const saveState = globalThis as typeof globalThis & { __mrOnionSavesUnderWay?: Set<string> };
@@ -321,13 +334,16 @@ export async function removeOrphanedArtifactFolders(root: string, activeRunIds: 
     });
 }
 
+/** Every saved run's record, eight files open at a time (TFP-330: it opened every one at once). */
 export async function listRunRecords(): Promise<RunRecord[]> {
-    const entries = await readdir(RUNS_ROOT, { withFileTypes: true }).catch(() => []);
-    const records = await Promise.all(
-        entries.filter((entry) => entry.isDirectory() && isValidRunId(entry.name)).map((entry) => loadRunRecord(entry.name))
-    );
-
-    return records.filter((record): record is RunRecord => record !== null);
+    const names = (await readdir(RUNS_ROOT, { withFileTypes: true }).catch(() => []))
+        .filter((entry) => entry.isDirectory() && isValidRunId(entry.name))
+        .map((entry) => entry.name);
+    const records: RunRecord[] = [];
+    for (let at = 0; at < names.length; at += 8) {
+        for (const record of await Promise.all(names.slice(at, at + 8).map(loadRunRecord))) if (record) records.push(record);
+    }
+    return records;
 }
 
 /**

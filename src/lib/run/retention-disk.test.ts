@@ -241,7 +241,8 @@ test("review item 20: 1,500 runs with a 60 KB run.json and 3 evidence files each
 
 test("code review (TFP-325 items 19-23): an evidence/ that can't be looked at between the re-read and the delete doesn't stop the clean-up", async () => {
     // Only the timing makes this happen (an antivirus scan, an ACL change), so lstat is made to fail with EPERM on the
-    // second look at one run's evidence/: the first is the re-read just before the delete.
+    // delete's own look at one run's evidence/. TFP-330: the re-read just before it is synchronous now, so this is the
+    // first look through fs/promises (it was the second).
     const flaky = await saveRun({ daysOld: 40, tests: [{ title: "a", status: "Failed", file: "on disk" }] });
     await saveRun({ daysOld: 35, tests: [{ title: "a", status: "Passed" }] });
     const other = await saveRun({ site: "https://other.example", daysOld: 40, tests: [{ title: "b", status: "Failed", file: "on disk" }] });
@@ -249,7 +250,7 @@ test("code review (TFP-325 items 19-23): an evidence/ that can't be looked at be
     const realLstat = fsPromises.lstat;
     let looks = 0;
     fsPromises.lstat = (async (path: Parameters<typeof realLstat>[0], ...rest: unknown[]) => {
-        if (String(path) === evidenceOf(flaky) && ++looks === 2) throw Object.assign(new Error("EPERM: operation not permitted, lstat"), { code: "EPERM" });
+        if (String(path) === evidenceOf(flaky) && ++looks === 1) throw Object.assign(new Error("EPERM: operation not permitted, lstat"), { code: "EPERM" });
         return (realLstat as (...args: unknown[]) => unknown)(path, ...rest);
     }) as typeof realLstat;
     syncBuiltinESMExports();
