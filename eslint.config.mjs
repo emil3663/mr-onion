@@ -8,6 +8,7 @@ const eslintConfig = defineConfig([
       ".next",
       ".next/**",
       "**/.next/**",
+      ".next-app/**",
       "out",
       "out/**",
       "**/out/**",

@@ -23,6 +23,8 @@
 
 # next.js
 /.next/
+# TFP-332: npm run app's own build
+/.next-app/
 /out/
 
 # production

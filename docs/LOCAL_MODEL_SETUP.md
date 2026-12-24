@@ -101,7 +101,7 @@ Add to `.env.local` (gitignored — not `.env.development`, which is committed):
 MRONION_OLLAMA_MODEL=mr-onion-qwen7b
 ```
 
-Restart the dev server. Setting this variable is the whole opt-in:
+Restart Mr Onion (`npm run app`). Setting this variable is the whole opt-in:
 
 | Set | Mr Onion generates with |
 | --- | --- |

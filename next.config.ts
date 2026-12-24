@@ -45,6 +45,12 @@ const securityHeaders = [
 const built = currentVersion();
 
 const nextConfig: NextConfig = {
+  // TFP-332: `npm run app` (scripts/app/app.mjs) builds into a folder of its own, so a build into `.next` (the
+  // regression suite's, the self-test's, `npm run build`) can't change the app while it runs. Fixed, not a path a
+  // setting could name: Next.js deletes what is in its build folder.
+  // Its own tsconfig too, which reads only `.next-app`'s generated types: with both folders in one, a route removed
+  // since the other build failed this build's type check (the other folder's validator still imported it).
+  ...(process.env.MRONION_APP_BUILD === "1" ? { distDir: ".next-app", typescript: { tsconfigPath: "tsconfig.app.json" } } : {}),
   ...(process.env.NODE_ENV === "production"
     ? { env: { MRONION_BUILD_VERSION: built.version, MRONION_BUILD_COMMIT: built.commit ?? "" } }
     : {}),

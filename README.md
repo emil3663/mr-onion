@@ -361,10 +361,19 @@ which is the file `docker compose` reads.
 ### 6. Start Mr Onion
 
 ```bash
-npm run dev
+npm run app
 ```
 
-Open **<http://127.0.0.1:3000>** in your browser (Mr Onion listens on this machine only).
+It builds Mr Onion, then starts that build, so it always runs the code you have. Open
+**<http://127.0.0.1:3000>** once it says `Ready` (Mr Onion listens on this machine only). Measured on
+2026-12-24 on a Windows laptop: about 25 seconds, and about 75 the first time, when TypeScript checks
+everything. If something already answers on port 3000 (Mr Onion itself, or `npm run dev`), it says so and
+builds nothing. Stop it with Ctrl+C in its window: that stops the server too, where ending only the `npm`
+process can leave the server holding the port.
+
+`npm run dev` is for changing Mr Onion's own code. Don't use it to test sites: development mode makes the
+server about three times slower (Phase 49, item 55). `npm run app` builds into `.next-app`, so
+`npm run test:regression` and `npm run test:self`, which build into `.next`, can run while it is open.
 
 ---
 
@@ -516,10 +525,11 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start Mr Onion (dev mode) |
-| `npm run build` | Build Mr Onion for production |
-| `npm run start` | Start the production build |
-| `npm run dev:development` | Start Mr Onion in dev mode with `.env.development` |
+| `npm run app` | Start Mr Onion: build, then start that build on `127.0.0.1:3000` (in `.next-app`) |
+| `npm run dev` | Start Mr Onion in development mode, for changing its code |
+| `npm run build` | Build Mr Onion into `.next` (the regression suite and the self-test build there too) |
+| `npm run start` | Start the build in `.next` |
+| `npm run dev:development` | Start Mr Onion in development mode with `.env.development` |
 | `npm run lint` | Run ESLint |
 | `npm run test:unit` | Run the unit suite (1,381 tests on 2026-12-23, Phase 49 Gate B; about 22 min) |
 | `npm run check:template-unchanged -- <commit>` | Compare the template generator's output on 172 fixed inputs with a commit's |

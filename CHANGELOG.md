@@ -40,6 +40,13 @@ report and CI command are still needed for it, but no longer enough.
   default. It never changes the exit code, cleans nothing on exits `2` and
   `3` or after a run that couldn't be saved, and neither reads nor writes the app's approval. The GitHub Action
   gets it through the config file, with the release that has it (TFP-328).
+- **`npm run app`, the way to start Mr Onion.** It builds, then starts that
+  build on `127.0.0.1:3000`, so it runs the code you have, without
+  development mode's slowdown (about three times slower once a page has
+  been shown). About 25 seconds to start, 75 the first time. It builds into
+  its own folder, `.next-app`, so the regression suite can build while it
+  is open, and it builds nothing if port 3000 is already answering.
+  `npm run dev` stays, for changing Mr Onion's code (TFP-332).
 
 ### Removed
 
