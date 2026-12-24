@@ -218,10 +218,37 @@ function previewOf(approval: Approval, summary: ReturnType<typeof summarizeReten
     };
 }
 
-/** What the card shows: counts and sizes only (Decision 6), read now. Removes nothing. */
+
+/** TFP-329: what the screens show without counting: the clean-up on, or "Not now" chosen. */
+export type CleanupStatus = Pick<CleanupPreview, "state" | "notNow" | "runGoing" | "lastCleanup">;
+/** The screens' answer: counted only where one of them shows the numbers. */
+export type CleanupAnswer = (CleanupPreview & { counted: true }) | (CleanupStatus & { counted: false });
+/**
+ * Who asks (items 48 and 52): "waiting", the line under the search box, shown only while the first approval waits;
+ * "not on", the card, which shows the numbers unless the clean-up is on. "Not now" hides both.
+ */
+export type CountsFor = "waiting" | "not on";
+
+const countsShown = (approval: Approval, countsFor: CountsFor) => !state.notNow && (countsFor === "waiting" ? approval.state === "waiting" : approval.state !== "on");
+const statusOf = (approval: Approval): CleanupAnswer => ({ state: approval.state, notNow: state.notNow, runGoing: runGoing(), lastCleanup: approval.lastCleanup, counted: false });
+/** The one count the screens' numbers come from, of the runs given, or of the remembered reports (TFP-330). */
+async function countedOf(approval: Approval, now: number, runs?: SavedRun[]): Promise<CleanupPreview & { counted: true }> {
+    const { summary } = await decideNow(now, runs ? async () => runs : savedRunsForCounts);
+    return { ...previewOf(approval, summary), counted: true };
+}
+
+/** The screens' answer, counting every saved run only if the one asking shows the numbers. Removes nothing. */
+export async function cleanupAnswer(countsFor: CountsFor = "not on", now = Date.now()): Promise<CleanupAnswer> {
+    const approval = await readApproval();
+    return countsShown(approval, countsFor) ? countedOf(approval, now) : statusOf(approval);
+}
+
+/**
+ * The card's numbers whatever its state, by the same count as cleanupAnswer's (the product asks only through that).
+ * Its tests count while the clean-up is on, which no screen does.
+ */
 export async function previewCleanup(now = Date.now()): Promise<CleanupPreview> {
-    const [approval, { summary }] = await Promise.all([readApproval(), decideNow(now, savedRunsForCounts)]);
-    return previewOf(approval, summary);
+    return countedOf(await readApproval(), now);
 }
 
 /**
@@ -322,19 +349,30 @@ export interface SitePreview {
     notRead: number;
 }
 
-/** The site's entry and warning only: they count, so from the remembered reports (TFP-330). clearSite reads the disk. */
-async function siteDecisions(origin: string, now: number) {
-    const runs = await savedRunsForCounts();
-    const decisions = decideRetention(runs, now, { site: origin });
-    const reports = runs.filter((run) => run.record && originOf(run.record.baseUrl) === origin).length;
-    return { decisions, reports, notRead: runs.filter((run) => !run.record).length };
-}
-
 /** The site's entry and its warning: what clearing it would remove. Removes nothing. Null for an address that isn't one. */
 export async function previewSite(baseUrl: unknown, now = Date.now()): Promise<SitePreview | null> {
     const origin = originOf(baseUrl);
     if (!origin) return null;
-    const { decisions, reports, notRead } = await siteDecisions(origin, now);
+    // They count, so from the remembered reports (TFP-330). clearSite reads the disk.
+    return sitePreviewOf(origin, await savedRunsForCounts(), now);
+}
+
+/**
+ * TFP-329: after a site's clear, its section's and the card's new numbers, from one read of the remembered reports
+ * (the clear's own change ends the sharing, so the read is new). The card's are counted only unless it is on.
+ */
+export async function numbersAfterClear(baseUrl: unknown, now = Date.now()): Promise<{ site: SitePreview | null; cleanup: CleanupAnswer }> {
+    const origin = originOf(baseUrl);
+    const runs = await savedRunsForCounts();
+    const approval = await readApproval();
+    const cleanup = countsShown(approval, "not on") ? await countedOf(approval, now, runs) : statusOf(approval);
+    return { site: origin ? sitePreviewOf(origin, runs, now) : null, cleanup };
+}
+
+function sitePreviewOf(origin: string, runs: SavedRun[], now: number): SitePreview {
+    const decisions = decideRetention(runs, now, { site: origin });
+    const reports = runs.filter((run) => run.record && originOf(run.record.baseUrl) === origin).length;
+    const notRead = runs.filter((run) => !run.record).length;
     const clear = decisions.flatMap((decision) => (decision.action === "clear" ? [decision] : []));
     const unfixed = new Map(clear.flatMap((decision) => decision.unfixed.map((failure) => [failure.key, failure.name] as const)));
     return {

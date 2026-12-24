@@ -33,9 +33,22 @@ export const dayOf = (iso: string) => (Number.isFinite(Date.parse(iso)) ? new Da
  */
 export const NO_ANSWER_CLEARING = "Mr Onion didn't answer. Some evidence may have been removed.";
 
-/** Fired when a site's evidence may have been cleared, so the clean-up card reads its numbers again (item 31). */
-export const EVIDENCE_CLEARED = "mronion:evidence-cleared";
-
-/** Fired when the clean-up's card changed its state (approved, turned off, "Not now"), so the line under Site lookup's
- * search box reads it again (item 33). */
-export const CLEANUP_CHANGED = "mronion:cleanup-changed";
+/** Item 59: what the screens say while they work, once a step has taken SHOW_AFTER_MS; past LONG_AFTER_MS, LONG too. */
+export const SHOW_AFTER_MS = 300;
+export const LONG_AFTER_MS = 10_000;
+export const COUNTING = "Counting old evidence...";
+export const NOT_COUNTED = "Old evidence couldn't be counted.";
+export const CHECKING = "Checking what would be removed...";
+export const UPDATING = "Updating the numbers...";
+export const LONG = "This can take a few minutes. You can leave this page open.";
+/** "Removing evidence from 2 runs...", the site's second click. */
+export const removing = (runs: number) => `Removing evidence from ${count(runs, "run", "runs")}...`;
+/** "Checking, then removing evidence from 2 runs...": the approval judges the set again before it removes (item 9). */
+export const checkingThenRemoving = (runs: number) => `Checking, then removing evidence from ${count(runs, "run", "runs")}...`;
+/**
+ * TFP-329: a clear's or a clean-up's status came (it had ended) and the connection dropped before its result: what is
+ * known, never "nothing was removed", and "Read the numbers again" beside it.
+ */
+export const CLEAR_CUT_OFF = "The clear finished, but its result and the new numbers didn't arrive.";
+export const CLEANUP_CUT_OFF = "The clean-up finished, but its result and the new numbers didn't arrive.";
+export const READ_AGAIN = "Read the numbers again";

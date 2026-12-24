@@ -60,6 +60,23 @@ report and CI command are still needed for it, but no longer enough.
 
 ### Fixed
 
+- **Site lookup says what it is doing, and counts once** (TFP-329). The
+  lookup window opened a second time while a count was still going waited
+  2 minutes 17 seconds, behind the browser's six connections to the
+  server; closing the window, or searching another site, now cancels its
+  reads (never a clear or a clean-up already sent), and the site's
+  confirmation and settings show as soon as they arrive, before the saved
+  suites. In a regression case with every count held for a minute: 59.8 s
+  before, 0.1 s after, and 0.2 s in a second tab. The line under the
+  search box and the card share one count, and nothing is counted once the
+  clean-up is on or after "Not now"; a site's clear brings the new numbers
+  with its answer, so clearing one site makes three requests where it made
+  seven. Each slow step says so once it has taken 0.3 seconds: "Counting
+  old evidence...", "Checking what would be removed...", "Removing
+  evidence from <n> runs...", "Checking, then removing evidence from <n>
+  runs...", "Updating the numbers...", and past 10 seconds "This can take
+  a few minutes. You can leave this page open." A count that fails says
+  "Old evidence couldn't be counted." with "Try again".
 - **The evidence clean-up's counts no longer take seconds,** on Site
   lookup and the card: each saved report is remembered while it is
   unchanged on the disk, and the reports are read with the server free to

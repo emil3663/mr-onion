@@ -8,6 +8,7 @@ import { SiteEvidenceSection } from "@/app/_components/SiteEvidenceSection";
 import { SITE_LOOKUP_CLOSED } from "@/app/_components/SiteLookupDialog";
 import { replyOf } from "@/app/_lib/api-reply";
 import { LOOKUP_LABELS, withLabels } from "@/app/_lib/field-labels";
+import { useCleanupAnswer } from "@/app/_lib/use-cleanup-answer";
 
 /**
  * Phase 46 (TFP-232, Decision 1, Acceptance Criteria 1): the site lookup. The tester names a site by its URL, in any
@@ -19,6 +20,10 @@ import { LOOKUP_LABELS, withLabels } from "@/app/_lib/field-labels";
  * - `/api/site-suites`: the saved suites, each with when it was last run (review item 6).
  * Withdrawing needs a second click. After any change the entry is read again from the API, in place, as if the site
  * had just been searched. Creating or renewing a confirmation is ConfirmationForm (TFP-233), opened from the entry.
+ * TFP-329 (items 48 and 52): the confirmation and settings show as soon as both are in, never waiting for a count; the
+ * saved suites, which read every saved run, follow. A new search, or the lookup closing, cancels the reads under way;
+ * a change already sent never is. The clean-up's answer (useCleanupAnswer) is asked for after the site's own reads,
+ * so they go first on the browser's six connections to the server.
  */
 
 type Status = "missing" | "valid" | "expired" | "withdrawn";
@@ -47,7 +52,10 @@ interface Entry {
     confirmation: Confirmation | null;
     history: Confirmation[];
     gapWriter: string;
-    suites: Suite[];
+    /** Null while they are read: they count every saved run, so the rest of the entry doesn't wait for them. */
+    suites: Suite[] | null;
+    /** Why they couldn't be read, said in their section; the rest of the entry stays. */
+    suitesError?: string;
     /** The API's fixed wording for each basis, and the legal note, for the confirmation form (TFP-233). */
     wording: Partial<Record<Confirmation["basis"], string>>;
     legalNote: string;
@@ -62,22 +70,21 @@ const when = (iso: string) => {
     return Number.isNaN(date.getTime()) ? iso : `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
 };
 
-async function readEntry(url: string): Promise<Entry> {
-    const query = `?baseUrl=${encodeURIComponent(url)}`;
-    const [ownership, settings, suites] = await Promise.all(
-        ["/api/site-ownership", "/api/site-settings", "/api/site-suites"].map(async (path) => {
-            const reply = await replyOf(await fetch(`${path}${query}`, { cache: "no-store" }));
-            if (reply.error) throw new Error(reply.error);
-            return reply.data;
-        }),
-    );
+/** One of the entry's three APIs, for the site searched; throws its refusal. */
+async function readPart(path: string, url: string, signal: AbortSignal): Promise<Record<string, unknown>> {
+    const reply = await replyOf(await fetch(`${path}?baseUrl=${encodeURIComponent(url)}`, { cache: "no-store", signal }));
+    if (reply.error) throw new Error(reply.error);
+    return reply.data;
+}
+
+function entryOf(ownership: Record<string, unknown>, settings: Record<string, unknown>): Entry {
     return {
         origin: String(ownership.origin),
         status: ownership.status as Status,
         confirmation: (ownership.confirmation as Confirmation | null) ?? null,
         history: Array.isArray(ownership.history) ? (ownership.history as Confirmation[]) : [],
         gapWriter: typeof settings.gapWriter === "string" ? settings.gapWriter : "off",
-        suites: Array.isArray(suites.suites) ? (suites.suites as Suite[]) : [],
+        suites: null,
         wording: (ownership.wording && typeof ownership.wording === "object" ? ownership.wording : {}) as Entry["wording"],
         legalNote: typeof ownership.legalNote === "string" ? ownership.legalNote : "",
     };
@@ -95,7 +102,7 @@ function portOf(origin: string): string {
 
 /** Nothing saved: no confirmation now or before, the gap writer off (its default), and no saved suite; the lookup also
  * needs Saved evidence to have found no saved runs (item 31). */
-const nothingSaved = (entry: Entry) => entry.confirmation === null && entry.history.length === 0 && entry.gapWriter === "off" && entry.suites.length === 0;
+const nothingSaved = (entry: Entry) => entry.confirmation === null && entry.history.length === 0 && entry.gapWriter === "off" && entry.suites?.length === 0;
 
 function describeSuite(suite: Suite) {
     const kind = suite.runType === "comprehensive" ? `Comprehensive, ${suite.area ?? "unknown area"}` : `Standard, ${suite.auditMode}`;
@@ -133,8 +140,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
     const [formOpen, setFormOpen] = useState(false);
     const [gapWriter, setGapWriter] = useState("off");
     const [saved, setSaved] = useState("");
-    // Only the latest search is shown: an earlier one answering late is dropped.
+    // Only the latest search is shown: an earlier one answering late is dropped, and its reads cancelled.
     const latest = useRef(0);
+    const lookups = useRef<AbortController | null>(null);
     // Focus follows the withdrawal (the fresh-context review): to its confirming button when it appears, and to the
     // status once the API has answered, since the button that had focus is gone.
     const confirmWithdraw = useRef<HTMLButtonElement>(null);
@@ -144,6 +152,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
     const refocusOpen = useRef(false);
     // TFP-327: "Not now" hides the clean-up card; focus moves on to the search box.
     const urlInput = useRef<HTMLInputElement>(null);
+    const focusSearch = useCallback(() => urlInput.current?.focus(), []);
     // Item 33: each "Review" press shows the clean-up's card at the bottom, before a search too, and focuses it.
     const [reviews, setReviews] = useState(0);
     useEffect(() => {
@@ -156,14 +165,33 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
         if (armedWithdraw) confirmWithdraw.current?.focus();
     }, [armedWithdraw]);
 
-    /** Reads the site's entry and shows it. State is set only in the read's callbacks, once it answers. */
+    /**
+     * Reads the site's entry and shows it, the confirmation and settings once both are in, then the saved suites. State
+     * is set only in the reads' callbacks, once they answer. Resolves once the confirmation and settings are shown: a
+     * change's note, focus and the run form's gate don't wait for the suites' count (the fresh-context review).
+     */
     const show = useCallback((target: string, note: string) => {
         const ticket = ++latest.current;
-        return readEntry(target).then(
-            (read) => {
+        lookups.current?.abort();
+        const controller = (lookups.current = new AbortController());
+        const reason = (caught: unknown) => (caught instanceof TypeError ? "Mr Onion didn't answer." : caught instanceof Error ? withLabels(caught.message, LOOKUP_LABELS) : "no reason given");
+        const failed = (caught: unknown) => {
+            if (ticket !== latest.current || controller.signal.aborted) return;
+            setEntry(null);
+            setSaved("");
+            setError(caught instanceof TypeError ? "Mr Onion didn't answer." : `This site couldn't be looked up: ${reason(caught)}.`);
+            setBusy(false);
+        };
+        const part = (path: string) => readPart(path, target, controller.signal);
+        // All three asked at once; the suites are waited for only after the rest is shown.
+        const [ownership, settings, suites] = [part("/api/site-ownership"), part("/api/site-settings"), part("/api/site-suites")];
+        suites.catch(() => undefined);
+        return Promise.all([ownership, settings]).then(
+            ([owned, set]) => {
                 if (ticket !== latest.current) return;
-                setEntry(read);
-                setGapWriter(read.gapWriter);
+                // The same site read again (after a change) keeps its suites shown until the new ones come.
+                setEntry((now) => ({ ...entryOf(owned, set), suites: now?.origin === String(owned.origin) ? now.suites : null, suitesError: undefined }));
+                setGapWriter(typeof set.gapWriter === "string" ? set.gapWriter : "off");
                 setSearched(target);
                 setSaved(note);
                 setError("");
@@ -171,16 +199,23 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                 // The address names the site searched, so a reload shows the same entry (AC1, the fresh-context
                 // review). Not a navigation: the page isn't rendered again, and nothing is searched twice.
                 if (updateAddress) window.history.replaceState(null, "", `/sites?url=${encodeURIComponent(target)}`);
+                void suites.then(
+                    (read) => {
+                        if (ticket !== latest.current) return;
+                        const list = Array.isArray(read.suites) ? (read.suites as Suite[]) : [];
+                        setEntry((now) => (now ? { ...now, suites: list, suitesError: undefined } : now));
+                    },
+                    (caught: unknown) => {
+                        if (ticket !== latest.current || controller.signal.aborted) return;
+                        setEntry((now) => (now ? { ...now, suites: null, suitesError: reason(caught) } : now));
+                    },
+                );
             },
-            (caught: unknown) => {
-                if (ticket !== latest.current) return;
-                setEntry(null);
-                setSaved("");
-                setError(caught instanceof TypeError ? "Mr Onion didn't answer." : `This site couldn't be looked up: ${caught instanceof Error ? withLabels(caught.message, LOOKUP_LABELS) : "no reason given"}.`);
-                setBusy(false);
-            },
+            failed,
         );
     }, [updateAddress]);
+    // The lookup closing (the window, or the page left) cancels its reads.
+    useEffect(() => () => lookups.current?.abort(), []);
 
     const search = async (target: string, note = "") => {
         setBusy(true);
@@ -196,6 +231,9 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
         const target = initialUrl.trim();
         if (target) void show(target, "");
     }, [initialUrl, show]);
+    // After the site's own reads, so they go first (items 48 and 52). The card is shown after a search or "Review".
+    const cardShown = entry !== null || reviews > 0;
+    const cleanup = useCleanupAnswer(cardShown);
 
     const act = async (path: string, body: Record<string, unknown>, note: string) => {
         if (!entry || busy) return;
@@ -260,7 +298,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                 </div>
             </form>
             {/* Phase 49 (TFP-327, item 33): one line, no numbers, while the first approval waits. */}
-            <EvidenceCleanupLine onReview={() => setReviews((times) => times + 1)} />
+            <EvidenceCleanupLine view={cleanup} onReview={() => setReviews((times) => times + 1)} />
 
             {/* One status line, always in the page, only its text changing, so a screen reader announces each change
                 once (the fresh-context review); the entry itself isn't a live region. Errors are alerts outside the
@@ -384,7 +422,7 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
 
                         <section aria-labelledby="suites-heading">
                             <h3 id="suites-heading" className="text-base font-semibold text-zinc-900">Saved suites</h3>
-                            {entry.suites.length === 0 ? <p className="mt-1 text-sm text-zinc-600">No saved suite for this site.</p> : (
+                            {entry.suitesError ? <p className="mt-1 text-sm text-rose-900">This site&apos;s saved suites couldn&apos;t be read: {entry.suitesError}</p> : entry.suites === null ? <p className="mt-1 text-sm text-zinc-500">Reading this site&apos;s saved suites...</p> : entry.suites.length === 0 ? <p className="mt-1 text-sm text-zinc-600">No saved suite for this site.</p> : (
                                 <ul aria-label="Saved suites" className="mt-2 space-y-2 text-sm text-zinc-800">
                                     {entry.suites.map((suite) => (
                                         <li key={`${suite.runType}-${suite.area ?? ""}-${suite.auditMode}-${suite.practices.join(",")}`} className="rounded-xl border border-zinc-200 px-3 py-2">
@@ -398,13 +436,13 @@ export function SiteLookup({ initialUrl = "", updateAddress = true }: { initialU
                         </section>
 
                         {/* Phase 49 (TFP-327, wireframes 4 to 6): this site's saved evidence, cleared after a warning. */}
-                        <SiteEvidenceSection key={entry.origin} origin={entry.origin} onRead={(read) => setSavedRuns({ origin: entry.origin, any: read.reports > 0 || read.runs > 0 })} />
+                        <SiteEvidenceSection key={entry.origin} origin={entry.origin} cleanup={cleanup} onRead={(read) => setSavedRuns({ origin: entry.origin, any: read.reports > 0 || read.runs > 0 })} />
                     </div>
                 ) : null}
             </section>
             {/* Phase 49 (TFP-327, item 33): the clean-up's card comes last, for all sites, after a search or "Review".
                 Counts and sizes only: it names no site (Decision 6). */}
-            {entry || reviews > 0 ? <EvidenceCleanupCard focusKey={reviews} onHidden={() => urlInput.current?.focus()} /> : null}
+            {cardShown ? <EvidenceCleanupCard view={cleanup} focusKey={reviews} onHidden={focusSearch} /> : null}
         </div>
     );
 }

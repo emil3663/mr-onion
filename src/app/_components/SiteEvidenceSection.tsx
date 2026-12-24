@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { postJson, replyOf } from "@/app/_lib/api-reply";
-import { count, EVIDENCE_CLEARED, formatBytes, NO_ANSWER_CLEARING, runsAndSize } from "@/app/_lib/evidence-words";
+import { CHECKING, CLEAR_CUT_OFF, count, formatBytes, NO_ANSWER_CLEARING, READ_AGAIN, removing, runsAndSize, UPDATING } from "@/app/_lib/evidence-words";
 import { LOOKUP_LABELS, withLabels } from "@/app/_lib/field-labels";
-import type { SitePreview } from "@/lib/run/evidence-cleanup";
+import { stepText, useSlowStep } from "@/app/_lib/slow-step";
+import type { CleanupView } from "@/app/_lib/use-cleanup-answer";
+import type { CleanupAnswer, SitePreview } from "@/lib/run/evidence-cleanup";
 import type { CleanupResult } from "@/lib/run/retention";
 
 /**
@@ -15,8 +17,12 @@ import type { CleanupResult } from "@/lib/run/retention";
  * - "Keep it" goes back, focus on the first button; the second click clears, and the status line says what went.
  * - A refusal or a partly failed clear is an alert beside the buttons, in the API's words with the lookup's labels;
  *   a refusal because the site's runs changed, and no answer at all, in the screen's own (item 31).
- * - Whatever may have been cleared, the clean-up card above reads its numbers again (EVIDENCE_CLEARED), and onRead
- *   tells the lookup whether the site has saved runs, so it doesn't say "Nothing saved" over them (item 31).
+ * - onRead tells the lookup whether the site has saved runs, so it doesn't say "Nothing saved" over them (item 31).
+ * TFP-329 (items 46, 48, 52 and 59): the clear's answer brings this section's and the card's new numbers, from one
+ * read, so the page asks for nothing more (`cleanup`, Site lookup's shared answer); a clear with no answer, or whose
+ * numbers couldn't be read, reads both again. Its read is cancelled when the section goes (the window closed, another
+ * site searched); a clear already sent never is. Past 0.3 s each click says what it is doing: "Checking what would be
+ * removed...", then "Removing evidence from <n> runs..." and "Updating the numbers..."; the button pressed is busy.
  * It shows nothing about any other site (Phase 46 Decision 1).
  */
 
@@ -26,15 +32,18 @@ const RUNS_CHANGED = "This site's saved runs have changed, so nothing was remove
 
 type Read = { preview: SitePreview | null; error: string };
 
-/** The site's saved evidence as the API has it now, or why it couldn't be read. */
-async function readSite(origin: string): Promise<Read> {
+/** The site's saved evidence as the API has it now, or why it couldn't be read; null if the read was cancelled. */
+async function readSite(origin: string, signal: AbortSignal): Promise<Read | null> {
     try {
-        const reply = await replyOf(await fetch(`/api/evidence-cleanup/site?baseUrl=${encodeURIComponent(origin)}`, { cache: "no-store" }));
+        const reply = await replyOf(await fetch(`/api/evidence-cleanup/site?baseUrl=${encodeURIComponent(origin)}`, { cache: "no-store", signal }));
         return reply.error ? { preview: null, error: reply.error } : { preview: reply.data as unknown as SitePreview, error: "" };
     } catch {
-        return { preview: null, error: "Mr Onion didn't answer." };
+        return signal.aborted ? null : { preview: null, error: "Mr Onion didn't answer." };
     }
 }
+
+/** What a click is doing, by number (for useSlowStep), and what to say. */
+type Step = { id: number; button: "warn" | "clear"; message: string };
 
 function sectionLine(preview: SitePreview) {
     const reports = preview.reports === 1 ? "Its 1 report is kept." : `Its ${preview.reports} reports are kept.`;
@@ -49,13 +58,17 @@ function warningLine(unfixed: number) {
         : `${unfixed} failures on this site aren't shown fixed. Their videos and traces will be gone for good.`;
 }
 
-export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead?: (preview: SitePreview) => void }) {
+export function SiteEvidenceSection({ origin, cleanup, onRead }: { origin: string; cleanup: CleanupView; onRead?: (preview: SitePreview) => void }) {
     const headingId = useId();
     const [preview, setPreview] = useState<SitePreview | null>(null);
     const [loadError, setLoadError] = useState("");
     const [armed, setArmed] = useState(false);
     const [showAll, setShowAll] = useState(false);
-    const [busy, setBusy] = useState(false);
+    const [step, setStep] = useState<Step | null>(null);
+    const steps = useRef(0);
+    const shown = useSlowStep(step?.id ?? null);
+    const busy = step !== null;
+    const begin = (button: Step["button"], message: string) => setStep({ id: ++steps.current, button, message });
     const [status, setStatus] = useState("");
     const [alert, setAlert] = useState("");
     const clearButton = useRef<HTMLButtonElement>(null);
@@ -84,20 +97,29 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
         }
         return read;
     }, []);
-    const load = useCallback(() => readSite(origin).then(apply), [origin, apply]);
+    // Items 48 and 52: the section's read is cancelled when it goes, so it doesn't keep a connection to the server.
+    const reads = useRef<AbortController | null>(null);
+    useEffect(() => {
+        const controller = (reads.current = new AbortController());
+        return () => controller.abort();
+    }, [origin]);
+    const load = useCallback(() => {
+        const signal = reads.current?.signal;
+        return signal ? readSite(origin, signal).then((read) => (read ? apply(read) : null)) : Promise.resolve(null);
+    }, [origin, apply]);
 
     useEffect(() => {
-        void readSite(origin).then(apply);
-    }, [origin, apply]);
+        void load();
+    }, [load]);
 
     /** The first click: the warning, read afresh. Removes nothing. */
     const warn = async () => {
         if (busy) return;
-        setBusy(true);
+        begin("warn", CHECKING);
         setAlert("");
         setStatus("");
         const read = await load();
-        setBusy(false);
+        setStep(null);
         if (read && read.runs > 0) setArmed(true);
     };
 
@@ -109,16 +131,21 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
 
     const clear = async () => {
         if (!preview || busy) return;
-        setBusy(true);
+        begin("clear", removing(preview.runs));
         setAlert("");
-        const { data, error, answered } = await postJson("/api/evidence-cleanup/site", { baseUrl: origin, runIds: preview.runIds }, NO_ANSWER_CLEARING);
+        const updating = () => setStep((now) => (now ? { ...now, message: UPDATING } : now));
+        const { data, error, answered, cutOff } = await postJson("/api/evidence-cleanup/site", { baseUrl: origin, runIds: preview.runIds }, NO_ANSWER_CLEARING, updating);
         setShowAll(false);
         setArmed(false);
-        // Unless the answer says nothing was removed (refused, busy), the card's numbers may have changed too.
-        if (!answered || (data.outcome !== "refused" && data.outcome !== "busy")) window.dispatchEvent(new Event(EVIDENCE_CLEARED));
+        if (cutOff) {
+            // Its status came, so the clear had ended; what it removed, and the new numbers, are what is missing.
+            setStep(null);
+            setAlert(CLEAR_CUT_OFF);
+            setRefocus((times) => times + 1);
+            return;
+        }
         if (data.outcome === "cleared") {
             const result = data.result as CleanupResult;
-            setStatus(`Evidence cleared: ${runsAndSize(result.clearedRuns, result.clearedBytes)}.`);
             // A run that started stops the clear between runs (clearSite's only stop reason): the rest stays.
             const stopped = result.stoppedEarly !== undefined
                 ? `Stopped when a run started: ${runsAndSize(result.clearedRuns, result.clearedBytes)} removed so far. Clear this site's evidence again once the run has finished.`
@@ -126,20 +153,33 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
             const left = result.notCleared.runs > 0
                 ? `${runsAndSize(result.notCleared.runs, result.notCleared.bytes)} couldn't be removed. Clear this site's evidence again to remove the rest.`
                 : "";
-            setAlert([stopped, left].filter(Boolean).join(" "));
-            await load();
+            // The new numbers came with it; if they couldn't be read, both are read again (and the reason said).
+            const numbers = data.site ? (data as unknown as { site: SitePreview; cleanup: CleanupAnswer }) : null;
+            setAlert([stopped, left, numbers ? "" : withLabels(typeof data.error === "string" ? data.error : "", LOOKUP_LABELS)].filter(Boolean).join(" "));
+            if (numbers) {
+                apply({ preview: numbers.site, error: "" });
+                cleanup.set(numbers.cleanup);
+            } else {
+                await load();
+                cleanup.readAgain();
+            }
+            setStep(null);
+            setStatus(`Evidence cleared: ${runsAndSize(result.clearedRuns, result.clearedBytes)}.`);
             statusRef.current?.focus();
-        } else {
-            setAlert(data.outcome === "refused" ? RUNS_CHANGED : withLabels(error, LOOKUP_LABELS));
-            // Back to the first button at once, and again after the re-read: it may leave nothing to clear, and so no
-            // button, and then the status line.
-            setRefocus((times) => times + 1);
-            await load();
-            setRefocus((times) => times + 1);
+            return;
         }
-        setBusy(false);
+        // Unless the answer says nothing was removed (refused, busy), the card's numbers may have changed too.
+        if (!answered || (data.outcome !== "refused" && data.outcome !== "busy")) cleanup.readAgain();
+        setStep(null);
+        setAlert(data.outcome === "refused" ? RUNS_CHANGED : withLabels(error, LOOKUP_LABELS));
+        // Back to the first button at once, and again after the re-read: it may leave nothing to clear, and so no
+        // button, and then the status line.
+        setRefocus((times) => times + 1);
+        await load();
+        setRefocus((times) => times + 1);
     };
 
+    const saying = step ? stepText(step.message, shown) : null;
     const names = preview?.unfixed.names ?? [];
     const shownNames = showAll ? names : names.slice(0, SHOWN_FIRST);
 
@@ -174,17 +214,17 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
                 </div>
             ) : null}
 
-            <p ref={statusRef} tabIndex={-1} role="status" className="mt-2 text-sm text-emerald-700 focus:outline-none">{status}</p>
+            <p ref={statusRef} tabIndex={-1} role="status" aria-atomic="false" className={`mt-2 text-sm focus:outline-none ${saying ? "text-zinc-600" : "text-emerald-700"}`}>{saying ?? status}</p>
             <div data-testid="site-evidence-actions" className="mt-2 flex flex-wrap items-center gap-3">
                 {armed && preview ? (
                     <>
                         <button
                             ref={confirmButton}
                             type="button"
-                            disabled={busy}
+                            aria-busy={step?.button === "clear"}
                             aria-describedby={preview.unfixed.count > 0 ? `${headingId}-warning` : undefined}
                             onClick={() => void clear()}
-                            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                            className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white aria-busy:cursor-wait aria-busy:opacity-60"
                         >
                             Clear: yes, remove {formatBytes(preview.bytes)}
                         </button>
@@ -195,11 +235,20 @@ export function SiteEvidenceSection({ origin, onRead }: { origin: string; onRead
                     </>
                 ) : preview && preview.runs > 0 ? (
                     // Not disabled while busy (warn ignores a click then): a refusal moves focus back to it.
-                    <button ref={clearButton} type="button" aria-busy={busy} onClick={() => void warn()} className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700">
+                    <button ref={clearButton} type="button" aria-busy={step?.button === "warn"} onClick={() => void warn()} className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 aria-busy:cursor-wait aria-busy:opacity-60">
                         Clear this site&apos;s evidence
                     </button>
                 ) : null}
-                {alert || loadError ? <p role="alert" className="basis-full rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">{alert || loadError}</p> : null}
+                {alert || loadError ? (
+                    <p role="alert" className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                        <span>{alert || loadError}</span>
+                        {alert === CLEAR_CUT_OFF ? (
+                            <button type="button" onClick={() => { setAlert(""); void load(); cleanup.readAgain(); }} className="font-semibold text-indigo-700 underline hover:text-indigo-900">
+                                {READ_AGAIN}
+                            </button>
+                        ) : null}
+                    </p>
+                ) : null}
             </div>
         </section>
     );

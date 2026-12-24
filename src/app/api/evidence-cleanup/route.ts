@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { approveCleanup, hideUntilRestart, previewCleanup, turnCleanupOff } from "@/lib/run/evidence-cleanup";
+import { approveCleanup, cleanupAnswer, type CountsFor, hideUntilRestart, turnCleanupOff } from "@/lib/run/evidence-cleanup";
+import { statusFirst } from "./status-first";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,10 +12,10 @@ export const dynamic = "force-dynamic";
 const codeOf = (error: unknown) => (error as NodeJS.ErrnoException)?.code ?? "unknown";
 const failed = (what: string, error: unknown) => NextResponse.json({ error: `${what} (${codeOf(error)}); nothing was removed or changed.` }, { status: 500 });
 
-/** Answers the card's preview, or 500 if its approval can't be read. */
-async function withPreview() {
+/** Answers the screens' preview, counted only for one that shows the numbers, or 500 if its approval can't be read. */
+async function withPreview(countsFor: CountsFor = "not on") {
     try {
-        return NextResponse.json(await previewCleanup());
+        return NextResponse.json(await cleanupAnswer(countsFor));
     } catch (error) {
         return failed("The clean-up's approval couldn't be read", error);
     }
@@ -23,9 +24,12 @@ async function withPreview() {
 /**
  * Phase 49 (TFP-326): the evidence clean-up card. GET is its preview: counts and sizes only, with the fingerprint an
  * approval sends back (review item 9). Removes nothing.
+ * TFP-329 (items 48 and 52): `counted` says whether it counted. ?counts=waiting is the line under the search box, which
+ * shows only while the first approval waits; without it, the card's, which shows the numbers unless the clean-up is
+ * on. Neither counts after "Not now", which hides both: then it answers the state alone, reading no saved run.
  */
-export async function GET() {
-    return withPreview();
+export async function GET(req?: NextRequest) {
+    return withPreview(req?.nextUrl.searchParams.get("counts") === "waiting" ? "waiting" : "not on");
 }
 
 /**
@@ -50,14 +54,16 @@ export async function POST(req: NextRequest) {
             return failed("The approval couldn't be read or written", error);
         }
         if (done.outcome === "busy") return NextResponse.json({ outcome: "busy", error: done.reason }, { status: 409 });
-        if (done.outcome === "changed") return NextResponse.json({ outcome: "changed", error: "What would be cleared has changed since the card was shown; nothing was removed.", preview: done.preview }, { status: 409 });
+        if (done.outcome === "changed") return NextResponse.json({ outcome: "changed", error: "What would be cleared has changed since the card was shown; nothing was removed.", preview: { ...done.preview, counted: true } }, { status: 409 });
         if (done.outcome === "turned off") return NextResponse.json({ outcome: "turned off", error: "The clean-up was turned off before this approval took effect; nothing was removed." }, { status: 409 });
-        const preview = await previewCleanup().catch((error: unknown) => ({ unread: codeOf(error) }));
-        const notes = [
-            done.notRecorded ? `What was cleared couldn't be recorded (${done.notRecorded}).` : null,
-            "unread" in preview ? `The card's new counts couldn't be read (${preview.unread}).` : null,
-        ].filter(Boolean);
-        return NextResponse.json({ outcome: "cleaned", result: done.result, preview: "unread" in preview ? null : preview, ...(notes.length ? { error: notes.join(" ") } : {}) });
+        // TFP-329: the 200 goes once the clean-up has ended; the card's new state follows in the body.
+        const recorded = done.notRecorded ? `What was cleared couldn't be recorded (${done.notRecorded}).` : null;
+        // An error after it is said in the body, never as "nothing was removed" (code review 2); the card reads again.
+        return statusFirst(
+            { outcome: "cleaned", result: done.result },
+            async () => ({ preview: await cleanupAnswer(), ...(recorded ? { error: recorded } : {}) }),
+            (error) => [recorded, `The card's new counts couldn't be read (${codeOf(error)}).`].filter(Boolean).join(" "),
+        );
     }
     if (action === "turn-off") {
         try {
