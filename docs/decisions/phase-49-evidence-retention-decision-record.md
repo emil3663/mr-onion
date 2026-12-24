@@ -427,6 +427,20 @@ does where the record is silent**
     The button pressed shows it is busy and can't be pressed twice. A
     failure replaces the message; it never stays beside one.
 
+**Added at the owner's look at TFP-329 (Emil, 2026-12-24, on `36806cf`)**
+60. **Both states work as designed** in his own Chrome: every message on
+    slowed counts and deletes, the lookup window opened three times, and a
+    failed count with "Try again". Not checked by anyone yet: how a real
+    screen reader speaks the messages.
+61. **D53 (TFP-306) is fixed before Gate B's final suites.** A Base URL
+    typed before the run page is ready gets the default address added to
+    it. It failed two of TFP-329's regression cases once each, so it could
+    fail the final run by chance, and a tester on a slow machine can meet
+    it.
+62. **Gate B runs again** on the final code: both reviews on everything
+    since its last ones (`96dd4c3`), the full suites, the living-docs check
+    and a green nightly. The clean-up, the pins and the walkthrough stand.
+
 **What each ticket gains** (20)
 - **TFP-325:** the function that clears and returns what it did, so
   TFP-328 can print it without TFP-326; items 1 to 9, 13 and 14; the other
@@ -809,6 +823,10 @@ older repeats of unfixed failures. It needs the approval too.
 
 ### TFP-329 — Say what is happening, and count once
 
+- **Status:** Done and verified (planning session, 2026-12-24, on
+  `36806cf`; PR #184), and passed by the owner's look (item 60). With every
+  count held, the window opened a third time showed the site in 0.1 s
+  (59.8 s before).
 - **Phase:** 49 · **Priority:** P1 · **Labels:** `ui`, `enhancement`
 - **Problem it solves:** the owner couldn't tell whether Site lookup was
   counting, deleting or stuck, and it repeated the same slow count.
@@ -949,7 +967,8 @@ older repeats of unfixed failures. It needs the approval too.
 9. TFP-332
 10. TFP-330
 11. TFP-329
-12. Gate B's reviews, suites and nightly again, on the final code
+12. TFP-306 (D53)
+13. Gate B's reviews, suites and nightly again, on the final code
 
 ## Suggested Milestone Gates
 

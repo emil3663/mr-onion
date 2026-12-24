@@ -514,8 +514,23 @@ recorder's own timer gives real time):
 
 ## TFP-306 — The run form loses a Base URL typed before it hydrates
 
-- **Status:** Not placed (owner, 2026-11-28). Scope and acceptance
-  criteria are written when it is placed.
+- **Status:** Placed (2026-12-24): in Phase 49, before Gate B's final
+  suites (that record's item 61).
+- **Scope:** the page, not the tests. The cause is traced first. Text typed
+  before the page is ready is kept as typed, in the Base URL and in the run
+  form's other text fields if they share the cause. Holding the field until
+  the page is ready is the fallback, if keeping the text can't be made
+  sure.
+- **Acceptance criteria:**
+  - red first, with the CPU slowed 6 times: text typed at once is exactly
+    what the field holds, 15 of 15 times, and what the run and the lookup
+    use;
+  - the default address still shows until the tester types, clears on
+    focus as now, and never joins typed text;
+  - a value kept from earlier in the session still comes back on a reload;
+  - the specs that failed this way (`header-ui`, `active-switch-ui`,
+    `site-lookup-ui`) pass 10 times in a row, slowed, without a wait added
+    to them.
 - **Seen:** `tests/regression/mr-onion.header-ui.spec.ts` fails now and
   then: the site lookup searches, or the switch reads, the default Base URL
   (`http://localhost:3000`) where the test had typed another. In
