@@ -2,7 +2,7 @@
 
 Status: living document, started 2026-10-01.
 
-*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20 (the 0.6.0
+*Last reviewed 2026-12-25 (Phase 49 Gate B's second living-docs check); before that 2026-12-23 (its first), 2026-12-20 (the 0.6.0
 living-docs check); §4's nightly rule added 2026-12-22.*
 
 This page brings together, in one place:

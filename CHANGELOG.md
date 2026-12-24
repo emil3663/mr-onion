@@ -97,6 +97,11 @@ report and CI command are still needed for it, but no longer enough.
   An approval, a site's clear and the daily clean-up still read every
   report from the disk. The site lookup's saved suites read the same way,
   and no longer count a linked run folder (TFP-330).
+- **The evidence clean-up waits until a run's report is saved.** A run's
+  result is final a moment before its report is written; a clean-up in
+  that moment judged without it, so a failure that had just come back
+  looked fixed, and an older run's only evidence of it could go. A
+  clean-up asked then is answered busy and removes nothing (TFP-331).
 - **A run whose report couldn't be finished now ends as failed,** where it
   stayed "running" for good: `mr-onion run` then waited forever (it now
   exits `2`), and the app's evidence clean-up waited on it. The line it

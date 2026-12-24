@@ -1,7 +1,7 @@
 # Mr Onion — what it actually does
 
-*Living doc. Last reviewed 2026-12-23, against `tfp-328` at `447a34d`, in Phase
-49 Gate B's living-docs check; before that 2026-12-20 (Phase 45's Gate B), 2026-11-21 (Phase 46 complete,
+*Living doc. Last reviewed 2026-12-25, against `tfp-306` at `72bf643`, in Phase
+49 Gate B's second living-docs check; before that 2026-12-23 (its first), 2026-12-20 (Phase 45's Gate B), 2026-11-21 (Phase 46 complete,
 a claim audit) and 2026-10-31 (Phase 39). Reviewed at every phase completion
 ([`WORKING_AGREEMENTS.md`](WORKING_AGREEMENTS.md)). Point new readers here
 first; `README.md` is the how-to, `docs/decisions/product-roadmap.md` the
@@ -176,9 +176,11 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   2026-12-20, Gate B passed), with TFP-322's fixes (D73 1 and 2, D79),
   released as `v0.6.0` (2026-12-20). Open, not blocking: D51's cause,
   D81, D85, engines other than Docker Desktop.
-- **In progress:** Phase 49, evidence retention (D29): all four tickets
-  done, Gate B under way (2026-12-23); the first real clean-up is the
-  owner's own, in the walkthrough.
+- **In progress:** Phase 49, evidence retention (D29): TFP-325 to
+  TFP-332 and D53 (TFP-306) done; the first real clean-up and the owner's
+  walkthrough done (2026-12-24); Gate B runs again on the final code, with
+  both reviews, the full suites, the living-docs check and a green nightly
+  (2026-12-25).
 - **Next:** the triaged build
   order (`product-roadmap.md`): the
   remaining Standard sets (SEO, the WAI-ARIA APG patterns, the rest of

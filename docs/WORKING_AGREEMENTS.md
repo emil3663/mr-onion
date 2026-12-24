@@ -1,6 +1,6 @@
 # Working agreements
 
-*Last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20. Rewritten 2026-10-26. The previous version of this file was test-assist's
+*Last reviewed 2026-12-25 (Phase 49 Gate B's second living-docs check); before that 2026-12-23 (its first), 2026-12-20. Rewritten 2026-10-26. The previous version of this file was test-assist's
 working agreement, copied in with the skills work on 2026-09-16; it
 described `TA-NNN` tickets, `TESTASSIST_BACKLOG.md` and a deployed browser
 build, none of which exist here. Its two hard-won lessons live on as the

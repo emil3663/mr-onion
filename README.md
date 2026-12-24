@@ -3,7 +3,7 @@
 **Mr Onion is a test automation assistant that works alongside testers, not instead of them.**  
 Point it at a site. It crawls it, inspects one page of each kind, writes a real Playwright TypeScript suite from what it found, runs it, and reports what was tested, how, and what wasn't tested and why. The generator is deterministic and needs no AI or API key; a local model or Claude Code can optionally write tests for the gaps. You review the code, run it, and keep it: it's plain Playwright.
 
-*README last reviewed 2026-12-23 (Phase 49 Gate B's living-docs check); before that 2026-12-20 (Phase 45 Gate B's); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
+*README last reviewed 2026-12-25 (Phase 49 Gate B's second living-docs check); before that 2026-12-23 (its first) and 2026-12-20 (Phase 45 Gate B's); Features, tech stack and scripts corrected 2026-11-21 (claim audit). Also: [what it does today](docs/APPLICATION_OVERVIEW.md) · [all docs](docs/README.md) · [changelog](CHANGELOG.md) · [security](SECURITY.md) · [contributing](CONTRIBUTING.md).*
 
 ---
 
@@ -80,7 +80,8 @@ outside `evidence/`, or its `evidence/` can't be read. A run whose
 `evidence/` is a link still counts as its suite's newest run. If any run's
 folder or `run.json` can't be read for another reason (only a missing file
 counts as missing), nothing is cleared that time, and the result says how
-many. Runs are read eight at a time. Only the run's own `evidence/` folder is ever deleted,
+many. Runs are read one at a time, and every 10 ms the server is free to
+answer other requests (TFP-330). Only the run's own `evidence/` folder is ever deleted,
 by the folder's name, and the run is marked archived only once the folder
 is gone from the disk; a file held open leaves it "full" for the next
 clean-up, and the files that did go say they were cleared.
@@ -98,13 +99,19 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   with a fingerprint of what would go. Counts remember each saved report
   while it is unchanged on the disk, so a repeated one takes under a second
   with thousands of runs; the approval, a site's clear and the daily
-  clean-up always read every report again (TFP-330).
+  clean-up always read every report again (TFP-330). With
+  `?counts=waiting` it is the line under the search box's, which counts
+  only while the first approval waits; without it, the card's, which counts
+  unless the clean-up is on. Neither counts after "Not now". A reply that
+  didn't count has `counted: false` and the state alone (TFP-329).
 - `POST /api/evidence-cleanup` with `{ action: "approve", fingerprint }`
   turns the clean-up on, then clears what that preview showed. If the set
   has changed since, nothing is removed and the reply (409) has the new
   counts; if the approval can't be written, or "Turn off" came first
   (409 "turned off"), nothing is removed either. Once it has cleared, it
-  answers 200 with what went, and says so if that couldn't be recorded. `{ action: "turn-off" }` turns it off, kept in the file;
+  answers 200 with what went, and says so if that couldn't be recorded;
+  the 200 is sent once the clean-up has ended, and the card's new counts
+  follow in the same body (TFP-329). `{ action: "turn-off" }` turns it off, kept in the file;
   `{ action: "not-now" }` hides the card until the server restarts.
 - Once on, it runs after a run started from the app is saved, at most once
   a day. One at a time, and never while a run is going or being saved: a run that starts
@@ -125,7 +132,8 @@ read is an error: nothing is removed, and the card and "Turn off" answer
   link, a record naming another run, unreadable evidence or evidence
   outside its folder still keeps a run. An id that isn't one of that
   site's saved runs refuses the whole request. A run that starts during
-  the clear stops it there.
+  the clear stops it there. Its 200 is sent once the delete has ended, and
+  the site's and the card's new numbers follow in the same body (TFP-329).
 
 `PATCH /api/runs` with `archive: true` and `POST /api/runs` with
 `action: "sweep"` were removed in TFP-325: the first deleted a run's
