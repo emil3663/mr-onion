@@ -72,11 +72,13 @@ const subscribe = (listener: () => void) => {
 export function useSessionState<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
     // The default as first given, kept as useState keeps its own.
     const [fallback] = useState(initial);
-    const mounted = useRef(false);
+    // Refused once unmounted, not until mounted: a child's layout effect, which runs before this effect, can set it as
+    // the page hydrates (D53: the run form takes text typed before then).
+    const unmounted = useRef(false);
     useEffect(() => {
-        mounted.current = true;
+        unmounted.current = false;
         return () => {
-            mounted.current = false;
+            unmounted.current = true;
         };
     }, []);
     const raw = useSyncExternalStore(subscribe, () => read(key), () => null);
@@ -89,7 +91,7 @@ export function useSessionState<T>(key: string, initial: T): [T, Dispatch<SetSta
         }
     }, [raw, fallback]);
     const set = useCallback<Dispatch<SetStateAction<T>>>((next) => {
-        if (!mounted.current) return;
+        if (unmounted.current) return;
         const stored = read(key);
         let current = fallback;
         if (stored !== null) {

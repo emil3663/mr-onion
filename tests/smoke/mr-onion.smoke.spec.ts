@@ -63,7 +63,9 @@ async function generateSuite(page: Page) {
 
     await expect(baseUrlInput).toBeEnabled();
     await expect(descriptionInput).toBeEnabled();
-    await expect(baseUrlInput).toHaveValue("http://localhost:3000");
+    // D53 (TFP-306): the default is the field's placeholder, not its text.
+    await expect(baseUrlInput).toHaveAttribute("placeholder", "http://localhost:3000");
+    await expect(baseUrlInput).toHaveValue("");
 
     await baseUrlInput.fill(localAppUrl);
     await descriptionInput.fill(localSeoDescription);
@@ -140,7 +142,9 @@ test("smoke: renders critical suite creation UI", async ({ page }) => {
 
     await expect(baseUrlInput).toBeEnabled();
     await expect(descriptionInput).toBeEnabled();
-    await expect(baseUrlInput).toHaveValue("http://localhost:3000");
+    // D53 (TFP-306): the default is the field's placeholder, not its text.
+    await expect(baseUrlInput).toHaveAttribute("placeholder", "http://localhost:3000");
+    await expect(baseUrlInput).toHaveValue("");
     await expect(generateButton).toBeDisabled();
 
     await baseUrlInput.fill(localAppUrl);

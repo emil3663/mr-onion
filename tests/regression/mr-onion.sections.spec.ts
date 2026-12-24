@@ -823,7 +823,9 @@ test.describe("Mr Onion regression coverage", () => {
         await expect(creationSection.getByText("What do you want to test?")).toBeVisible();
         await expect(creationSection.getByText("Generation Mode")).toBeVisible();
         await expect(creationSection.getByText("Best-Practice Coverage")).toBeVisible();
-        await expect(page.getByLabel("Base URL")).toHaveValue("http://localhost:3000");
+        // D53 (TFP-306): the default is the field's placeholder, not its text.
+        await expect(page.getByLabel("Base URL")).toHaveAttribute("placeholder", "http://localhost:3000");
+        await expect(page.getByLabel("Base URL")).toHaveValue("");
 
         await fillCreationInputs(page, demoQaUrl, demoQaDescription);
 

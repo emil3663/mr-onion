@@ -60,6 +60,15 @@ report and CI command are still needed for it, but no longer enough.
 
 ### Fixed
 
+- **The run form keeps what you type before the page is ready** (D53,
+  TFP-306). Typed into the Base URL while the run page was still loading,
+  the text could end up with the default address after it
+  ("https://shop.examplehttp://localhost:3000"), and the run and the site
+  lookup used that; the description did the same with its example. With
+  the CPU slowed 6 times it happened every time. The default address and
+  the example description are now placeholders, shown until you type and
+  cleared when you click into the field, and text typed before the page
+  was ready is kept as typed.
 - **Site lookup says what it is doing, and counts once** (TFP-329). The
   lookup window opened a second time while a count was still going waited
   2 minutes 17 seconds, behind the browser's six connections to the

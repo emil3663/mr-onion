@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { CollapsibleSection } from "@/app/_components/CollapsibleSection";
 import { ContentRulesSection } from "@/app/_components/ContentRulesSection";
 import { DiscoveredPagesSection } from "@/app/_components/DiscoveredPagesSection";
@@ -175,6 +176,28 @@ export function CreationSection({
     setNamedFlowsInput,
     invalidNamedFlowLines,
 }: CreationSectionProps) {
+    // D53 (TFP-306): the default address and the example description are placeholders, not the fields' text, so the page is
+    // served with both fields empty. Served with the default as their text, React's hydration wrote it back into the field
+    // (defaultValue, then value) while a tester's first typing was under way, which dropped the selection the typing was
+    // replacing: the text landed before the default ("https://shop.examplehttp://localhost:3000"). An empty field gives
+    // hydration nothing to write. Text typed before the page hydrated is taken once, here, as the fields' own.
+    const baseUrlField = useRef<HTMLTextAreaElement>(null);
+    const descriptionField = useRef<HTMLTextAreaElement>(null);
+    useLayoutEffect(() => {
+        const typedUrl = baseUrlField.current?.value;
+        if (isBaseUrlPlaceholderActive && typedUrl) {
+            setBaseUrl(typedUrl);
+            setIsBaseUrlPlaceholderActive(false);
+        }
+        const typedDescription = descriptionField.current?.value;
+        if (isDescriptionPlaceholderActive && typedDescription) {
+            setDescription(typedDescription);
+            setIsDescriptionPlaceholderActive(false);
+        }
+        // Once, as the page hydrates: later typing reaches onChange.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     return (
                 <CollapsibleSection
                     title="Test Suite Creation"
@@ -195,11 +218,13 @@ export function CreationSection({
                                     </label>
                                     <textarea
                                         id="base-url-input"
+                                        ref={baseUrlField}
                                         aria-label="Base URL"
                                         // R6 (Gate B re-walk, 2026-11-18): no autofill.
                                         autoComplete="off"
                                         rows={Math.min(6, Math.max(1, baseUrl.split(/\n/).length))}
-                                        value={baseUrl}
+                                        value={isBaseUrlPlaceholderActive ? "" : baseUrl}
+                                        placeholder={DEFAULT_BASE_URL}
                                         onFocus={() => {
                                             if (isBaseUrlPlaceholderActive) {
                                                 setBaseUrl("");
@@ -222,7 +247,7 @@ export function CreationSection({
                                         autoCapitalize="none"
                                         autoCorrect="off"
                                         spellCheck={false}
-                                        className={`w-full resize-y rounded-2xl border border-zinc-300 bg-white px-4 py-3 text-sm ${isBaseUrlPlaceholderActive ? "text-zinc-400" : "text-zinc-900"} focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200`}
+                                        className={`w-full resize-y rounded-2xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:placeholder:text-transparent focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200`}
                                     />
                                     <p className="text-xs text-zinc-500">
                                         Accepts local addresses like localhost:3000 and full URLs. To run exactly some pages, put one page URL per line, all on one site.
@@ -249,9 +274,11 @@ export function CreationSection({
                                     </label>
                                     <textarea
                                         id="test-description-input"
+                                        ref={descriptionField}
                                         aria-label="What do you want to test?"
                                         rows={5}
-                                        value={description}
+                                        value={isDescriptionPlaceholderActive ? "" : description}
+                                        placeholder={DEFAULT_DESCRIPTION_EXAMPLE}
                                         onFocus={() => {
                                             if (isDescriptionPlaceholderActive) {
                                                 setDescription("");
@@ -270,7 +297,7 @@ export function CreationSection({
                                                 setIsDescriptionPlaceholderActive(false);
                                             }
                                         }}
-                                        className={`w-full rounded-2xl border border-zinc-300 bg-white px-4 py-3 text-sm ${isDescriptionPlaceholderActive ? "text-zinc-400" : "text-zinc-900"} focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-none`}
+                                        className={`w-full rounded-2xl border border-zinc-300 bg-white px-4 py-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:placeholder:text-transparent focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 resize-none`}
                                     />
                                     <p className="text-xs text-zinc-500">
                                         Matching keywords will highlight the applicable best-practice areas on the right. You can also leave this blank and generate from the selected best-practice areas alone.

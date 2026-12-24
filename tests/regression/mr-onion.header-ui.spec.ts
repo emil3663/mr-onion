@@ -252,3 +252,83 @@ test("TFP-294: an empty entry names its port, the default one included", async (
         await expect(page.getByRole("region", { name: "Results" }).getByText(/^Nothing saved for /)).toHaveText(shown);
     }
 });
+
+// Phase 49 item 61, D53 (TFP-306): the run form keeps what a tester types before the page has hydrated. Served with the
+// default address as the field's text, hydration wrote it back while the first typing was under way, and the typing
+// landed before it ("https://shop.examplehttp://localhost:3000"). Measured with the CPU slowed 6 times (2026-11-28): 15 of
+// 15 that way. Each try has a fresh browser context, so no value kept for the session hides it.
+const isHydrated = (page: Page) =>
+    page.waitForFunction(() => Object.keys(document.getElementById("base-url-input") ?? {}).some((key) => key.startsWith("__reactFiber")));
+const kept = (page: Page, key: string) => page.evaluate((name) => JSON.parse(window.sessionStorage.getItem(`mronion.run.${name}`) ?? "null"), key);
+
+for (const first of ["Base URL", "What do you want to test?"] as const) {
+    test(`D53: typed as soon as the run page loads, ${first} first, CPU slowed 6 times: both fields hold what was typed, 15 of 15, and the form and the lookup use it`, async ({ browser }) => {
+        test.setTimeout(600_000);
+        const missed: string[] = [];
+        for (let time = 1; time <= 15; time++) {
+            const context = await browser.newContext({ baseURL: "http://127.0.0.1:3001" });
+            const page = await context.newPage();
+            const cdp = await context.newCDPSession(page);
+            await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+            const typed = { "Base URL": `https://early-${time}.example.com`, "What do you want to test?": `Check the basket, try ${time}.` };
+            await page.goto("/");
+            const order = first === "Base URL" ? (["Base URL", "What do you want to test?"] as const) : (["What do you want to test?", "Base URL"] as const);
+            for (const label of order) await page.getByLabel(label).fill(typed[label]);
+            await isHydrated(page);
+            const seen = {
+                url: await page.getByLabel("Base URL").inputValue(),
+                description: await page.getByLabel("What do you want to test?").inputValue(),
+                keptUrl: await kept(page, "baseUrl"),
+                keptDescription: await kept(page, "description"),
+            };
+            await page.getByRole("button", { name: "This site's confirmation and settings", exact: true }).click();
+            const searched = await page.getByRole("dialog", { name: "Site lookup" }).getByLabel("Site URL").inputValue();
+            const want = { url: typed["Base URL"], description: typed["What do you want to test?"], keptUrl: typed["Base URL"], keptDescription: typed["What do you want to test?"] };
+            if (JSON.stringify(seen) !== JSON.stringify(want) || searched !== typed["Base URL"]) missed.push(`try ${time}: ${JSON.stringify({ ...seen, searched })}`);
+            await context.close();
+        }
+        expect(missed, "every try holds, keeps and searches what was typed").toEqual([]);
+    });
+}
+
+test("D53: typed in full before any of the page's scripts have run, both fields are kept, and the lookup searches the URL", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/_next\/static\/chunks\/.*\.js(\?|$)/, async (route) => {
+        await held;
+        await route.continue();
+    });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByLabel("Base URL").fill("https://before-scripts.example.com");
+    await page.getByLabel("What do you want to test?").fill("Typed before any script ran.");
+    release();
+    await isHydrated(page);
+    await expect.poll(() => kept(page, "baseUrl")).toBe("https://before-scripts.example.com");
+    expect(await kept(page, "description")).toBe("Typed before any script ran.");
+    await expect(page.getByLabel("Base URL")).toHaveValue("https://before-scripts.example.com");
+    await expect(page.getByLabel("What do you want to test?")).toHaveValue("Typed before any script ran.");
+    await page.getByRole("button", { name: "This site's confirmation and settings", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Site lookup" }).getByLabel("Site URL")).toHaveValue("https://before-scripts.example.com");
+});
+
+test("D53: the default address shows until the tester types, clears on focus, never joins typed text, and comes back when the field is left empty", async ({ page }) => {
+    const placeholderColour = () => page.getByLabel("Base URL").evaluate((field) => getComputedStyle(field, "::placeholder").color);
+    const hidden = /rgba\(0, 0, 0, 0\)|transparent/;
+    await page.goto("/");
+    await isHydrated(page);
+    const field = page.getByLabel("Base URL");
+    await expect(field).toHaveAttribute("placeholder", "http://localhost:3000");
+    await expect(field).toHaveValue("");
+    expect(await placeholderColour(), "shown").not.toMatch(hidden);
+    await field.focus();
+    expect(await placeholderColour(), "cleared on focus").toMatch(hidden);
+    await field.pressSequentially("https://typed.example.com");
+    await expect(field).toHaveValue("https://typed.example.com");
+    await field.fill("");
+    await page.getByRole("heading").first().click();
+    await expect(field).toHaveValue("");
+    expect(await placeholderColour(), "back once left empty").not.toMatch(hidden);
+    // Untouched, the form still means the default: the lookup searches it.
+    await page.getByRole("button", { name: "This site's confirmation and settings", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Site lookup" }).getByLabel("Site URL")).toHaveValue("http://localhost:3000");
+});
