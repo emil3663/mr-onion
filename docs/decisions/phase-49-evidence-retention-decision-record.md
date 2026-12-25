@@ -8,7 +8,7 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A configuration option for `mr-onion run`, off by default.
 
 Status: **Complete (2026-12-25): Gate A passed 2026-12-23, Gate B passed
-2026-12-25.** Locked by Emil, 2026-12-22; amended by the review items below.
+2026-12-25. In 0.7.0.** Locked by Emil, 2026-12-22; amended by the review items below.
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
