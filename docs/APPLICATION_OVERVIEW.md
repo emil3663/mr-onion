@@ -176,7 +176,7 @@ In order (`product-roadmap.md`, `deferred-work-register.md`):
   2026-12-20, Gate B passed), with TFP-322's fixes (D73 1 and 2, D79),
   released as `v0.6.0` (2026-12-20). Phase 49, evidence retention (D29):
   TFP-325 to TFP-332 and D53 (TFP-306), complete 2026-12-25 with Gates A
-  and B passed; on `main`, not yet in a tagged release. Open, not
+  and B passed, released as `v0.7.0` (2026-12-25). Open, not
   blocking: D51's cause, D81, D85, engines other than Docker Desktop.
 - **Next:** the triaged build
   order (`product-roadmap.md`): the

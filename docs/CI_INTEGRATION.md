@@ -20,7 +20,7 @@ jobs:
       - run: npm ci && npm run build
       - run: npm start &                       # your app, on port 3000
       - run: npx wait-on http://localhost:3000
-      - uses: emil3663/mr-onion/action@v0.6.0
+      - uses: emil3663/mr-onion/action@v0.7.0
         with:
           url: http://localhost:3000
 ```
@@ -30,8 +30,8 @@ workflow run as an artifact (`report.html`, `junit.xml` and the rest of
 the folder) and writes a job summary: the verdict, the counts, and the
 failing tests.
 
-Pin the action to a version. `@v0.6.0` runs the image
-`ghcr.io/emil3663/mr-onion:0.6.0`, so a new release changes nothing until
+Pin the action to a version. `@v0.7.0` runs the image
+`ghcr.io/emil3663/mr-onion:0.7.0`, so a new release changes nothing until
 you move the pin. Pin it to a version tag, not a branch or a commit: the
 action runs the image of the version in its own `package.json`, and a
 branch's version between releases has no image, so the step can't run
@@ -111,7 +111,7 @@ before the next one. A cache does this:
           key: mr-onion-${{ github.run_id }}
           restore-keys: mr-onion-
       - id: mr-onion
-        uses: emil3663/mr-onion/action@v0.6.0
+        uses: emil3663/mr-onion/action@v0.7.0
         with:
           url: http://localhost:3000
           baseline: latest
@@ -148,9 +148,8 @@ Reports and history always stay, so a cleared run is still a baseline.
 - It is the command's own option. The app's approval in the same folder
   is neither used nor changed.
 
-The action has no input for it: the config file covers it. Action users
-get it with the release that has it; the action and image at `v0.6.0`
-don't.
+The action has no input for it: the config file covers it. The action
+and image have it from `v0.7.0`; at `v0.6.0` and earlier they don't.
 
 The data folder also holds the site's suite. A page type that hasn't
 changed keeps its tests, and one that has changed is regenerated.
@@ -203,7 +202,7 @@ Then pass them to the step, and name them in `env` so they reach the
 image:
 
 ```yaml
-      - uses: emil3663/mr-onion/action@v0.6.0
+      - uses: emil3663/mr-onion/action@v0.7.0
         with:
           url: http://localhost:3000
           config: mr-onion.json
@@ -265,7 +264,7 @@ Any Linux CI system with Docker can run the image directly:
 docker run --rm --init --ipc=host --network host \
   --user "$(id -u):$(id -g)" \
   -v "$PWD:/work" \
-  ghcr.io/emil3663/mr-onion:0.6.0 run --url http://localhost:3000 --out mr-onion-out --data-dir .mr-onion
+  ghcr.io/emil3663/mr-onion:0.7.0 run --url http://localhost:3000 --out mr-onion-out --data-dir .mr-onion
 ```
 
 - **`--user "$(id -u):$(id -g)"`.** Without it, the image runs as root,
@@ -276,7 +275,7 @@ docker run --rm --init --ipc=host --network host \
   must run as root, give the files back afterwards:
 
   ```bash
-  docker run --rm -v "$PWD:/work" --entrypoint chown ghcr.io/emil3663/mr-onion:0.6.0 \
+  docker run --rm -v "$PWD:/work" --entrypoint chown ghcr.io/emil3663/mr-onion:0.7.0 \
     -R "$(id -u):$(id -g)" /work/mr-onion-out /work/.mr-onion
   ```
 

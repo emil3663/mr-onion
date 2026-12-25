@@ -13,7 +13,23 @@ report and CI command are still needed for it, but no longer enough.
 
 ## [Unreleased]
 
-### Added
+## [0.7.0] — 2026-12-25
+
+### Removed: check this first if you upgrade
+
+- **`PATCH /api/runs` with `archive: true`, and `POST /api/runs` with
+  `action: "sweep"`.** The first deleted a run's videos, traces and
+  screenshots at once, pinned or not, with no approval. Nothing in the app
+  or the command called either; a script of your own that did now gets a
+  400 (`archive`) or a 405 (the sweep). Old evidence is now cleared by the
+  evidence clean-up below, which asks first. Pinning (`{ runId, pinned }`)
+  stays (TFP-325).
+
+### Old evidence is cleared, after you approve it (Phase 49)
+
+After 30 days a saved run keeps its videos, traces and screenshots only if
+it is pinned or holds the newest evidence of a failure not shown fixed.
+Reports and history always stay.
 
 - **The evidence clean-up's API, which asks first.** `GET
   /api/evidence-cleanup` previews what old videos, traces and screenshots
@@ -21,7 +37,12 @@ report and CI command are still needed for it, but no longer enough.
   (`POST`, `action: "approve"` with the preview's fingerprint). It then
   runs at most once a day, after a run started from the app is saved, and
   can be turned off. One site's evidence can be cleared on purpose, after
-  its warning (`/api/evidence-cleanup/site`) (TFP-326).
+  its warning (`/api/evidence-cleanup/site`) (TFP-326). A count remembers
+  each saved report while it is unchanged on the disk, so a repeated one
+  takes under a second with thousands of runs (TFP-330). What removes
+  anything (the approval, a site's clear, the daily clean-up) reads every
+  report from the disk again, and never decides while a run is going or
+  its report is still being saved (TFP-330, TFP-331).
 - **The evidence clean-up's screens.** Site lookup has them; the run page
   says nothing about the clean-up. While the first approval waits, one
   line under the search box says "Old evidence from all sites can be
@@ -32,14 +53,23 @@ report and CI command are still needed for it, but no longer enough.
   looked-up site's "Saved evidence for this site" is cleared on a second
   click after a warning that names the failures not shown fixed. A report
   whose evidence was cleared says "Evidence cleared" in place of its
-  Download link (TFP-327).
+  Download link (TFP-327). A step that takes more than 0.3 seconds says
+  what it is doing ("Counting old evidence...", "Removing evidence from
+  <n> runs...", "Updating the numbers..."), and past 10 seconds that it
+  can take a few minutes; a count that fails says "Old evidence couldn't
+  be counted." with "Try again". Nothing is counted once the clean-up is
+  on or after "Not now" (TFP-329).
 - **`mr-onion run --clean-evidence`** (`"cleanEvidence": true` in the
   config file). After a run that ran (exit `0` or `1`), it removes the data
   folder's evidence over 30 days old by the same rule, and prints
   "Evidence clean-up: <runs>, <size> removed.", with "0 runs" too. Off by
   default. It never changes the exit code, cleans nothing on exits `2` and
-  `3` or after a run that couldn't be saved, and neither reads nor writes the app's approval. The GitHub Action
-  gets it through the config file, with the release that has it (TFP-328).
+  `3` or after a run that couldn't be saved, and neither reads nor writes
+  the app's approval. The GitHub Action gets it through the config file,
+  from `v0.7.0` (TFP-328).
+
+### Added
+
 - **`npm run app`, the way to start Mr Onion.** It builds, then starts that
   build on `127.0.0.1:3000`, so it runs the code you have, without
   development mode's slowdown (about three times slower once a page has
@@ -47,16 +77,6 @@ report and CI command are still needed for it, but no longer enough.
   its own folder, `.next-app`, so the regression suite can build while it
   is open, and it builds nothing if port 3000 is already answering.
   `npm run dev` stays, for changing Mr Onion's code (TFP-332).
-
-### Removed
-
-- **`PATCH /api/runs` with `archive: true`, and `POST /api/runs` with
-  `action: "sweep"`.** The first deleted a run's videos, traces and
-  screenshots at once, pinned or not, with no approval. Nothing in the app
-  or the command called either; a script of your own that did now gets a
-  400 (`archive`) or a 405 (the sweep). Old evidence will be cleared by
-  Phase 49's clean-up, which asks first. Pinning (`{ runId, pinned }`) stays
-  (TFP-325).
 
 ### Fixed
 
@@ -69,44 +89,15 @@ report and CI command are still needed for it, but no longer enough.
   the example description are now placeholders, shown until you type and
   cleared when you click into the field, and text typed before the page
   was ready is kept as typed.
-- **Site lookup says what it is doing, and counts once** (TFP-329). The
-  lookup window opened a second time while a count was still going waited
-  2 minutes 17 seconds, behind the browser's six connections to the
-  server; closing the window, or searching another site, now cancels its
-  reads (never a clear or a clean-up already sent), and the site's
-  confirmation and settings show as soon as they arrive, before the saved
-  suites. In a regression case with every count held for a minute: 59.8 s
-  before, 0.1 s after, and 0.2 s in a second tab. The line under the
-  search box and the card share one count, and nothing is counted once the
-  clean-up is on or after "Not now"; a site's clear brings the new numbers
-  with its answer, so clearing one site makes three requests where it made
-  seven. Each slow step says so once it has taken 0.3 seconds: "Counting
-  old evidence...", "Checking what would be removed...", "Removing
-  evidence from <n> runs...", "Checking, then removing evidence from <n>
-  runs...", "Updating the numbers...", and past 10 seconds "This can take
-  a few minutes. You can leave this page open." A count that fails says
-  "Old evidence couldn't be counted." with "Try again".
-- **The evidence clean-up's counts no longer take seconds,** on Site
-  lookup and the card: each saved report is remembered while it is
-  unchanged on the disk, and the reports are read with the server free to
-  answer others in between. Measured on 3,779 saved runs, once a page had
-  been shown in `npm run dev`: a count took 5.4 to 6.6 s (23 to 27 s was
-  seen on a busy machine); now a repeated one takes 0.6 to 0.7 s, and the
-  first after a start 2.9 s. A count asked after a run is saved, a pin, a
-  clear or a clean-up reads again, never sharing a read begun before it.
-  An approval, a site's clear and the daily clean-up still read every
-  report from the disk. The site lookup's saved suites read the same way,
-  and no longer count a linked run folder (TFP-330).
-- **The evidence clean-up waits until a run's report is saved.** A run's
-  result is final a moment before its report is written; a clean-up in
-  that moment judged without it, so a failure that had just come back
-  looked fixed, and an older run's only evidence of it could go. A
-  clean-up asked then is answered busy and removes nothing (TFP-331).
+- **Site lookup shows a site's confirmation and settings as soon as they
+  arrive,** where they waited for its saved suites, and closing the window
+  or searching another site cancels the reads it started (TFP-329). The
+  saved suites read each saved report once while it is unchanged on the
+  disk (TFP-330).
 - **A run whose report couldn't be finished now ends as failed,** where it
   stayed "running" for good: `mr-onion run` then waited forever (it now
-  exits `2`), and the app's evidence clean-up waited on it. The line it
-  logs names only the error's code, since its message could quote the page
-  (Phase 49).
+  exits `2`). The line it logs names only the error's code, since its
+  message could quote the page (Phase 49).
 - **A pin, a command's verdict and a report's first view of the same run
   no longer undo one another** within one server: each change to a run's
   record waits for the last (Phase 49).
@@ -613,7 +604,8 @@ TestForge from a FastAPI backend to Next.js ([history](docs/consolidation/README
 - The `testforge-skills` Claude Code plugin: 12 testing and engineering
   skills, usable without the app ([`skills/README.md`](skills/README.md)).
 
-[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/emil3663/mr-onion/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/emil3663/mr-onion/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/emil3663/mr-onion/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/emil3663/mr-onion/compare/v0.4.0...v0.5.0
