@@ -23,6 +23,13 @@ The Claude Code handovers in `docs/` are separate.
 
 ## 2. What's next (agreed with Emil, 2026-12-22)
 
+**Updated 2026-12-25: Phase 49 is complete** (`main` at `45a8705`, nightly
+99 green). Next: the 0.7.0 release if Emil wants it; D90 and D92, which he
+places; D96, an icon that starts Mr Onion on Windows, macOS and Linux;
+then the roadmap's order from D1. 1.0 waits for the whole order, the login
+page set (D94) and other browsers (D98). Start Mr Onion with `npm run app`,
+not `npm run dev` (TFP-332).
+
 **Updated later on 2026-12-22:** item 1 is done (TFP-324; #115 closed by
 nightly run 93; a gate or version tag now needs a green nightly,
 `QUALITY_GATES.md` §4). Item 2's record is locked as Phase 49

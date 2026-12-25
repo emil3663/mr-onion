@@ -7,10 +7,8 @@ Scope: what Mr Onion keeps of a saved run, for how long, and who clears it.
 - A way to clear one site's evidence on purpose, after a warning.
 - A configuration option for `mr-onion run`, off by default.
 
-Status: **Locked (Emil, 2026-12-22); amended the same day by the review
-below. In progress: TFP-325 to TFP-328 done; Gate A passed (planning
-session, 2026-12-23). Gate B's suites and first real clean-up passed, and
-its walkthrough added TFP-329 to TFP-332 (2026-12-24).**
+Status: **Complete (2026-12-25): Gate A passed 2026-12-23, Gate B passed
+2026-12-25.** Locked by Emil, 2026-12-22; amended by the review items below.
 - This is D29's decision record (`deferred-work-register.md`), next in the
   build order since Phase 45 completed (amended 2026-11-21).
 - The decisions marked (Emil, 2026-12-22) were made one at a time in the
@@ -968,7 +966,8 @@ older repeats of unfixed failures. It needs the approval too.
 10. TFP-330
 11. TFP-329
 12. TFP-306 (D53)
-13. Gate B's reviews, suites and nightly again, on the final code
+13. Gate B's reviews, suites and nightly again, on the final code. **Done
+    2026-12-25.**
 
 ## Suggested Milestone Gates
 
@@ -999,6 +998,27 @@ What it asked:
   there yet.**
 
 ### Gate B — The phase is complete
+
+**Passed (2026-12-25), on `4b5b2d4`; merged as `45a8705`.** Evidence:
+`benchmarks/2026-12-25-phase-49-gate-b-final/`, and the first round's in
+`benchmarks/2026-12-23-phase-49-gate-b/`.
+- **The suites, once, nothing rerun:** unit 1,404 passed, 0 failed, 7
+  skipped, each with its reason; regression 194 passed;
+  `check:template-unchanged` against v0.6.0, 172 of 172 identical.
+- **Nightly 99** on `45a8705`: every job green.
+- **Both reviews,** on the first round and again on everything since: no
+  High or Medium finding left open.
+- **The owner's part:** 7 runs pinned, the first real clean-up, one site
+  cleared on purpose, and his walkthrough (items 45 and 60). The folder
+  went from 2,357 MB to 822 MB with every report kept.
+- **The living-docs check,** twice.
+- **Accepted as they are:** items 43 and 57; two display-only Lows from the
+  last review (after a failed re-read the card keeps its old numbers, and
+  an approval on them removes nothing; the saved suites list leaves out a
+  linked or malformed run); a bare 500 when `runs/` can't be read at all.
+- **Not checked:** how a real screen reader speaks the new messages.
+
+What it asked:
 - Both reviews, then the full suites, on the final code (§4), and a green
   nightly.
 - **Before the first real clean-up:** Claude Code lists the saved runs that

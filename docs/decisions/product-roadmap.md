@@ -411,8 +411,8 @@ Planned 2026-10-15 as `post-phase-42-review-plan.md` (R1 to R6).
 1. D26, the local copies into WSL;
 2. Phase 43;
 3. Phase 46;
-4. D29, retention for saved runs and their evidence (Phase 49, locked
-   2026-12-22);
+4. D29, retention for saved runs and their evidence (Phase 49, complete
+   2026-12-25);
 5. the SEO Standard set;
 6. the APG patterns, with INP;
 7. the rest of accessibility and security Standard, then the login page
@@ -544,7 +544,7 @@ nightly on `main` green on 2026-11-12.
 
 ---
 
-### Phase 49 — Evidence retention (D29; locked 2026-12-22, in progress: first real clean-up done 2026-12-24, TFP-329 to TFP-332 added)
+### Phase 49 — Evidence retention (D29; locked 2026-12-22, complete 2026-12-25: Gate A passed 2026-12-23, Gate B passed 2026-12-25)
 
 Old videos, traces and screenshots are cleared; reports and history stay.
 After 30 days a saved run keeps its evidence only if it is the newest of a

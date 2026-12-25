@@ -514,8 +514,10 @@ recorder's own timer gives real time):
 
 ## TFP-306 — The run form loses a Base URL typed before it hydrates
 
-- **Status:** Placed (2026-12-24): in Phase 49, before Gate B's final
-  suites (that record's item 61).
+- **Status:** Done and verified (planning session, 2026-12-25; `72bf643`,
+  PR #186), in Phase 49 before Gate B's final suites (that record's item
+  61). Both fields are served empty with the default as a real
+  placeholder, and text typed before the page is ready is taken as typed.
 - **Scope:** the page, not the tests. The cause is traced first. Text typed
   before the page is ready is kept as typed, in the Base URL and in the run
   form's other text fields if they share the cause. Holding the field until
