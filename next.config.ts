@@ -45,6 +45,10 @@ const securityHeaders = [
 const built = currentVersion();
 
 const nextConfig: NextConfig = {
+  // Off, so `next dev` and `next build` print no upgrade reminders and add no upgrade block to AGENTS.md: upgrading
+  // Next.js is the owner's decision and goes through a ticket. The nightly audit and the monthly dependency check
+  // cover security.
+  experimental: { agentUpgrade: false },
   // TFP-332: `npm run app` (scripts/app/app.mjs) builds into a folder of its own, so a build into `.next` (the
   // regression suite's, the self-test's, `npm run build`) can't change the app while it runs. Fixed, not a path a
   // setting could name: Next.js deletes what is in its build folder.

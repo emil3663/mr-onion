@@ -22,7 +22,9 @@ No work is queued here: wait for the owner's next pointer.
   - Older local branches whose upstream is gone (tfp-309, tfp-318, tfp-319 parts, knip-sync-lock, release-0.6.0
     and others) predate this session. Leave them alone unless the owner asks.
 - **Uncommitted:**
-  - `AGENTS.md` in the main clone. `next dev` rewrites it. It stays uncommitted on purpose.
+  - Not `AGENTS.md` any more: `next.config.ts` sets `experimental.agentUpgrade` to `false`, so `next dev` no longer
+    adds its upgrade block, and the file stays clean. If `next dev` changes the `nextjs-agent-rules` block after a
+    Next.js upgrade, commit that with the upgrade.
   - In `..\mr-onion-docs` (on main, one commit behind origin), five planning files changed by the planning
     session: the planning handover, and the decisions README, register, Phase 49 record and roadmap. They aren't
     yours. Don't commit, stash or reset them.
