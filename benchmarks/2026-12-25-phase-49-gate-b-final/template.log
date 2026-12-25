@@ -1,0 +1,6 @@
+
+> mr-onion@0.6.0 check:template-unchanged
+> node scripts/check-template-unchanged.mjs v0.6.0 4b5b2d4
+
+template-unchanged: d22713d -> 4b5b2d4: 172 inputs, 172 identical, 0 different
+outputs kept in <home>\source\repos\testforge\comparisons\template-unchanged\d22713d-4b5b2d4

@@ -1,0 +1,3 @@
+{"state":"waiting","notNow":false,"runGoing":false,"clear":{"runs":1506,"bytes":1260050122},"keptNewest":{"runs":70,"bytes":321885147},"keptPinned":{"runs":7},"notRead":0,"evidenceUnreadable":0,"fingerprint":"e9594eca079692ec0a6f794fbf842ec2cf356a151f48c4d848ee3b5715b60bf3","lastCleanup":null}
+HTTP 200
+took 26.9 s

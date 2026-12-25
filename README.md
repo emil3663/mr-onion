@@ -542,7 +542,7 @@ The action runs the image as the job's own user, attaches the reports, writes a 
 | `npm run start` | Start the build in `.next` |
 | `npm run dev:development` | Start Mr Onion in development mode with `.env.development` |
 | `npm run lint` | Run ESLint |
-| `npm run test:unit` | Run the unit suite (1,381 tests on 2026-12-23, Phase 49 Gate B; about 22 min) |
+| `npm run test:unit` | Run the unit suite (1,411 tests on 2026-12-25, Phase 49 Gate B's final run; about 19 min) |
 | `npm run check:template-unchanged -- <commit>` | Compare the template generator's output on 172 fixed inputs with a commit's |
 | `npm run check:visible-name -- --app <url> --out <run folder>` | List every use of the old name a person can see: the built app (it must be running), a run's report and `junit.xml`, and the CLI's output (Phase 48) |
 | `npm run check:old-name` | List every use of the product's old name that `scripts/old-name/allowlist.json` doesn't allow, with why each allowed one stays |
