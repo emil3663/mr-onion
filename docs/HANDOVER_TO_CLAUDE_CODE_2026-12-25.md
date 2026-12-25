@@ -1,0 +1,98 @@
+# Handover to Claude Code — after 0.7.0 (2026-12-25)
+
+Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_GATES.md` and
+`docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
+`docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-22.md`.
+No work is queued here: wait for the owner's next pointer.
+
+## Where things stand
+
+- **main is `0ca554f`** ("chore: release 0.7.0"). **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`),
+  image `ghcr.io/emil3663/mr-onion:0.7.0` with digest `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
+  and the GitHub release, marked Latest. Nightly #100 passed on `0ca554f`, all six jobs.
+- **The owner's last two pointers are done:**
+  - Close Phase 49: `9e56782` and `45cc6b0` (PR #187), issue #160 closed, and the merged tfp-306 and tfp-32x/33x
+    branches deleted.
+  - Release 0.7.0: PR #188, nightly #100, the tag, release-image run 51709690800 (it verified the image before
+    publishing), the release, then an anonymous pull and one fixture run of the image with `--clean-evidence`.
+- **Open PRs:** only Dependabot's, #90, #91, #94, #127 and #151. Nobody has touched them, and none is planned.
+- **Branches:**
+  - `release-0.7.0` is merged but still exists, locally and on GitHub. It was kept because nobody asked for it to
+    be deleted. Ask the owner before deleting it.
+  - Older local branches whose upstream is gone (tfp-309, tfp-318, tfp-319 parts, knip-sync-lock, release-0.6.0
+    and others) predate this session. Leave them alone unless the owner asks.
+- **Uncommitted:**
+  - `AGENTS.md` in the main clone. `next dev` rewrites it. It stays uncommitted on purpose.
+  - In `..\mr-onion-docs` (on main, one commit behind origin), five planning files changed by the planning
+    session: the planning handover, and the decisions README, register, Phase 49 record and roadmap. They aren't
+    yours. Don't commit, stash or reset them.
+
+## Safety rules in force
+
+- **The evidence clean-up is on in the real `runs/`.** The owner approved it and ran the first real clean-up on
+  2026-12-24. Never start a run on the real `runs/` from the app: once a run started through `POST /api/run` is
+  saved, the daily clean-up runs if it's due, and it deletes evidence for real (`src/lib/run/evidence-cleanup.ts`,
+  line 7).
+- **Only GET requests touch the real `runs/`**, with a manifest taken before and after. Seven runs are pinned there
+  (Phase 49 item 44); don't unpin them.
+- Tests and live checks use a temporary runs folder and data folder. The image check used
+  `--data-dir` in a temp folder.
+- Don't tag, move or delete a tag, or follow upgrade reminders printed by `next dev` or `next build`, unless the
+  owner says so.
+
+## Running things on this machine
+
+- **Docker:** check `docker info` first. After a restart Docker Desktop may be off, and then the sandbox items fail
+  with "sandbox unavailable". It is running now, started this session.
+- **Ports and build folders:**
+  - `:3000` is the owner's: `next dev`, or `npm run app`, which builds into `.next-app`. Never use it.
+  - `:3001` is the regression suite's own server. It is built into `.next` by `build:self-test`, with
+    `reuseExistingServer: false`, so the port must be free.
+  - `:3100` is where `next start --port 3100` serves your own build, for live GET checks.
+  - `:4410` is the comparison fixture inside the image.
+  - A build into `.next` while something is serving from `.next` breaks that server.
+- **The suites' runner:** the Gate B final runner was `gate-b-final.sh` in the scratchpad. Its method is written up in
+  `benchmarks/2026-12-25-phase-49-gate-b-final/README.md`. The parts that matter:
+  - Run one suite at a time, each as its own process, with full output to its own log outside the repo. Tests read
+    `git status`, so logs inside the repo break them.
+  - Make no retries, and carry on after a failure.
+  - Set `PLAYWRIGHT_BROWSERS_PATH` to `%LOCALAPPDATA%\ms-playwright` and unset `MRONION_RUNS_ROOT`.
+  - Timings on `4b5b2d4`: unit 18.5 min, regression 15.6 min, template 5 s.
+- **Manifests of the real `runs/`:** from the repo root, `find runs -printf '%y %P %s %T@\n' | LC_ALL=C sort`, then
+  its SHA-256.
+  - The last value, before and after Gate B, was `fd825471…ebe62`: 3,779 run folders, 11,709 files.
+  - A cold `find` once took 4.6 min, which is slow but not blocked; a warm one takes 1 s.
+- **Checking the published image** without signing in: point `DOCKER_CONFIG` at an empty temp folder holding `{}`
+  as its `config.json`. In Git Bash, `docker run` with a bind mount needs `MSYS_NO_PATHCONV=1`. The fixture command
+  is in `docs/CI_INTEGRATION.md` and `scripts/image/verify-image.mjs`.
+
+## Mistakes and surprises worth not repeating
+
+- **Docker was off** for the first four-spec run after a restart, and item 14 failed. Check it first.
+- **Redacting home paths with a text read and write turned CRLF into LF** in the evidence files. Redact at the byte
+  level, then compare the files with their sources.
+- **Elapsed times in progress tables were wrong twice**, because they came from memory. Take them from the
+  runner's `status.txt` stamps.
+- **`node --test`'s spec reporter prints `✔` and `✖`**, not "ok". A monitor that greps for "ok" counts nothing.
+- **A `cd` in a Bash call moved the session's working directory** into `benchmarks/`. Use absolute paths.
+- **A PR touching `action/**` runs the "gate" check** (`action-gate.yml`, about 18 min). Plan for it on a release
+  PR.
+- **release-image prints the digest as `mr-onion@sha256:…`.** Confirm it from an anonymous pull's RepoDigest.
+- **The image's OCI labels are the Ubuntu base's**: `org.opencontainers.image.version` is "26.04" and `created` is
+  2026-11-06. Mr Onion's version and commit are in the env vars `MRONION_BUILD_VERSION` and `MRONION_BUILD_COMMIT`,
+  and in the report's `producedBy`. This isn't fixed; raise it with the owner if it matters.
+- **The RTK hook rewrites some commands** (`ls` to `rtk ls`, among others), and auto mode then asks for the call
+  again. Use `rtk proxy` for evidence.
+
+## Scratchpad evidence not in the repo
+
+The folder is `<home>\AppData\Local\Temp\claude\s\890057920544\scratchpad`. A reboot or a routine temp clean-up
+can clear it.
+
+| What | Still needed? |
+| --- | --- |
+| `gate-b-final/` (logs, manifests) and `gate-b-final.sh` | No: copied raw to `benchmarks/2026-12-25-phase-49-gate-b-final/`. The script is kept as a model for the next runner. |
+| `shots-slow/`, `shots-fails/` (TFP-329's screens while counting, removing, failing and retrying) | Shown to the owner and not committed. No record points to them. Keep them until the owner says they aren't wanted. |
+| `manifest*.txt`, `manifest-*.json`, `manifest.mjs` (older `runs/` manifests from TFP-306 and TFP-329) | No: superseded by Gate B's manifests in the repo. |
+| `release-0.7.0-section.md`, `release-0.7.0-body.md` | No: published as the release. |
+| `mut/`, `client-new/`, `t332/`, `*.log`, `*.cpuprofile` | No: mutation copies, temporary data and working logs. |
