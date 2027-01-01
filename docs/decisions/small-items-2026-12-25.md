@@ -3,16 +3,17 @@
 Date: 2026-12-25
 Scope: small tickets before the icon (D96): D90's fix, D92, the Allure
 upgrade and, added 2027-01-01, the last two audit findings, template fixes
-reaching saved tests, and the page details real runs lose. One at a time, in
-this order (TFP-338 comes before TFP-337). None is a phase.
+reaching saved tests, and the page details real runs lose. One at a time.
+None is a phase. TFP-338 was then replaced by Phase 50.
 
 Status: **Proposed by the planning session; accepted when Emil sends the
 pointer (2026-12-25).** TFP-336 and TFP-337 were agreed by Emil on
 2027-01-01. **TFP-333 to TFP-336 are done and verified the same day, with no
 defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
 #197 and #199). See "Verification" below. Merged to `main` the same day
-(`de64e17`); nightly #109 on `51f0b63` passed. **TFP-338 is next, then
-TFP-337.** TFP-338's design check is accepted when Emil sends the pointer.
+(`de64e17`); nightly #109 on `51f0b63` passed. **TFP-338 is
+replaced by Phase 50** ([`phase-50-approved-suite-proposal.md`](phase-50-approved-suite-proposal.md),
+Emil, 2027-01-01) and was not built. **TFP-337 waits for that phase.**
 
 ## TFP-333 — Two usability checks that judge the wrong thing (D90)
 
@@ -102,6 +103,11 @@ TFP-337.** TFP-338's design check is accepted when Emil sends the pointer.
 - **Dependencies:** TFP-335.
 
 ## TFP-338 — A template fix reaches a site's saved tests (D69)
+
+**Replaced by Phase 50 (Emil, 2027-01-01); not built.** Its plan review found
+that many saved tests hold page content, not three, and Emil then decided
+that only a person changes a saved suite. Kept as it was written, for the
+record.
 
 - **Priority:** P1 · **Labels:** `bug`, `generate`, `sandbox`
 - **Order:** before TFP-337 and before the next version tag.
@@ -229,7 +235,7 @@ TFP-337.** TFP-338's design check is accepted when Emil sends the pointer.
   - before and after on Mr Onion's own page and both Toolshop copies, by
     test name: each new failure is real or is fixed in the ticket, and each
     is recorded in `data/labelled-failures.md`.
-- **Dependencies:** TFP-338, so the corrected checks reach saved suites too.
+- **Dependencies:** Phase 50, as this changes what saved tests check.
 
 ## Verification, 2027-01-01 (planning session)
 
@@ -264,6 +270,4 @@ TFP-337.** TFP-338's design check is accepted when Emil sends the pointer.
   `/ponytail-review`.
 - The full suites run once, after TFP-336 and before the merge, and the
   nightly on `main` after it.
-- TFP-338 and TFP-337 come after that merge, stacked. The planning session
-  checks TFP-338 before TFP-337 starts. One run of the full suites covers
-  both, on the final commit, before they are merged.
+- TFP-337 has its own run of the full suites, or shares Phase 50's.

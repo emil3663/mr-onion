@@ -13,16 +13,19 @@ is next; that file's section 4, "How we work", still holds.
 - **Last full suites,** on `b69edd8` (2027-01-01): unit 1,417 passed, 0
   failed, 7 known skips; regression 194 passed; template check 172 of 172
   identical.
-- **In progress (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
+- **Small items (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
   TFP-333 to TFP-336 are merged and verified; nightly #109 passed on
-  `51f0b63`, and no Dependabot or code scanning alert is open. With Claude
-  Code: TFP-338 (D69). Verify it before TFP-337 starts. **No version tag
-  before TFP-338 is merged:** until then, TFP-333's fixes don't reach sites
-  with a saved suite.
+  `51f0b63`, and no Dependabot or code scanning alert is open.
+- **In planning: Phase 50, the approved suite,**
+  `docs/decisions/phase-50-approved-suite-proposal.md`, from Emil's answers in a
+  Claude Code session. It replaces TFP-338, and TFP-337 waits for it. Its
+  decision record is next, then wireframes; nothing is built before Emil
+  approves both. **No version tag before then:** TFP-333's fixes don't reach
+  sites with a saved suite yet.
 
 ## 2. What's next (Emil's order)
 
-1. The small items above, in that order.
+1. Phase 50, then TFP-337.
 2. **D96: an icon that starts Mr Onion** on Windows, macOS and Linux, web
    based, no terminal. It needs its own short decision record, with Emil's
    choices one at a time. Starting points are in the register's row.
@@ -38,9 +41,11 @@ is next; that file's section 4, "How we work", still holds.
   pinned (Phase 49, item 44).
 - **Start Mr Onion with `npm run app`,** never `npm run dev`, to test sites
   or judge its speed (Phase 49, item 55).
-- **An outside integrator uses Mr Onion in their own product.** Emil was
-  given a draft message about 0.7.0's two removed API actions. The name
-  stays out of this public repo.
+- **An outside integrator uses Mr Onion in their own product.** Emil has
+  sent them a note on the changes up to 0.7.0, the API changes and the
+  sandbox included. The next one goes when Phase 50 is ready for release,
+  covers everything since, and asks for feedback. The name stays out of this
+  public repo.
 - **Not checked by anyone:** how a real screen reader speaks Site lookup's
   messages.
 - **About 40 smaller open items** in the register have no place yet; they

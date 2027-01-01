@@ -53,12 +53,13 @@ research, nothing locked.
 | 47 | Mr Onion in a target's CI pipeline | Complete (2026-11-13); released as [0.4.0](https://github.com/emil3663/mr-onion/releases/tag/v0.4.0), the image's first publish (`ghcr.io/emil3663/mr-onion:0.4.0`, public) | DR [`phase-47-ci-integration-decision-record.md`](phase-47-ci-integration-decision-record.md) · BL [`workflow-and-ci-backlog-2026-10-26.md`](workflow-and-ci-backlog-2026-10-26.md) Part 1 |
 | 48 | The rename to Mr Onion (D39) | Complete (2026-11-12); merged as `2861a4c` | DR [`phase-48-rename-to-mr-onion-decision-record.md`](phase-48-rename-to-mr-onion-decision-record.md) |
 | 49 | Evidence retention (D29) | Complete (2026-12-25); Gates A and B passed; in 0.7.0 | DR [`phase-49-evidence-retention-decision-record.md`](phase-49-evidence-retention-decision-record.md) |
+| 50 | The approved suite | Proposal (2027-01-01); decision record next | [`phase-50-approved-suite-proposal.md`](phase-50-approved-suite-proposal.md) |
 
 ## Not tied to one phase
 
 | Document | What it is |
 |---|---|
-| [`small-items-2026-12-25.md`](small-items-2026-12-25.md) | TFP-333 to TFP-338: D90's two template errors, D92, the Allure upgrade, the last two audit findings, template fixes reaching saved tests (D69), and the page details real runs lose (D101) |
+| [`small-items-2026-12-25.md`](small-items-2026-12-25.md) | TFP-333 to TFP-338: D90's two template errors, D92, the Allure upgrade, the last two audit findings, template fixes reaching saved tests (D69), and the page details real runs lose (D101). TFP-338 was replaced by Phase 50, not built |
 | [`deferred-work-register.md`](deferred-work-register.md) | Every deferred item (D1–D30), its status and the build order |
 | [`workflow-and-ci-backlog-2026-10-26.md`](workflow-and-ci-backlog-2026-10-26.md) | Working-agreement follow-ups, architect-facing docs, CI integration |
 | [`dependency-upkeep-2026-11-08.md`](dependency-upkeep-2026-11-08.md) | The dependency watch list the monthly check reads; TFP-273 (Dependabot version updates) and TFP-274 (the crawl's URL scheme allowlist) |
