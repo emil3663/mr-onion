@@ -90,6 +90,8 @@ export interface SiteSuiteManifest {
     origin: string;
     identity: SiteSuiteIdentity;
     savedAt: string;
+    /** The rules its tests' text was written under (mock/format.ts's TEXT_RULES); absent before they had a number. */
+    textRules?: number;
     /** The site's page types (address patterns), sorted: what site-wide tests are reused against. */
     siteTypes: string[];
     types: Record<string, StoredType>;

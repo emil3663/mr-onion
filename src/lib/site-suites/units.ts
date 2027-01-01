@@ -147,6 +147,30 @@ export function playwrightTitle(unit: Pick<TestUnit, "id" | "title">): string {
     return unit.id ? `${unit.id}: ${unit.title}` : unit.title;
 }
 
+/**
+ * Whether two sources say the same thing but for the values they hold: the same statements, names and operators, with
+ * a string, a number, a regular expression (but for its flags) or a list of plain data counted only as one. Text from a
+ * page that got out of its string or expression makes them differ; a page's changed title doesn't.
+ */
+export function sameStatements(one: string, other: string): boolean {
+    const isData = (node: ts.Node): boolean =>
+        ts.isArrayLiteralExpression(node) ? node.elements.every(isData)
+            : ts.isObjectLiteralExpression(node) ? node.properties.every((property) => ts.isPropertyAssignment(property) && isData(property.initializer))
+                : ts.isStringLiteral(node) || ts.isNumericLiteral(node) || [ts.SyntaxKind.TrueKeyword, ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword].includes(node.kind);
+    const shape = (source: string) => {
+        const file = ts.createSourceFile("unit.ts", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS) as ts.SourceFile & { parseDiagnostics: readonly unknown[] };
+        const parts = [String(file.parseDiagnostics.length)];
+        const visit = (node: ts.Node) => {
+            if (isData(node)) return void parts.push("data");
+            parts.push(`${node.kind} ${ts.isIdentifier(node) ? node.text : ts.isRegularExpressionLiteral(node) ? node.text.slice(node.text.lastIndexOf("/")) : ""}`);
+            ts.forEachChild(node, visit);
+        };
+        visit(file);
+        return parts.join("\n");
+    };
+    return shape(one) === shape(other);
+}
+
 /** A unit's source with its id replaced by another (or left as it is when either has none). TFP-323 (D78): also in `test.skip` / `.fixme` / `.fail` / `.only` declarations. */
 export function withId(source: string, id: string): string {
     if (!id) return source;

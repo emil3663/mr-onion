@@ -44,6 +44,7 @@
  */
 import ts from "typescript";
 import { PAGE_VISIT_HELPER } from "./page-visits";
+import { escapeForSingleQuotedString } from "./mock/format";
 
 /** Decision 5: areas whose tests keep their own fresh page. */
 const FRESH_DESCRIBES = new Set(["Performance Coverage", "Responsive Coverage", "Cookie and Session Coverage", "Gap tests", "Candidate tests"]);
@@ -331,11 +332,12 @@ export function shareReadOnlyVisits(code: string, options: ShareOptions = {}): s
     const hoisted = declarations.filter((declaration) => leftFrames.has(declaration.frame) && !declaration.frame.pinned);
     const removals: Array<[number, number]> = [...moved, ...hoisted.map((declaration) => declaration.statement)].map((statement) => [statement.getFullStart(), statement.getEnd()]);
 
+    const quote = (text: string) => `'${escapeForSingleQuotedString(text)}'`;
     // Each shared test, rewritten to take the shared visit.
     const rewrite = ({ entry, plan }: (typeof shared)[number]) => {
         const start = entry.statement.getFullStart();
         let text = code.slice(start, entry.statement.getEnd());
-        const visit = `const { page${plan.usesContext ? ", context" : ""}${plan.responseName ? `, response${plan.responseName === "response" ? "" : `: ${plan.responseName}`}` : ""} } = await tfShared.visit('${plan.path.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}');`;
+        const visit = `const { page${plan.usesContext ? ", context" : ""}${plan.responseName ? `, response${plan.responseName === "response" ? "" : `: ${plan.responseName}`}` : ""} } = await tfShared.visit(${quote(plan.path)});`;
         const lineIndent = (position: number) => /^[ \t]*/.exec(code.slice(code.lastIndexOf("\n", position - 1) + 1))![0];
         const edits: Array<[number, number, string]> = [[plan.binding.getStart(file), plan.binding.getEnd(), `{ tfShared${plan.usesRequest ? ", request" : ""} }`]];
         if (!plan.changes) edits.push([plan.first.getStart(file), plan.first.getEnd(), visit]);
@@ -369,7 +371,6 @@ export function shareReadOnlyVisits(code: string, options: ShareOptions = {}): s
         group.set(key, holder);
         pages.set(item.plan.path, group);
     }
-    const quote = (title: string) => `'${title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
     const sections = [...pages].map(([path, group]) => {
         // Neighbouring holders in the same describes (a read, the scan and a change in one area) share one describe.
         const holders: Array<{ titles: string[]; texts: string[] }> = [];
@@ -401,6 +402,6 @@ export function shareReadOnlyVisits(code: string, options: ShareOptions = {}): s
     const at = result.indexOf(PAGE_VISIT_HELPER);
     result = at >= 0
         ? `${result.slice(0, at + PAGE_VISIT_HELPER.length)}\n\n${helpers}${result.slice(at + PAGE_VISIT_HELPER.length)}`
-        : result.replace(/^(test\.use\(\{ baseURL: [^\n]*\);\n)/m, `$1\n${helpers}\n`);
+        : result.replace(/^(test\.use\(\{ baseURL: [^\n]*\);\n)/m, (use) => `${use}\n${helpers}\n`);
     return `${result.replace(/\s+$/, "")}\n\n// Phase 39 (TFP-212): each page's read-only checks, every area's, on one shared visit.\n${sections.join("\n\n")}\n`;
 }

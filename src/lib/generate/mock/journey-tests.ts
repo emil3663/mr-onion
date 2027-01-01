@@ -1,7 +1,7 @@
 import { selectJourneys } from "@/lib/introspect/journeys";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { gateDetails } from "@/lib/run/test-gates";
-import { escapeForDoubleQuotedSelector, escapeForSingleQuotedString } from "./format";
+import { commentText, escapeForDoubleQuotedSelector, escapeForSingleQuotedString } from "./format";
 import type { CandidateJourney, ContentProfile, ContentRules, SiteGraphEdge } from "./types";
 
 // Journey tests submit real forms on the live site, so they're skipped
@@ -81,7 +81,7 @@ function stepCode(journey: CandidateJourney, index: number) {
 
     if (step.kind !== "form-submit") {
         return `
-    // Step ${number}: follow "${stepLabel(step).replace(/[\r\n]+/g, " ")}" (${step.kind}) to ${step.to}
+    // Step ${number}: follow "${commentText(stepLabel(step))}" (${commentText(step.kind)}) to ${commentText(step.to)}
     const step${number} = page.locator(${selector}).first();
     await expect(step${number}, 'step ${number}: the ${escapeForSingleQuotedString(step.kind)} ' + ${label} + ' should be visible on ' + atPath()).toBeVisible();
     await step${number}.click();
@@ -105,7 +105,7 @@ function stepCode(journey: CandidateJourney, index: number) {
     const form${number} = submitter${number}.locator('xpath=ancestor::form').first();`;
 
     return `
-    // Step ${number}: fill and submit "${stepLabel(step).replace(/[\r\n]+/g, " ")}" (form submit) to ${step.to}
+    // Step ${number}: fill and submit "${commentText(stepLabel(step))}" (form submit) to ${commentText(step.to)}
     ${formLookup}
     await fillFormWithSampleValues(form${number});
     const submitted${number} = page.waitForResponse((response) => normalizePath(new URL(response.url()).pathname) === ${to}, { timeout: 15000 });
@@ -133,7 +133,7 @@ function exitCode(journey: CandidateJourney) {
     const exit = quote(journey.declaredExitPath);
     return `
 
-    // Declared exit: the journey names ${journey.declaredExitPath} as where this flow ends, which introspect could not observe.
+    // Declared exit: the journey names ${commentText(journey.declaredExitPath)} as where this flow ends, which introspect could not observe.
     await page.waitForURL((url) => normalizePath(url.pathname) === ${exit}, { timeout: 15000 }).catch(() => {});
     expect(atPath(), 'the journey ' + ${quote(journey.label ?? "")} + ' declares ' + ${exit} + ' as its exit, but after submitting the app ended on ' + atPath()).toBe(${exit});`;
 }
@@ -152,7 +152,7 @@ function journeyTest(journey: CandidateJourney) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     const atPath = () => normalizePath(new URL(page.url()).pathname);
 
-    // Step 1: open the entry page ${journey.path[0]}
+    // Step 1: open the entry page ${commentText(journey.path[0])}
     const entryResponse = await page.goto(${entry}, { waitUntil: 'domcontentloaded' });
     expect(entryResponse?.status() ?? 0, 'step 1: ' + ${entry} + ' should respond without an error').toBeLessThan(400);
     expect(atPath(), 'step 1: the entry page should be ' + ${entry}).toBe(${entry});${journey.steps.map((_, index) => stepCode(journey, index)).join("")}${exitCode(journey)}

@@ -4,7 +4,7 @@ import { getBestPracticeAreas, buildCoverageComment, buildManualFollowUpComment 
 import { buildContentSuites, buildContentProfileComment } from "./content-suites";
 import { buildDemoQaSuites, isDemoQaHost } from "./demoqa-suites";
 import { buildJourneyTests, JOURNEY_HELPERS, JOURNEY_TESTS_NOTE } from "./journey-tests";
-import { escapeForSingleQuotedString, summarizeDescription, toSentenceCase } from "./format";
+import { commentText, escapeForSingleQuotedString, summarizeDescription, toSentenceCase } from "./format";
 import { buildGenericSuites } from "./generic-suites";
 import { SUITE_AREA_CODES } from "./suite";
 import { withDefaultGate } from "@/lib/run/test-gates";
@@ -38,7 +38,7 @@ function renderSuites(suites: GeneratedSuite[]) {
     return suites
         .map((suite) => {
             const notes = suite.notes?.length
-                ? `${suite.notes.map((note) => `// ${note}`).join("\n")}\n`
+                ? `${suite.notes.map((note) => `// ${commentText(note)}`).join("\n")}\n`
                 : "";
 
             const areaCode = SUITE_AREA_CODES[suite.area] ?? "GN";

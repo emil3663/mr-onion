@@ -1,3 +1,4 @@
+import { escapeForSingleQuotedString } from "./mock/format";
 import type { BestPracticeArea } from "./mock/types";
 import { findTypeErrors, findUnawaitedAssertions } from "./validate";
 
@@ -95,7 +96,7 @@ export function scoreSuite(area: BestPracticeArea, code: string): SuiteQuality {
  */
 export function withBaseUrl(code: string, baseUrl: string): string {
     if (/test\.use\(\s*\{[^}]*baseURL/.test(code)) return code;
-    const use = `test.use({ baseURL: '${baseUrl.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}' });`;
+    const use = `test.use({ baseURL: '${escapeForSingleQuotedString(baseUrl)}' });`;
     const lines = code.split("\n");
     const lastImport = lines.reduce((at, line, i) => (/^\s*import\s/.test(line) ? i : at), -1);
     lines.splice(lastImport + 1, 0, use);

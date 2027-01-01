@@ -1,4 +1,4 @@
-import { escapeForRegExpLiteral, escapeForSingleQuotedString } from "./format";
+import { commentText, escapeForSingleQuotedString, regExpLiteral } from "./format";
 import { createSuite } from "./suite";
 import type { BestPracticeArea, ContentProfile, ContentRules, GeneratedSuite } from "./types";
 
@@ -30,7 +30,7 @@ export function buildContentProfileComment(profile: ContentProfile | null, rules
         lines.push(`// - Forbidden text: ${rules.forbiddenText.join(", ")}`);
     }
 
-    return lines.join("\n");
+    return lines.map(commentText).join("\n");
 }
 
 export function buildContentSuites(
@@ -68,7 +68,7 @@ ${page.title
     await page.waitForLoadState('domcontentloaded');
 
 ${page.metaDescription
-                ? `    await expect(page.locator('meta[name="description"]').first(), 'meta description on ${escapedPath} is missing or no longer matches the inspected one').toHaveAttribute('content', /${escapeForRegExpLiteral(page.metaDescription.slice(0, 60))}/i);`
+                ? `    await expect(page.locator('meta[name="description"]').first(), 'meta description on ${escapedPath} is missing or no longer matches the inspected one').toHaveAttribute('content', ${regExpLiteral(page.metaDescription.slice(0, 60), "i")});`
                 : `    await expect(page.locator('meta[name="description"]').first(), 'no meta description on ${escapedPath}').toHaveAttribute('content', /.+/);`}
     });`);
 

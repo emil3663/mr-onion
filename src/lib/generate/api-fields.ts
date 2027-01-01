@@ -1,5 +1,6 @@
 import type { CheckStandard } from "@/lib/comprehensive/standards";
 import { TOP10_2025 } from "@/lib/comprehensive/standards";
+import { fillPlaceholders } from "./mock/format";
 
 // Phase 41 (TFP-185, Decision 5, bug 75): API responses that expose fields
 // the page never shows. Read-only: it reads the JSON the page's own requests
@@ -75,5 +76,5 @@ const API_FIELDS = String.raw`    test('__PATH__ fetches no internal fields it n
 
 /** TFP-185's per-page check, as a finding. Needs PROBE_HELPERS (tfSameSite) and NOT_A_PAGE_HELPER in scope. */
 export function apiFieldsTest(page: { escapedPath: string; details: (standard: CheckStandard) => string }): string {
-    return API_FIELDS.split("__PATH__").join(page.escapedPath).split("__DETAILS__").join(page.details(API_FIELDS_STANDARD));
+    return fillPlaceholders(API_FIELDS, { __PATH__: page.escapedPath, __DETAILS__: page.details(API_FIELDS_STANDARD) });
 }

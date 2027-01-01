@@ -2,7 +2,7 @@ import { routeAddedVisits, routePageVisits } from "./page-visits";
 import { outsideOneFunctionBody, runsAtLoad } from "@/lib/gap-writer/code-check";
 import { INTERACTIVE_ENV_VAR } from "@/lib/run/interactive";
 import { gateDetails, MODEL_ACTIVE_REASON, MODEL_ACTIVE_SKIP, type TestGate } from "@/lib/run/test-gates";
-import { escapeForSingleQuotedString } from "./mock/format";
+import { commentText, escapeForSingleQuotedString } from "./mock/format";
 import { SUITE_TITLES } from "./mock/suite";
 import type { BestPracticeArea } from "./mock/types";
 
@@ -102,7 +102,7 @@ export function gateOpenAiSuite(code: string, model: string, gate: TestGate = "i
     // TFP-168: its page visits wait for the page to draw, as the template's do (TFP-167).
     return routePageVisits(`${imports.join("\n")}
 
-// Written by OpenAI (${model}). Phase 38 (TFP-146): at the ${gate} gate.
+// Written by OpenAI (${commentText(model)}). Phase 38 (TFP-146): at the ${gate} gate.
 test.describe('${escapeForSingleQuotedString(`OpenAI (${model})`)}', ${gateDetails(gate)}, () => {
     ${gate === "active" ? MODEL_ACTIVE_SKIP : `test.skip(process.env.${INTERACTIVE_ENV_VAR} !== '1', '${escapeForSingleQuotedString(openAiSkipReason(model))}');`}
 
@@ -161,7 +161,7 @@ export function mergeLocalSuite(templateCode: string, localCode: string, model: 
     assertInsideBlock(routed.code);
     return `${templateCode}
 ${routed.helper}
-// Written by the local model (${model}) for the selected areas the template
+// Written by the local model (${commentText(model)}) for the selected areas the template
 // generator left without tests: ${gapAreas.join(", ")}. Phase 34, Option B.
 test.describe('${escapeForSingleQuotedString(localModelSuiteTitle(model))}', ${gateDetails("interactive")}, () => {
     test.skip(process.env.${INTERACTIVE_ENV_VAR} !== '1', '${escapeForSingleQuotedString(gapFillSkipReason(model))}');

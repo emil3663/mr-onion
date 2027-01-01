@@ -6,9 +6,9 @@ import { hashOf, loadSiteSuite, saveSiteSuite, unitFileName, type SiteSuiteIdent
 import { READ_ONLY_GUARD_HELPER } from "@/lib/generate/read-only-guard";
 import { ACTIVE_GUARD_HELPER } from "@/lib/generate/active-guard";
 import { ACTIVE_GATE_SKIP } from "@/lib/run/test-gates";
-import { escapeForSingleQuotedString } from "@/lib/generate/mock/format";
+import { commentText, escapeForSingleQuotedString, TEXT_RULES } from "@/lib/generate/mock/format";
 import ts from "typescript";
-import { parseTestUnits, withId, type TestUnit } from "./units";
+import { parseTestUnits, sameStatements, withId, type TestUnit } from "./units";
 
 /**
  * Phase 42 (TFP-190, Decision 1): a site's suite is saved with the
@@ -29,6 +29,10 @@ import { parseTestUnits, withId, type TestUnit } from "./units";
  *   A saved test whose file no longer
  *   matches what Mr Onion wrote was edited by hand: it is kept as it is,
  *   never regenerated, and flagged when its page changed or is gone.
+ * - In a suite saved under earlier text rules (mock/format.ts's TEXT_RULES),
+ *   an unedited test whose page text got out of its place, so it says other
+ *   statements than the generator's, is written again. Any other saved test
+ *   stays as it is: it is the baseline, even where its page has changed.
  *
  * The template generator is deterministic, so a reused test usually reads
  * the same as a regenerated one would; what reuse keeps is the saved test -
@@ -114,6 +118,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
     const savedByKey = new Map((saved?.manifest.units ?? []).map((unit) => [unit.key, unit]));
     const sameSite = saved ? JSON.stringify(saved.manifest.siteTypes) === JSON.stringify(fingerprint.siteTypes) : false;
     const unchanged = (type: string) => (type === "site" ? sameSite : sameType(saved?.manifest.types[type], fingerprint.types[type]));
+    const earlierRules = saved !== null && saved.manifest.textRules !== TEXT_RULES;
     const edited = (unit: StoredUnit) => {
         const source = saved?.sources.get(unit.unit);
         return source !== undefined && hashOf(source) !== unit.writtenHash;
@@ -142,7 +147,8 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
             continue;
         }
         const written = withId(unit.source, unit.id);
-        if (stored && stored.type === type && unchanged(type) && saved!.sources.has(stored.unit) && !unguardedActiveTest(saved!.sources.get(stored.unit)!)) {
+        const outdated = stored !== undefined && earlierRules && saved!.sources.has(stored.unit) && !sameStatements(saved!.sources.get(stored.unit)!, written);
+        if (stored && stored.type === type && unchanged(type) && saved!.sources.has(stored.unit) && !outdated && !unguardedActiveTest(saved!.sources.get(stored.unit)!)) {
             replacements.push({ start: unit.start, end: unit.end, text: withId(saved!.sources.get(stored.unit)!, unit.id) });
             kept.push(stored);
             counts.reused++;
@@ -150,7 +156,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         }
         // Regenerated: its type was saved before and has changed. Generated: a new type, or a new test on an unchanged one.
         const existedBefore = type === "site" ? Boolean(saved?.manifest.units.some((u) => u.type === "site")) : Boolean(saved?.manifest.types[type]);
-        if (existedBefore && !unchanged(type)) counts.regenerated++;
+        if ((existedBefore && !unchanged(type)) || outdated) counts.regenerated++;
         else counts.generated++;
         const file = unitFileName(unit.key);
         files.set(file, written);
@@ -212,6 +218,7 @@ export async function applySiteSuite(fresh: string, profile: ContentProfile | nu
         origin,
         identity: { ...identity, practices: [...identity.practices].sort() },
         savedAt,
+        textRules: TEXT_RULES,
         siteTypes: fingerprint.siteTypes,
         types: fingerprint.types,
         units: kept,
@@ -248,7 +255,7 @@ export function appendToDescribes(code: string, appended: Map<string, string[]>)
         }
         const opened = chain.map((title) => `test.describe('${escapeForSingleQuotedString(title)}', () => {`).join("\n");
         const closed = chain.map(() => "});").join("\n");
-        result = `${result.trimEnd()}\n\n// Kept from the site suite (${chain.join(" > ") || "top level"}):\n${opened ? `${opened}\n` : ""}${block}${closed ? `\n${closed}` : ""}\n`;
+        result = `${result.trimEnd()}\n\n// Kept from the site suite (${commentText(chain.join(" > ")) || "top level"}):\n${opened ? `${opened}\n` : ""}${block}${closed ? `\n${closed}` : ""}\n`;
     }
     return withGuardHelper(result);
 }

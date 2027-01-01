@@ -1,5 +1,6 @@
 import type { CheckStandard } from "@/lib/comprehensive/standards";
 import { TOP10_2025 } from "@/lib/comprehensive/standards";
+import { fillPlaceholders } from "./mock/format";
 
 // Phase 41 (TFP-184, Decision 5): two read-only security probes for
 // Comprehensive security.
@@ -153,5 +154,5 @@ const GUESSABLE_IDS = String.raw`    test('__PATH__ uses no guessable sequential
 
 /** TFP-184's per-page check: guessable ids, as a finding. Needs PROBE_HELPERS and NOT_A_PAGE_HELPER in scope. */
 export function guessableIdsTest(page: { escapedPath: string; details: (standard: CheckStandard) => string }): string {
-    return GUESSABLE_IDS.split("__PATH__").join(page.escapedPath).split("__DETAILS__").join(page.details(PROBE_STANDARDS.guessableIds));
+    return fillPlaceholders(GUESSABLE_IDS, { __PATH__: page.escapedPath, __DETAILS__: page.details(PROBE_STANDARDS.guessableIds) });
 }
