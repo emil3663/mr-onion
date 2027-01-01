@@ -1,11 +1,15 @@
 # Small items after 0.7.0
 
 Date: 2026-12-25
-Scope: three small tickets before the icon (D96): D90's fix, D92, and the
-Allure upgrade. One at a time, in this order. None is a phase.
+Scope: small tickets before the icon (D96): D90's fix, D92, the Allure
+upgrade and, added 2027-01-01, the last two audit findings and the page
+details real runs lose. One at a time, in this order. None is a phase.
 
 Status: **Proposed by the planning session; accepted when Emil sends the
-pointer (2026-12-25).**
+pointer (2026-12-25).** TFP-333 to TFP-335 are built (`4dd90ea`, `87d8fa3`,
+`49fe480`; PRs #195 to #197) and checked by the planning session on
+2027-01-01 with no defect found; not merged. See "Verification" below.
+TFP-336 and TFP-337 were agreed by Emil the same day.
 
 ## TFP-333 — Two usability checks that judge the wrong thing (D90)
 
@@ -77,8 +81,79 @@ pointer (2026-12-25).**
   `npm audit --omit=dev` stays at 0.
 - **Dependencies:** none.
 
+## TFP-336 — Clear the last two audit findings
+
+- **Priority:** P2 · **Labels:** `dependencies`
+- **Problem it solves:** after TFP-335, `npm audit` still has two findings,
+  both development only: js-yaml 4.3.2 through ESLint (GHSA-2xrw-5p2q-h55j,
+  high, fixed in 4.3.3; no Dependabot alert) and minimatch 11.0.19 through
+  typescript-eslint (Dependabot #157, moderate, fixed in 11.0.25). The watch
+  list (W7) makes a new high finding a ticket.
+- **Scope:** the lockfile only: js-yaml to 4.3.3 or later in 4.x, and
+  typescript-eslint's minimatch to 11.0.25 or later in 11.x. No override and
+  no other package. It replaces Dependabot's #192. Update W1 and W9.
+- **Acceptance criteria:** `npm audit` and `npm audit --omit=dev` both find
+  0; `package.json` is unchanged; the lockfile diff holds only these two
+  packages and what they need; eslint, knip and the build pass; #157 closes
+  once it is on `main`.
+- **Dependencies:** TFP-335.
+
+## TFP-337 — Real runs lose what inspection records about forms and buttons (D101)
+
+- **Priority:** P1 · **Labels:** `bug`, `generate`
+- **Problem it solves:** `normalizeContentProfile` (`normalize.ts`) rebuilds
+  each element field by field and leaves out `form` (TFP-160), `position` and
+  `occurrence` (TFP-163). Every real run goes through it, so the form checks
+  use their fallback for older page data, and a button with the same text as
+  an earlier one is looked up as the first. Those fixes' own tests passed
+  because they gave inspection's output straight to the generator. Found by
+  Claude Code during TFP-333; the planning session confirmed it in the code.
+- **Scope:**
+  - the three fields are kept, in the shape inspection gives them;
+  - page data comes in with a request, so each is checked as the other
+    fields are: wrong types are dropped, counts are whole numbers of 0 or
+    more, and lists and text have a limit;
+  - a test that fails when inspection records an element field that
+    normalising drops without that being stated, so the next one can't be
+    lost the same way.
+- **Acceptance criteria:**
+  - red first, through the path a run takes (inspect, normalise, generate,
+    run): a form with a missing field is named in the failure, and the
+    second of two same-text buttons is the one tested;
+  - a form's action, method or field name holding quotes, a backslash, a
+    line break or `${` can't leave its string in the generated suite;
+  - older page data without the fields still gives today's fallbacks;
+  - `check:template-unchanged`: each difference read by hand;
+  - before and after on Mr Onion's own page and both Toolshop copies, by
+    test name: each new failure is real or is fixed in the ticket, and each
+    is recorded in `data/labelled-failures.md`.
+- **Dependencies:** TFP-333 to TFP-336 merged.
+
+## Verification, 2027-01-01 (planning session)
+
+- **Checked:** the commits and PRs on GitHub, every workflow green; the
+  tests that prove TFP-333, red on `65d0d1b` and green on `49fe480`, in a
+  real browser; the template check, 172 of 172; `tsc`, eslint and knip;
+  `npm audit`, 2 findings and 0 with `--omit=dev`; DOMPurify 3.5.0 in all
+  four report bundles; on a real engine, that a container's stderr no longer
+  reaches what is read as Docker's words.
+- **Open before the merge:** TFP-333's live runs (25 to 23, 17 to 17, 62 to
+  62) have no evidence in `benchmarks/` (`QUALITY_GATES.md` §1). Equal
+  totals don't show that the same tests failed, so the failing tests' names
+  are needed, before and after.
+- **Not checkable there:** the sandbox's Docker tests (its image couldn't
+  be downloaded) and the `runs/` manifests.
+- **Ruled:** links and buttons named by their own text stay out of the
+  guidance check for now (D100). Dropping the test container's stderr stands:
+  it closes a way for a test to put words in Docker's mouth. Clearing W2
+  stands.
+
 ## Checks
 
 - Each ticket: its related tests, `/ponytail-review` and a fresh-context
-  `/code-review` before its PR.
-- The full suites run once, after all three, and the nightly on `main`.
+  `/code-review` before its PR. A lockfile-only ticket needs no
+  `/ponytail-review`.
+- The full suites run once, after TFP-336 and before the merge, and the
+  nightly on `main` after it.
+- TFP-337 comes after that merge and has its own full suites, as it changes
+  what real runs generate.

@@ -12,12 +12,15 @@ is next; that file's section 4, "How we work", still holds.
   `docs/decisions/phase-49-evidence-retention-decision-record.md`.
 - **Last full suites,** on `4b5b2d4`: unit 1,404 passed, 0 failed, 7 known
   skips; regression 194 passed; template check 172 of 172 identical.
-- **In progress:** `docs/decisions/small-items-2026-12-25.md`, tickets
-  TFP-333 to TFP-335, with Claude Code. Verify its report first.
+- **In progress (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
+  TFP-333 to TFP-335 are built and verified, not merged (PRs #195 to #197).
+  Still to come: evidence for TFP-333's live runs, TFP-336, the full suites,
+  the merge and the nightly; then TFP-337. Verify the next report first,
+  and that Dependabot #147, #150 and #157 have closed.
 
 ## 2. What's next (Emil's order)
 
-1. The small items above, then one run of the full suites and the nightly.
+1. The small items above, in that order.
 2. **D96: an icon that starts Mr Onion** on Windows, macOS and Linux, web
    based, no terminal. It needs its own short decision record, with Emil's
    choices one at a time. Starting points are in the register's row.
