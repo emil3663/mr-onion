@@ -17,3 +17,12 @@ export function dockerSkipReason(): string | false {
     }
     return reason;
 }
+
+/** Where this machine's engine listens, as net.connect takes it (a named pipe, a Unix socket or host and port). */
+export function engineAddress(): { path: string } | { host: string; port: number } {
+    const host = spawnSync("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], { encoding: "utf8" }).stdout.trim();
+    if (host.startsWith("npipe://")) return { path: host.slice("npipe://".length).replace(/\//g, "\\") };
+    if (host.startsWith("unix://")) return { path: host.slice("unix://".length) };
+    const url = new URL(host.replace(/^tcp:/, "http:"));
+    return { host: url.hostname, port: Number(url.port) };
+}

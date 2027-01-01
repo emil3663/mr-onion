@@ -24,22 +24,13 @@ import { createConnection, createServer, type AddressInfo, type Socket } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { dockerSkipReason } from "../../test-support/docker.ts";
+import { dockerSkipReason, engineAddress } from "../../test-support/docker.ts";
 import { runSandboxPass } from "./run-pass.ts";
 import { runInSandbox } from "./sandbox.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "mr-onion-stop-race-test-"));
 after(() => rmSync(scratch, { recursive: true, force: true }));
 const needsDocker = dockerSkipReason();
-
-/** Where this machine's engine listens, as net.connect takes it (a named pipe, a Unix socket or host and port). */
-function engineAddress(): { path: string } | { host: string; port: number } {
-    const host = spawnSync("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], { encoding: "utf8" }).stdout.trim();
-    if (host.startsWith("npipe://")) return { path: host.slice("npipe://".length).replace(/\//g, "\\") };
-    if (host.startsWith("unix://")) return { path: host.slice("unix://".length) };
-    const url = new URL(host.replace(/^tcp:/, "http:"));
-    return { host: url.hostname, port: Number(url.port) };
-}
 
 const CREATE = /^POST \/v[\d.]+\/containers\/create/m;
 const START = /^POST \/v[\d.]+\/containers\/[^/\s]+\/start/m;

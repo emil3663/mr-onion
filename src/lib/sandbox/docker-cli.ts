@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { withoutPaths } from "./docker-words";
 
 // Moved out of sandbox.ts (TFP-322, to keep that file within the line limit): running the Docker CLI.
 
@@ -35,6 +36,12 @@ export function exec(command: string, args: string[], env: NodeJS.ProcessEnv, ti
         child.on("error", (error) => { clearTimeout(timer); resolve({ code: null, stdout, stderr, error: error.message, timedOut }); });
         child.on("close", (code) => { clearTimeout(timer); resolve({ code, stdout, stderr, timedOut }); });
     });
+}
+
+/** Why Docker isn't answering, or null when it is. */
+export async function dockerNotAnswering(docker: string, dockerEnv: NodeJS.ProcessEnv): Promise<string | null> {
+    const version = await exec(docker, ["version", "--format", "{{.Server.Version}}"], dockerEnv, 20_000);
+    return version.code === 0 ? null : withoutPaths(`Docker isn't answering (${(version.error ?? version.stderr.trim()) || `exit ${version.code}`})`).slice(0, 500);
 }
 
 /**

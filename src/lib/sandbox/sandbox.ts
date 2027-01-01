@@ -46,15 +46,18 @@ import { readSandboxOutput } from "./output";
 import { cpuRefusal, DOCKER_INFO_FORMAT, dockerCpuCount, readinessFromInfo, SANDBOX_CPU_REFUSED, SANDBOX_CPUS_UNKNOWN, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
 export { SANDBOX_CPU_REFUSED, SANDBOX_LIMITS_REFUSED } from "./cpu-limit";
 import { localRoute, startRelays } from "./relay";
-import { exec, removeContainer } from "./docker-cli";
+import { dockerNotAnswering, exec, removeContainer } from "./docker-cli";
+import { dockerSaid, withoutPaths } from "./docker-words";
 import { describeCap, type OutputCap, SANDBOX_OUTPUT_CAP, watchOutput } from "./output-watch";
 
-/** Decision 5's reason, word for word. */
+/** Decision 5's reason, word for word: said only when Docker isn't answering (TFP-334). */
 export const SANDBOX_UNAVAILABLE = "sandbox unavailable: start Docker Desktop";
 /** TFP-322 (D79): the start of the reason a run stopped at its output cap is given; the cap follows in brackets. */
 export const SANDBOX_OUTPUT_CAPPED = "sandbox stopped: its output folder passed its cap";
+/** TFP-334 (D92): the start of every reason for no sandbox. When Docker answers, what didn't start and Docker's own words follow. */
+export const SANDBOX_UNAVAILABLE_PREFIX = "sandbox unavailable: ";
+type NotStartedReason = `${typeof SANDBOX_UNAVAILABLE_PREFIX}${string}`;
 type OutputCappedReason = `${typeof SANDBOX_OUTPUT_CAPPED} (${string})`;
-
 
 /**
  * Names the run's own settings may not use: anything named like a credential (a login variable, a key, a token, a
@@ -113,7 +116,7 @@ export interface SandboxRunOptions {
 
 /** "unavailable": no test result, and the reason why (no Docker, a limit refused, or TFP-322's output cap passed). */
 export type SandboxRunResult =
-    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | typeof SANDBOX_CPU_REFUSED | typeof SANDBOX_LIMITS_REFUSED | OutputCappedReason; detail: string }
+    | { status: "unavailable"; reason: typeof SANDBOX_UNAVAILABLE | NotStartedReason | typeof SANDBOX_CPU_REFUSED | typeof SANDBOX_LIMITS_REFUSED | OutputCappedReason; detail: string }
     | {
           status: "ran";
           exitCode: number | null;
@@ -147,10 +150,27 @@ function unavailable(detail: string): SandboxRunResult {
     return { status: "unavailable", reason: SANDBOX_UNAVAILABLE, detail };
 }
 
-/** A container Docker wouldn't run (the sandbox's or its proxy): Decision 5's reason, unless Docker refused its CPU limit (TFP-317). */
-export function containerWouldNotRun(code: number | null, stderr: string, detail: string, what = "the container wouldn't run"): SandboxRunResult {
+function notStarted(why: string): SandboxRunResult {
+    const detail = withoutPaths(why);
+    return { status: "unavailable", reason: `${SANDBOX_UNAVAILABLE_PREFIX}${detail}`, detail };
+}
+
+/**
+ * A container Docker wouldn't run (the sandbox's or its proxy), with Docker's own reason (TFP-334): its `docker: ...`
+ * line with an exit code it gives for a container that didn't start. All of it is Docker's: the container's stderr isn't
+ * attached (sandboxRunArgs). Whoever shows it redacts it, then cuts it. A refused CPU limit keeps its reason (TFP-317).
+ */
+export function containerWouldNotRun(code: number | null, stderr: string, what = "the container wouldn't run"): SandboxRunResult {
     const refused = cpuRefusal(code, stderr);
-    return refused ? { status: "unavailable", reason: SANDBOX_CPU_REFUSED, detail: `${what} (${refused})`.slice(0, 500) } : unavailable(detail);
+    if (refused) return { status: "unavailable", reason: SANDBOX_CPU_REFUSED, detail: `${what} (${refused})`.slice(0, 500) };
+    const said = code !== null && code >= 125 && code <= 127 ? dockerSaid(stderr) : "";
+    return notStarted(`${what} (${said.startsWith("docker: ") ? said : code === null ? "Docker gave no answer in time" : `exit ${code}`})`);
+}
+
+/** What kept the sandbox from starting, unless Docker has stopped answering since: then that's the reason (TFP-334). */
+async function unlessDockerStopped(docker: string, dockerEnv: NodeJS.ProcessEnv, result: SandboxRunResult): Promise<SandboxRunResult> {
+    const stopped = await dockerNotAnswering(docker, dockerEnv);
+    return stopped ? unavailable(stopped) : result;
 }
 
 /**
@@ -218,7 +238,8 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
     }
     for (const name of DOCKER_CONFIG_PROXY_ENV) environment.push("--env", `${name}=`);
     return [
-        "run", "--rm", "--init",
+        // Its stdout only (the progress lines), so what Docker's client says on stderr is never a test's (TFP-334).
+        "run", "--rm", "--init", "--attach", "stdout",
         "--name", name,
         "--label", SANDBOX_LABEL,
         "--network", network,
@@ -254,9 +275,9 @@ export function sandboxRunArgs(name: string, image: string, specsDir: string, ou
  * own count (TFP-317). Otherwise, why not. `docker version` is asked on every check, so Docker stopping is caught; its
  * count once per process while the limits hold (dockerCpuCount). Limits it can't read are refused (finding 24).
  */
-export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string; reason?: typeof SANDBOX_LIMITS_REFUSED } | { cpus: number }> {
-    const version = await exec(docker, ["version", "--format", "{{.Server.Version}}"], dockerEnv, 20_000);
-    if (version.code !== 0) return { problem: `Docker isn't answering (${(version.error ?? version.stderr.trim()) || `exit ${version.code}`})`.slice(0, 500) };
+export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.ProcessEnv = process.env, root: string = process.cwd()): Promise<{ problem: string; reason?: typeof SANDBOX_LIMITS_REFUSED | NotStartedReason } | { cpus: number }> {
+    const stopped = await dockerNotAnswering(docker, dockerEnv);
+    if (stopped) return { problem: stopped };
     const info = await dockerCpuCount(async () => {
         const read = await exec(docker, ["info", "--format", DOCKER_INFO_FORMAT], dockerEnv, 20_000);
         return read.code === 0 ? read.stdout : null;
@@ -267,7 +288,9 @@ export async function sandboxReadiness(docker = "docker", dockerEnv: NodeJS.Proc
     const inspect = await exec(docker, ["image", "inspect", "--format", "{{.Id}}", image], dockerEnv, 20_000);
     if (inspect.code === 0) return ready;
     const build = await exec(docker, sandboxBuildArgs(root), dockerEnv, 20 * 60_000);
-    return build.code === 0 ? ready : { problem: `the sandbox image couldn't be built (${build.stderr.trim().split("\n").slice(-3).join(" ") || `exit ${build.code}`})`.slice(0, 500) };
+    if (build.code === 0) return ready;
+    const problem = `the sandbox image couldn't be built (${dockerSaid(build.stderr) || `exit ${build.code}`})`;
+    return { problem, reason: `${SANDBOX_UNAVAILABLE_PREFIX}${problem}` };
 }
 
 /** Docker is answering, and the image is here or has just been built: null. Otherwise, why not. */
@@ -342,19 +365,19 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
             // Marked before each is made, so a timeout after Docker made it still has it removed (quiet if it's absent).
             netCreated = true;
             const created = await exec(docker, sandboxNetworkArgs(netName), dockerEnv, 30_000);
-            if (created.code !== 0) return unavailable(`the sandbox's network couldn't be made (${created.stderr.trim() || `exit ${created.code}`})`.slice(0, 500));
+            if (created.code !== 0) return await unlessDockerStopped(docker, dockerEnv, notStarted(`the sandbox's network couldn't be made (${dockerSaid(created.stderr) || `exit ${created.code}`})`));
             const gateway = await exec(docker, ["network", "inspect", netName, "--format", "{{range .IPAM.Config}}{{.Gateway}}{{end}}"], dockerEnv, 30_000);
             if (gateway.code !== 0 || /\d+\.\d+\.\d+\.\d+|:/.test(gateway.stdout.replace(/invalid IP/g, ""))) {
-                return unavailable(`the sandbox's network has a gateway on the host (${gateway.stdout.trim() || gateway.stderr.trim() || `exit ${gateway.code}`}): this Docker engine doesn't isolate it (gateway_mode_ipv4=isolated)`.slice(0, 500));
+                return await unlessDockerStopped(docker, dockerEnv, notStarted(`the sandbox's network has a gateway on the host (${gateway.stdout.trim() || dockerSaid(gateway.stderr) || `exit ${gateway.code}`}): this Docker engine doesn't isolate it (gateway_mode_ipv4=isolated)`));
             }
             proxyArgs = sandboxProxyArgs(proxyName, image, join(proxyDir, "config"), join(proxyDir, "out"), timeoutMs);
             proxyStarted = true;
             const started = await exec(docker, proxyArgs, dockerEnv, 60_000);
-            if (started.code !== 0) return containerWouldNotRun(started.code, started.stderr, `the sandbox's proxy wouldn't start (${started.stderr.trim().split("\n").slice(-2).join(" ") || `exit ${started.code}`})`.slice(0, 500), "the sandbox's proxy wouldn't start");
+            if (started.code !== 0) return await unlessDockerStopped(docker, dockerEnv, containerWouldNotRun(started.code, started.stderr, "the sandbox's proxy wouldn't start"));
             const joined = await exec(docker, ["network", "connect", "--alias", "proxy", netName, proxyName], dockerEnv, 30_000);
-            if (joined.code !== 0) return unavailable(`the sandbox's proxy couldn't join its network (${joined.stderr.trim() || `exit ${joined.code}`})`.slice(0, 500));
+            if (joined.code !== 0) return await unlessDockerStopped(docker, dockerEnv, notStarted(`the sandbox's proxy couldn't join its network (${dockerSaid(joined.stderr) || `exit ${joined.code}`})`));
             const ready = await waitForProxy(docker, dockerEnv, proxyName);
-            if (ready) return unavailable(`the sandbox's proxy wouldn't start (${ready})`.slice(0, 500));
+            if (ready) return await unlessDockerStopped(docker, dockerEnv, notStarted(`the sandbox's proxy wouldn't start (${ready})`));
         }
 
         const args = sandboxRunArgs(name, image, specsDir, options.outputDir, options.storageState, options.env ?? {}, timeoutMs, network ? netName : "none", options.selection, readiness.cpus);
@@ -368,7 +391,7 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         };
         // A stop during the set-up (the readiness check, the prune, the network, the proxy) ends the run here, so
         // `docker run` never starts (TFP-230's review).
-        if (options.signal?.aborted) return unavailable("stopped: the run was stopped before the sandbox's tests began");
+        if (options.signal?.aborted) return notStarted("stopped: the run was stopped before the sandbox's tests began");
         options.signal?.addEventListener("abort", stop, { once: true });
         // TFP-322 (D79): the output folder, walked from the host while the container runs; past the cap the container is
         // removed, as at a stop, and nothing it wrote is read.
@@ -426,7 +449,7 @@ export async function runInSandbox(options: SandboxRunOptions): Promise<SandboxR
         // memory for the limits), or what it starts wasn't there (126, 127), or the engine went away mid-run. None of
         // that is a test result.
         if (run.error || (report === null && !timedOut && (run.code === null || run.code >= 125))) {
-            return containerWouldNotRun(run.code, run.stderr, `the container wouldn't run (${run.error ?? (run.stderr.trim().split("\n").slice(-2).join(" ") || `exit ${run.code}`)})`.slice(0, 500));
+            return await unlessDockerStopped(docker, dockerEnv, run.error ? notStarted(`the container wouldn't run (${run.error})`) : containerWouldNotRun(run.code, run.stderr));
         }
         return { status: "ran", exitCode: run.code, timedOut, report, reportProblem: read.ok ? null : read.reason, args, refused, refusalsUnreadable, refusalsCapped, networkProblem, proxyArgs, connections, relayConnections };
     } finally {

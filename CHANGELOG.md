@@ -29,6 +29,11 @@ report and CI command are still needed for it, but no longer enough.
   run.** It took the first five controls on the page for the primary ones.
   It is now about a form's submit button only, and one below the fold is a
   finding (TFP-333).
+- **When Docker won't start the sandbox, you see why.** The run's output and
+  each Not run test give Docker's own reason, such as "docker: Error response
+  from daemon: Minimum memory limit allowed is 6MB". They said "start Docker
+  Desktop" with Docker running; that is now said only when Docker isn't
+  answering (TFP-334).
 
 ## [0.7.0] — 2026-12-25
 

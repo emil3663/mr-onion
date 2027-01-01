@@ -189,7 +189,7 @@ test("a gap check's verdict counts only when it's a test result; the host's side
     const cutShort = gapOutcomeOf("{ cut");
     // TFP-317's code review: a CPU limit Docker refused is no test result either (gap-run.ts shows the result's reason).
     const refused = `${SANDBOX_CPU_REFUSED} (the container wouldn't run (docker: Error response from daemon: range of CPUs is from 0.01 to 12.00))`;
-    for (const message of [refused, `${SANDBOX_UNAVAILABLE} (Docker isn't answering)`, `the gap check couldn't run: ${SANDBOX_UNAVAILABLE}`, noReport.verdict === "passed" ? "" : noReport.message, cutShort.verdict === "passed" ? "" : cutShort.message]) {
+    for (const message of [refused, `${SANDBOX_UNAVAILABLE} (Docker isn't answering)`, `the gap check couldn't run: ${SANDBOX_UNAVAILABLE}`, "sandbox unavailable: the container wouldn't run (docker: Error response from daemon: no)", noReport.verdict === "passed" ? "" : noReport.message, cutShort.verdict === "passed" ? "" : cutShort.message]) {
         assert.equal(gapCheckStatus("failed", message), null, message);
     }
     assert.equal(gapCheckStatus("breach", "read-only guard breach"), null);

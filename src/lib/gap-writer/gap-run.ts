@@ -113,7 +113,7 @@ export async function runGapSpec(spec: string): Promise<GapRunOutcome> {
             timeoutMs: 3 * 60_000,
             env: sandboxEnv(underBothNames({ [INTERACTIVE_ENV_VAR]: "0" })),
         });
-        if (result.status === "unavailable") return { verdict: "failed", message: `${result.reason} (${result.detail})`.slice(0, 2000) };
+        if (result.status === "unavailable") return { verdict: "failed", message: (result.reason.includes(result.detail) ? result.reason : `${result.reason} (${result.detail})`).slice(0, 2000) };
         return gapOutcomeOf(result.report, result.reportProblem);
     } finally {
         await rm(outputDir, { recursive: true, force: true });

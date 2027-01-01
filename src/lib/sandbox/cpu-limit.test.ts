@@ -51,35 +51,38 @@ test("TFP-317: the container gets exactly the limit it's given", () => {
 
 test("TFP-317: Docker refusing the limit doesn't read as \"start Docker Desktop\"", () => {
     // Docker 29.4.0's whole stderr for `docker run --cpus 99` on this machine (2026-12-08): its refusal is the first of
-    // three lines, so the last two (what runInSandbox's detail keeps) don't hold it.
-    const result = containerWouldNotRun(125, REFUSAL_STDERR, "the container wouldn't run ( Run 'docker run --help' for more information)");
+    // three lines.
+    const result = containerWouldNotRun(125, REFUSAL_STDERR);
     assert.equal(result.status, "unavailable");
     assert.ok(result.status === "unavailable");
     assert.equal(result.reason, SANDBOX_CPU_REFUSED);
     assert.notEqual(result.reason, SANDBOX_UNAVAILABLE);
     assert.doesNotMatch(result.reason, /start Docker Desktop/);
     assert.match(result.detail, /range of CPUs/, "Docker's own words are kept");
-    // Any other container that wouldn't run keeps Decision 5's reason.
-    const other = containerWouldNotRun(125, "docker: invalid reference format\n", "the container wouldn't run (exit 125)");
-    assert.ok(other.status === "unavailable" && other.reason === SANDBOX_UNAVAILABLE);
+    // Any other container that wouldn't run has Docker's own reason (TFP-334).
+    const other = containerWouldNotRun(125, "docker: invalid reference format\n");
+    assert.equal(other.status === "unavailable" && other.reason, "sandbox unavailable: the container wouldn't run (docker: invalid reference format)");
 });
 
 test("TFP-317 code review: a test body's own output can't pose as Docker's refusal", () => {
     forgetDockerCpuCount();
     // An attached `docker run` carries the container's stderr too: a body that prints Docker's words and crashes the
     // runner (exit 139, no report) reaches the same check. Only Docker's own refusal (exit 125, its prefix) counts.
-    const posed = containerWouldNotRun(139, REFUSAL_STDERR, "the container wouldn't run (exit 139)");
+    const posed = containerWouldNotRun(139, REFUSAL_STDERR);
     assert.ok(posed.status === "unavailable");
-    assert.equal(posed.reason, SANDBOX_UNAVAILABLE, "a crash with Docker's words is not a refusal");
-    const unprefixed = containerWouldNotRun(125, "range of CPUs is from 0.01 to 12.00\n", "the container wouldn't run (exit 125)");
+    assert.equal(posed.reason, "sandbox unavailable: the container wouldn't run (exit 139)", "a crash with Docker's words is not a refusal, and its words aren't beside the tests");
+    const unprefixed = containerWouldNotRun(125, "range of CPUs is from 0.01 to 12.00\n");
     assert.ok(unprefixed.status === "unavailable");
-    assert.equal(unprefixed.reason, SANDBOX_UNAVAILABLE, "without Docker's prefix, it isn't Docker's refusal");
+    assert.notEqual(unprefixed.reason, SANDBOX_CPU_REFUSED, "without Docker's prefix, it isn't Docker's refusal");
     // The proxy's start is checked the same way, and says it was the proxy.
-    const proxy = containerWouldNotRun(125, REFUSAL_STDERR, "the sandbox's proxy wouldn't start (exit 125)", "the sandbox's proxy wouldn't start");
+    const proxy = containerWouldNotRun(125, REFUSAL_STDERR, "the sandbox's proxy wouldn't start");
     assert.ok(proxy.status === "unavailable");
     assert.equal(proxy.reason, SANDBOX_CPU_REFUSED);
     assert.match(proxy.detail, /^the sandbox's proxy wouldn't start \(docker: Error response from daemon: range of CPUs/);
     forgetDockerCpuCount();
+    // TFP-334's code review: Docker gives 126 and 127 for what it can't start, with the same kind of line.
+    const missing = containerWouldNotRun(127, "docker: Error response from daemon: failed to create task: no such file or directory\n\nRun 'docker run --help' for more information\n");
+    assert.equal(missing.status === "unavailable" && missing.reason, "sandbox unavailable: the container wouldn't run (docker: Error response from daemon: failed to create task: no such file or directory)");
 });
 
 test("TFP-317 review: Docker's count is read once across two checks, and read again after a refusal", async () => {
@@ -92,13 +95,13 @@ test("TFP-317 review: Docker's count is read once across two checks, and read ag
     assert.equal(await dockerCpuCount(read), "12\n");
     assert.equal(await dockerCpuCount(read), "12\n");
     assert.equal(reads, 1, "two checks, one read");
-    containerWouldNotRun(125, "docker: invalid reference format\n", "the container wouldn't run (exit 125)");
+    containerWouldNotRun(125, "docker: invalid reference format\n");
     await dockerCpuCount(read);
     assert.equal(reads, 1, "another failure isn't a refusal: the count stands");
-    containerWouldNotRun(139, REFUSAL_STDERR, "the container wouldn't run (exit 139)");
+    containerWouldNotRun(139, REFUSAL_STDERR);
     await dockerCpuCount(read);
     assert.equal(reads, 1, "a body posing as Docker doesn't clear the count");
-    containerWouldNotRun(125, REFUSAL_STDERR, "the container wouldn't run");
+    containerWouldNotRun(125, REFUSAL_STDERR);
     await dockerCpuCount(read);
     assert.equal(reads, 2, "after a refusal, the count is read again");
     // A read that failed isn't kept: the next check tries again.

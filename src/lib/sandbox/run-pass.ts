@@ -347,8 +347,12 @@ export async function runSandboxPass(options: SandboxPassOptions): Promise<Sandb
             return { ran: false, notes, refused: [] };
         }
         if (result.status === "unavailable") {
-            const reason = options.unrecorded ? `${result.reason}; ${UNRECORDED_SUITE}` : result.reason;
-            notes.push(`Sandbox: the model-written tests are Not run: ${reason} (${redactText(result.detail)}).`);
+            // Redacted whole, then cut, so no part of a secret is left at the cut (TFP-334).
+            const why = redactText(result.reason).slice(0, 500);
+            const detail = redactText(result.detail).slice(0, 400);
+            const reason = options.unrecorded ? `${why}; ${UNRECORDED_SUITE}` : why;
+            // TFP-334: Docker's own words can be in the reason already; said once.
+            notes.push(`Sandbox: the model-written tests are Not run: ${reason}${why.includes(detail) ? "" : ` (${detail})`}.`);
             await writeFile(options.reportFile, JSON.stringify(notRunReport(options.code, reason, options.selection)), "utf8");
             return { ran: false, notes, refused: [] };
         }
