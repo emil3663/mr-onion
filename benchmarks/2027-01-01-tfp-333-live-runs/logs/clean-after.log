@@ -1,0 +1,18 @@
+No baseline: any failing test fails the build.
+Crawling http://localhost:4200 ...
+Crawled 49 page(s); testing 8: /, /product/01MB8G91YHXCR251VZ9X3Y13QB, /category/hand-tools, /auth/register, /contact, /auth/login, /auth/forgot-password, /rentals
+Inspecting 8 page(s) ...
+Running usability, functional, accessibility (standard) ...
+Running: 0 of 355 test(s) done, 0 failed.
+Running: 31 of 355 test(s) done, 1 failed.
+Running: 104 of 355 test(s) done, 3 failed.
+Running: 154 of 355 test(s) done, 6 failed.
+Running: 212 of 355 test(s) done, 8 failed.
+Running: 248 of 355 test(s) done, 11 failed.
+Running: 273 of 355 test(s) done, 13 failed.
+Running: 320 of 355 test(s) done, 15 failed.
+Running: 345 of 355 test(s) done, 17 failed.
+Running: 351 of 355 test(s) done, 17 failed.
+Running: 354 of 355 test(s) done, 17 failed.
+Reports written to <home>\AppData\Local\Temp\claude\s\021281018730\scratchpad\cli\clean-final\out (68 evidence file(s) for failing tests).
+355 planned: 325 passed, 0 flaky, 17 failed, 0 blocked, 13 not run. --report-only: reported, not failing the build.

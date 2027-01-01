@@ -1,0 +1,6 @@
+own-before    start 13:07:59  exit 0  13:10:46
+clean-before  start 13:08:01  exit 0  13:12:01
+bugs-before   start 13:13:51  exit 0  13:20:30
+bugs-after    start 13:24:47  exit 0  13:30:46
+own-after     start 13:24:48  exit 0  13:26:05
+clean-after   start 13:31:37  exit 0  13:35:13

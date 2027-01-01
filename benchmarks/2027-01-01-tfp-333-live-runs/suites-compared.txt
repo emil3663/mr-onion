@@ -1,0 +1,120 @@
+
+## saved before TFP-333: own page
+204 tests -> 203; 200 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (0)
+changed (3)
+  - usability: Base URL [textarea] uses non-generic guidance text
+  - usability: What do you want to test? [textarea] uses non-generic guidance text
+  - usability: on [input] uses non-generic guidance text
+
+## saved before TFP-333: Toolshop clean (TFP-167)
+331 tests -> 331; 317 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (1)
+  - usability: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [select] uses non-generic guidance text
+changed (13)
+  - usability: Search [input] uses non-generic guidance text
+  - usability: 01M4A8A2CHFPY40EH0AYGAEMXF [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1S [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1T [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1V [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1W [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1X [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1Y [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX1Z [input] uses non-generic guidance text
+  - usability: 01M4A8A2CHFPY40EH0AYGAEMXG [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX20 [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX21 [input] uses non-generic guidance text
+  - usability: 01M4A8A2CX1ZSEX8H69QSXDX22 [input] uses non-generic guidance text
+
+## saved before TFP-333: Toolshop with-bugs (TFP-167)
+353 tests -> 352; 331 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (0)
+changed (21)
+  - usability: 3 [input] uses non-generic guidance text
+  - usability: 4 [input] uses non-generic guidance text
+  - usability: 5 [input] uses non-generic guidance text
+  - usability: 6 [input] uses non-generic guidance text
+  - usability: 7 [input] uses non-generic guidance text
+  - usability: 8 [input] uses non-generic guidance text
+  - usability: 9 [input] uses non-generic guidance text
+  - usability: 10 [input] uses non-generic guidance text
+  - usability: 11 [input] uses non-generic guidance text
+  - usability: 12 [input] uses non-generic guidance text
+  - usability: 1 [input] uses non-generic guidance text
+  - usability: 2 [input] uses non-generic guidance text
+  - usability: 3 [input] uses non-generic guidance text #2
+  - usability: 4 [input] uses non-generic guidance text #2
+  - usability: 5 [input] uses non-generic guidance text #2
+  - usability: 6 [input] uses non-generic guidance text #2
+  - usability: 7 [input] uses non-generic guidance text #2
+  - usability: 8 [input] uses non-generic guidance text #2
+  - usability: 9 [input] uses non-generic guidance text #2
+  - usability: 10 [input] uses non-generic guidance text #2
+  - usability: on [input] uses non-generic guidance text
+
+## inspected with TFP-333: own page
+204 tests -> 203; 200 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (0)
+changed (3)
+  - usability: Base URL [textarea] uses non-generic guidance text
+  - usability: What do you want to test? [textarea] uses non-generic guidance text
+  - usability: on [input] uses non-generic guidance text
+
+## inspected with TFP-333: Toolshop clean
+470 tests -> 471; 456 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (2)
+  - usability: a form's submit button is reachable without scrolling at desktop viewport (recorded as a finding when not)
+  - usability: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [select] uses non-generic guidance text
+changed (13)
+  - usability: Search [input] uses non-generic guidance text
+  - usability: 01MB8G91XR8A3XTXKYX9AEAZG3 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG0 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG1 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG2 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG3 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG4 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG5 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG6 [input] uses non-generic guidance text
+  - usability: 01MB8G91XR8A3XTXKYX9AEAZG4 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG7 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG8 [input] uses non-generic guidance text
+  - usability: 01MB8G91XX02F4N7SW8XAHVZG9 [input] uses non-generic guidance text
+
+## inspected with TFP-333: Toolshop with-bugs
+481 tests -> 481; 459 identical; code outside tests identical
+removed (1)
+  - usability: primary actions are reachable without scrolling at desktop viewport
+added (1)
+  - usability: a form's submit button is reachable without scrolling at desktop viewport (recorded as a finding when not)
+changed (21)
+  - usability: 3 [input] uses non-generic guidance text
+  - usability: 4 [input] uses non-generic guidance text
+  - usability: 5 [input] uses non-generic guidance text
+  - usability: 6 [input] uses non-generic guidance text
+  - usability: 7 [input] uses non-generic guidance text
+  - usability: 8 [input] uses non-generic guidance text
+  - usability: 9 [input] uses non-generic guidance text
+  - usability: 10 [input] uses non-generic guidance text
+  - usability: 11 [input] uses non-generic guidance text
+  - usability: 12 [input] uses non-generic guidance text
+  - usability: 1 [input] uses non-generic guidance text
+  - usability: 2 [input] uses non-generic guidance text
+  - usability: 3 [input] uses non-generic guidance text #2
+  - usability: 4 [input] uses non-generic guidance text #2
+  - usability: 5 [input] uses non-generic guidance text #2
+  - usability: 6 [input] uses non-generic guidance text #2
+  - usability: 7 [input] uses non-generic guidance text #2
+  - usability: 8 [input] uses non-generic guidance text #2
+  - usability: 9 [input] uses non-generic guidance text #2
+  - usability: 10 [input] uses non-generic guidance text #2
+  - usability: on [input] uses non-generic guidance text

@@ -1,0 +1,31 @@
+No baseline: any failing test fails the build.
+Crawling http://localhost:4200 ...
+Crawled 30 page(s); testing 8: /#/, /#/product/6, /#/category/hand-tools, /#/auth/register, /#/contact, /#/auth/login, /#/auth/forgot-password, /#/chainsaws
+Inspecting 8 page(s) ...
+Running usability, functional, accessibility (standard) ...
+Running: 0 of 365 test(s) done, 0 failed.
+Running: 44 of 365 test(s) done, 0 failed.
+Running: 104 of 365 test(s) done, 3 failed.
+Running: 122 of 365 test(s) done, 7 failed.
+Running: 155 of 365 test(s) done, 12 failed.
+Running: 172 of 365 test(s) done, 16 failed.
+Running: 196 of 365 test(s) done, 20 failed.
+Running: 211 of 365 test(s) done, 26 failed.
+Running: 233 of 365 test(s) done, 29 failed.
+Running: 254 of 365 test(s) done, 34 failed.
+Running: 272 of 365 test(s) done, 38 failed.
+Running: 284 of 365 test(s) done, 41 failed.
+Running: 293 of 365 test(s) done, 43 failed.
+Running: 303 of 365 test(s) done, 46 failed.
+Running: 331 of 365 test(s) done, 48 failed.
+Running: 340 of 365 test(s) done, 51 failed.
+Running: 347 of 365 test(s) done, 54 failed.
+Running: 355 of 365 test(s) done, 56 failed.
+Running: 359 of 365 test(s) done, 57 failed.
+Running: 359 of 365 test(s) done, 57 failed.
+Running: 360 of 365 test(s) done, 58 failed.
+Running: 362 of 365 test(s) done, 60 failed.
+Running: 362 of 365 test(s) done, 60 failed.
+Running: 364 of 365 test(s) done, 61 failed.
+Reports written to <home>\AppData\Local\Temp\claude\s\021281018730\scratchpad\cli\bugs-before\out (322 evidence file(s) for failing tests).
+365 planned: 289 passed, 0 flaky, 62 failed, 0 blocked, 14 not run. --report-only: reported, not failing the build.

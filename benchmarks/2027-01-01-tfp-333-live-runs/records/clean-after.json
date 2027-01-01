@@ -1,0 +1,1821 @@
+{
+ "commit": "a7981cb",
+ "runId": "c8114adf-eaa0-438d-bbbb-dba8e5372829",
+ "summary": {
+  "planned": 355,
+  "passed": 325,
+  "failed": 17,
+  "blocked": 0,
+  "notRun": 13
+ },
+ "records": [
+  {
+   "title": "TFFU-117: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-118: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-123: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-125: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-126: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-129: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-130: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-135: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-137: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-139: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-142: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-143: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-148: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-150: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-151: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-154: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-155: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-160: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-162: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-163: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-166: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-167: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-172: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-174: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-175: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-178: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-179: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-184: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-186: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-187: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-190: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-191: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-196: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-198: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-199: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-202: navigation link health: Hand Tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-203: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-208: keyboard navigation: links can receive focus and activate with Enter",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-210: HTTPS/SSL: secure links remain on HTTPS when marked as secure",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-211: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-212: sort options order the items on /",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-213: filters send and respect the chosen values on /",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-215: quantity steppers change the value by one on /product/01MB8G91YHXCR251VZ9X3Y13QB",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-216: sort options order the items on /category/hand-tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-217: filters send and respect the chosen values on /category/hand-tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-221: navigation links land where their text says, from /",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-016: usability: a form's submit button is reachable without scrolling at desktop viewport (recorded as a finding when not)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-041: the same components look the same on every inspected page (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-001: loads the target page and shows visible content",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-002: shows at least one interactive element related to the scenario",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-003: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-004: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-005: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-006: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-007: form element check: Filters [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-008: form element check: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [Sort] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-009: form element check: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [Sort] [select]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-010: form element check: SearchX Search [Search] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-011: form element check: Search [Search] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-012: form element check: X [Search] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-013: form element check: Search [Search] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-014: form element check: 01MB8G91XR8A3XTXKYX9AEAZG3 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-015: form element check: 01MB8G91XX02F4N7SW8XAHVZG0 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-016: form element check: 01MB8G91XX02F4N7SW8XAHVZG1 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-017: form element check: 01MB8G91XX02F4N7SW8XAHVZG2 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-018: form element check: 01MB8G91XX02F4N7SW8XAHVZG3 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-019: form element check: 01MB8G91XX02F4N7SW8XAHVZG4 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-020: form element check: 01MB8G91XX02F4N7SW8XAHVZG5 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-021: form element check: 01MB8G91XX02F4N7SW8XAHVZG6 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-022: form element check: 01MB8G91XR8A3XTXKYX9AEAZG4 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-023: form element check: 01MB8G91XX02F4N7SW8XAHVZG7 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-024: form element check: 01MB8G91XX02F4N7SW8XAHVZG8 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-025: form element check: 01MB8G91XX02F4N7SW8XAHVZG9 [Categories] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-115: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-116: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-119: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Combination Pliers ABCDE$14.15', exact: true }).first().or(getByRole('link', { name: 'Combination Pliers ABCDE$14.15', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for g"
+  },
+  {
+   "title": "TFFU-120: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-122: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-124: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-214: option lists show no error text on /",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-222: link \"Documentation\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-223: link \"http://localhost:4200/\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-224: link \"Home\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-225: link \"Hand Tools\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-226: link \"Power Tools\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-227: link \"Other\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-228: link \"Special Tools\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-229: link \"Rentals\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-230: link \"Contact\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-231: link \"Sign in\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-232: cards linking to /product/:id on /: each on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-233: link \"Privacy Policy\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-234: link \"Barn Images\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-235: link \"Unsplash\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-001: keeps navigation and guidance visible for a first-time user",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-002: usability: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [select] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-003: usability: Search [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-004: usability: 01MB8G91XR8A3XTXKYX9AEAZG3 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-005: usability: 01MB8G91XX02F4N7SW8XAHVZG0 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-006: usability: 01MB8G91XX02F4N7SW8XAHVZG1 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-007: usability: 01MB8G91XX02F4N7SW8XAHVZG2 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-008: usability: 01MB8G91XX02F4N7SW8XAHVZG3 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-009: usability: 01MB8G91XX02F4N7SW8XAHVZG4 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-010: usability: 01MB8G91XX02F4N7SW8XAHVZG5 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-011: usability: 01MB8G91XX02F4N7SW8XAHVZG6 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-012: usability: 01MB8G91XR8A3XTXKYX9AEAZG4 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-013: usability: 01MB8G91XX02F4N7SW8XAHVZG7 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-014: usability: 01MB8G91XX02F4N7SW8XAHVZG8 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-015: usability: 01MB8G91XX02F4N7SW8XAHVZG9 [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-017: / keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-018: / has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-019: / shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-001: exposes basic accessible structure for assistive technologies",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-005: accessible name and role: Toggle navigation [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-008: accessible name and role: Hand Tools [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-009: accessible name and role: Power Tools [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-010: accessible name and role: Other [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-011: accessible name and role: Special Tools [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-012: accessible name and role: Rentals [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-016: accessible name and role: DE [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-017: accessible name and role: EL [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-018: accessible name and role: EN [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-019: accessible name and role: ES [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-020: accessible name and role: FR [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-021: accessible name and role: NL [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-022: accessible name and role: TR [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-023: accessible name and role: Filters [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-058: / groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-121: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-002: accessible name and role: Documentation [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-003: accessible name and role: Testing Guide [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-004: accessible name and role: Untitled link to http://localhost:4200/ [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-006: accessible name and role: Home [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-007: accessible name and role: Categories [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-013: accessible name and role: Contact [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-014: accessible name and role: Sign in [link]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-015: accessible name and role: EN [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-024: accessible name and role: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [form]",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) is a <form> with no accessible name, so it has no role (HTML-AAM): there is no name to check"
+  },
+  {
+   "title": "TFAC-025: accessible name and role: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [select]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-026: accessible name and role: SearchX Search [form]",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "SearchX Search is a <form> with no accessible name, so it has no role (HTML-AAM): there is no name to check"
+  },
+  {
+   "title": "TFAC-027: accessible name and role: Search [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-028: accessible name and role: X [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-029: accessible name and role: Search [button]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-030: accessible name and role: 01MB8G91XR8A3XTXKYX9AEAZG3 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-031: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG0 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-032: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG1 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-033: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG2 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-034: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG3 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-035: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG4 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-036: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG5 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-037: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG6 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-038: accessible name and role: 01MB8G91XR8A3XTXKYX9AEAZG4 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-039: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG7 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-040: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG8 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-041: accessible name and role: 01MB8G91XX02F4N7SW8XAHVZG9 [input]",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-042: every form field has an accessible name: /",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-057: / is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no form with two or more fields on /"
+  },
+  {
+   "title": "TFAC-049: / passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: serious or critical WCAG violations on /: WCAG 1.3.1 list (serious): <ul> and <ol> must only directly contain <li>, <script> or <template> elements -.checkbox:nth-child(2) > ul,.checkbox:nth-child(3) > ul,.checkbox:nth-child(4) > ul expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 3 - Array [] + Array [ + \"WCAG 1.3.1 list (serious): <ul> and <ol> must only dir"
+  },
+  {
+   "title": "TFFU-026: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-027: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-028: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-029: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-030: action element check: Decrease quantity [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-031: form element check: 1 [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-032: action element check: Increase quantity [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-033: action element check: Add to cart [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-034: action element check: Add to favourites [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-035: action element check: Compare [Ergonomic claw hammer featuring an advanced shock reduction grip system that absorbs up to 70% of impact vibrations, protecting your wrist, elbow, and shoulder during prolonged nailing sessions. The 450g carbon steel head is precision-balanced and heat-treated for maximum hardness, ensuring accurate nail driving with minimal effort on every swing. The curved claw design effortlessly removes nails without damaging surrounding wood surfaces, making it equally useful for construction and renovation work. A fiberglass-reinforced handle combines lightweight strength with exceptional durability that far outlasts traditional wooden handles. The overmolded soft-grip zone conforms to your hand shape for a custom-feeling, fatigue-free hold throughout long working days. Recommended for professional framing, carpentry, and renovation projects where operator comfort matters as much as striking performance.] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-036: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-127: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-128: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-131: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Hammer More information', exact: true }).first().or(getByRole('link', { name: 'Hammer More information', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link"
+  },
+  {
+   "title": "TFFU-132: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-134: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-136: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-236: link \"iMattSmart\" on /product/01MB8G91YHXCR251VZ9X3Y13QB: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-237: link \"Unsplash\" to https://unsplash.com/photos/jaLaLQdkBOE on /product/01MB8G91YHXCR251VZ9X3Y13QB: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-238: cards linking to /product/:id on /product/01MB8G91YHXCR251VZ9X3Y13QB: each on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-239: link \"More information\" on /product/01MB8G91YHXCR251VZ9X3Y13QB: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-020: /product/01MB8G91YHXCR251VZ9X3Y13QB keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-021: /product/01MB8G91YHXCR251VZ9X3Y13QB has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-022: /product/01MB8G91YHXCR251VZ9X3Y13QB shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-060: /product/01MB8G91YHXCR251VZ9X3Y13QB groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /product/01MB8G91YHXCR251VZ9X3Y13QB"
+  },
+  {
+   "title": "TFFU-133: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-138: anchor links point to existing in-page targets",
+   "area": "Functional",
+   "status": "Passed",
+   "findings": [
+    "link \"More information\" has href=\"#\", which points at no in-page target (a placeholder link)"
+   ]
+  },
+  {
+   "title": "TFAC-043: every form field has an accessible name: /product/01MB8G91YHXCR251VZ9X3Y13QB",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-059: /product/01MB8G91YHXCR251VZ9X3Y13QB is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no form with two or more fields on /product/01MB8G91YHXCR251VZ9X3Y13QB"
+  },
+  {
+   "title": "TFAC-050: /product/01MB8G91YHXCR251VZ9X3Y13QB passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: serious or critical WCAG violations on /product/01MB8G91YHXCR251VZ9X3Y13QB: WCAG 2.5.8 target-size (serious): All touch targets must be 24px large, or leave sufficient space -.card:nth-child(1) >.card-body > a[href=\"#\"][large=\"\"],.card:nth-child(2) >.card-body > a[href=\"#\"][large=\"\"],.card:nth-child(3) >.card-body > a[href=\"#\"][large=\"\"],.card:nth-child(4) >.card-body > a[href=\"#\"][large=\"\""
+  },
+  {
+   "title": "TFFU-037: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-038: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-039: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-040: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-041: form element check: Filters [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-042: form element check: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [Sort] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-043: form element check: Name (A - Z)Name (Z - A)Price (High - Low)Price (Low - High)CO₂ Rating (A - E)CO₂ Rating (E - A) [Sort] [select]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-044: form element check: 01MB8G91XR8A3XTXKYX9AEAZG3 [By category:] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-045: form element check: 01MB8G91XX02F4N7SW8XAHVZG0 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-046: form element check: 01MB8G91XX02F4N7SW8XAHVZG1 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-047: form element check: 01MB8G91XX02F4N7SW8XAHVZG2 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-048: form element check: 01MB8G91XX02F4N7SW8XAHVZG3 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-049: form element check: 01MB8G91XX02F4N7SW8XAHVZG4 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-050: form element check: 01MB8G91XX02F4N7SW8XAHVZG5 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-051: form element check: 01MB8G91XX02F4N7SW8XAHVZG6 [Hand Tools] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-052: form element check: 01MB8G91QBKSS7287MC6DJMBXF [By brand:] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-053: form element check: 01MB8G91QBKSS7287MC6DJMBXG [By brand:] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-054: form element check: on [Eco-Friendly Products] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-055: action element check: Compare [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-056: action element check: Compare [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-140: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-141: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-144: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Claw Hammer with Shock Reduction Grip ABCDE$13.41', exact: true }).first().or(getByRole('link', { name: 'Claw Hammer with Shock Reduction Grip ABCDE$13.41', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisibl"
+  },
+  {
+   "title": "TFFU-145: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-147: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-149: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-218: option lists show no error text on /category/hand-tools",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-240: cards linking to /product/:id on /category/hand-tools: each on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-023: /category/hand-tools keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-024: /category/hand-tools has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-025: /category/hand-tools shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-062: /category/hand-tools groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: 8 checkboxes sharing the name \"category_id\" (\"Hand Tools\", \"Hammer\", \"Hand Saw\", \"Wrench\" and 4 more) are not in a fieldset with a legend or a named group on /category/hand-tools; 2 checkboxes sharing the name \"brand_id\" (\"ForgeFlex Tools\", \"MightyCraft Hardware\") are not in a fieldset with a legend or a named group on /category/hand-tools expect(received).toEqual(expected) // deep equality"
+  },
+  {
+   "title": "TFFU-146: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-044: every form field has an accessible name: /category/hand-tools",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-061: /category/hand-tools is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no form with two or more fields on /category/hand-tools"
+  },
+  {
+   "title": "TFAC-051: /category/hand-tools passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: serious or critical WCAG violations on /category/hand-tools: WCAG 1.3.1 list (serious): <ul> and <ol> must only directly contain <li>, <script> or <template> elements -.checkbox:nth-child(7) > ul expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 3 - Array [] + Array [ + \"WCAG 1.3.1 list (serious): <ul> and <ol> must only directly contain <li>, <script> or <temp"
+  },
+  {
+   "title": "TFFU-057: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-058: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-059: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-060: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-061: form element check: First nameLast nameDate of Birth *CountryYour country *AlbaniaÅland IslandsAlgeriaAmerican SamoaAndorraAngolaAnguillaAntarcticaAntigua and BarbudaArgentinaArmeniaArubaAustraliaAustriaAzerbaijanBahamas (the)BahrainBangladeshBarbadosBelarusBelgiumBelizeBeninBermudaBhutanBolivia (Plurinational State of)Bonaire, Sint Eustatius and SabaBosnia and HerzegovinaBotswanaBouvet IslandBrazilBritish Indian Ocean Territory (the)Brunei DarussalamBulgariaBurkina FasoBurundiCabo VerdeCambodiaCameroonCanadaCayman Islands (the)Central African Republic (the)ChadChileChinaChristmas IslandCocos (Keeling) Islands (the)ColombiaComoros (the)Congo (the Democratic Republic of the)Congo (the)Cook Islands (the)Costa RicaCroatiaCubaCuraçaoCyprusCzechiaCôte d'IvoireDenmarkDjiboutiDominicaDominican Republic (the)EcuadorEgyptEl SalvadorEquatorial GuineaEritreaEstoniaEswatiniEthiopiaFalkland Islands (the) [Malvinas]Faroe Islands (the)FijiFinlandFranceFrench GuianaFrench PolynesiaFrench Southern Territories (the)GabonGambia (the)GeorgiaGermanyGhanaGibraltarGreeceGreenlandGrenadaGuadeloupeGuamGuatemalaGuernseyGuineaGuinea-BissauGuyanaHaitiHeard Island and McDonald IslandsHoly See (the)HondurasHong KongHungaryIcelandIndiaIndonesiaIran (Islamic Republic of)IraqIrelandIsle of ManIsraelItalyJamaicaJapanJerseyJordanKazakhstanKenyaKiribatiKorea (the Democratic People's Republic of)Korea (the Republic of)KuwaitKyrgyzstanLao People's Democratic Republic (the)LatviaLebanonLesothoLiberiaLibyaLiechtensteinLithuaniaLuxembourgMacaoMadagascarMalawiMalaysiaMaldivesMaliMaltaMarshall Islands (the)MartiniqueMauritaniaMauritiusMayotteMexicoMicronesia (Federated States of)Moldova (the Republic of)MonacoMongoliaMontenegroMontserratMoroccoMozambiqueMyanmarNamibiaNauruNepalNetherlands (the)New CaledoniaNew ZealandNicaraguaNiger (the)NigeriaNiueNorfolk IslandNorthern Mariana Islands (the)NorwayOmanPakistanPalauPalestine, State ofPanamaPapua New GuineaParaguayPeruPhilippines (the)PitcairnPolandPortugalPuerto RicoQatarRepublic of North MacedoniaRomaniaRussian Federation (the)RwandaRéunionSaint BarthélemySaint Helena, Ascension and Tristan da CunhaSaint Kitts and NevisSaint LuciaSaint Martin (French part)Saint Pierre and MiquelonSaint Vincent and the GrenadinesSamoaSan MarinoSao Tome and PrincipeSaudi ArabiaSenegalSerbiaSeychellesSierra LeoneSingaporeSint Maarten (Dutch part)SlovakiaSloveniaSolomon IslandsSomaliaSouth AfricaSouth Georgia and the South Sandwich IslandsSouth SudanSpainSri LankaSudan (the)SurinameSvalbard and Jan MayenSwedenSwitzerlandSyrian Arab RepublicTaiwan (Province of China)TajikistanTanzania, United Republic ofThailandTimor-LesteTogoTokelauTongaTrinidad and TobagoTunisiaTurkeyTurkmenistanTurks and Caicos Islands (the)TuvaluUgandaUkraineUnited Arab Emirates (the)United Kingdom of Great Britain and Northern Ireland (the)United States Minor Outlying Islands (the)United States of America (the)UruguayUzbekistanVanuatuVenezuela (Bolivarian Republic of)Viet NamVirgin Islands (British)Virgin Islands (U.S.)Wallis and FutunaWestern SaharaYemenZambiaZimbabwe Choose your country and enter the postal code and house number. Street, city and state will be filled in automatically. Postal codeHouse numberStreetCityStatePhoneEmail addressPassword Your password must: Be at least 8 characters long Contain both uppercase and lowercase letters Include at least one number Have at least one special symbol (e.g., @, #, $, etc.) Password strength: WeakModerateStrongVery StrongExcellentRegister [Customer registration] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-062: form element check: First name * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-063: form element check: Your last name * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-064: form element check: YYYY-MM-DD [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-065: form element check: Your country *AlbaniaÅland IslandsAlgeriaAmerican SamoaAndorraAngolaAnguillaAntarcticaAntigua and BarbudaArgentinaArmeniaArubaAustraliaAustriaAzerbaijanBahamas (the)BahrainBangladeshBarbadosBelarusBelgiumBelizeBeninBermudaBhutanBolivia (Plurinational State of)Bonaire, Sint Eustatius and SabaBosnia and HerzegovinaBotswanaBouvet IslandBrazilBritish Indian Ocean Territory (the)Brunei DarussalamBulgariaBurkina FasoBurundiCabo VerdeCambodiaCameroonCanadaCayman Islands (the)Central African Republic (the)ChadChileChinaChristmas IslandCocos (Keeling) Islands (the)ColombiaComoros (the)Congo (the Democratic Republic of the)Congo (the)Cook Islands (the)Costa RicaCroatiaCubaCuraçaoCyprusCzechiaCôte d'IvoireDenmarkDjiboutiDominicaDominican Republic (the)EcuadorEgyptEl SalvadorEquatorial GuineaEritreaEstoniaEswatiniEthiopiaFalkland Islands (the) [Malvinas]Faroe Islands (the)FijiFinlandFranceFrench GuianaFrench PolynesiaFrench Southern Territories (the)GabonGambia (the)GeorgiaGermanyGhanaGibraltarGreeceGreenlandGrenadaGuadeloupeGuamGuatemalaGuernseyGuineaGuinea-BissauGuyanaHaitiHeard Island and McDonald IslandsHoly See (the)HondurasHong KongHungaryIcelandIndiaIndonesiaIran (Islamic Republic of)IraqIrelandIsle of ManIsraelItalyJamaicaJapanJerseyJordanKazakhstanKenyaKiribatiKorea (the Democratic People's Republic of)Korea (the Republic of)KuwaitKyrgyzstanLao People's Democratic Republic (the)LatviaLebanonLesothoLiberiaLibyaLiechtensteinLithuaniaLuxembourgMacaoMadagascarMalawiMalaysiaMaldivesMaliMaltaMarshall Islands (the)MartiniqueMauritaniaMauritiusMayotteMexicoMicronesia (Federated States of)Moldova (the Republic of)MonacoMongoliaMontenegroMontserratMoroccoMozambiqueMyanmarNamibiaNauruNepalNetherlands (the)New CaledoniaNew ZealandNicaraguaNiger (the)NigeriaNiueNorfolk IslandNorthern Mariana Islands (the)NorwayOmanPakistanPalauPalestine, State ofPanamaPapua New GuineaParaguayPeruPhilippines (the)PitcairnPolandPortugalPuerto RicoQatarRepublic of North MacedoniaRomaniaRussian Federation (the)RwandaRéunionSaint BarthélemySaint Helena, Ascension and Tristan da CunhaSaint Kitts and NevisSaint LuciaSaint Martin (French part)Saint Pierre and MiquelonSaint Vincent and the GrenadinesSamoaSan MarinoSao Tome and PrincipeSaudi ArabiaSenegalSerbiaSeychellesSierra LeoneSingaporeSint Maarten (Dutch part)SlovakiaSloveniaSolomon IslandsSomaliaSouth AfricaSouth Georgia and the South Sandwich IslandsSouth SudanSpainSri LankaSudan (the)SurinameSvalbard and Jan MayenSwedenSwitzerlandSyrian Arab RepublicTaiwan (Province of China)TajikistanTanzania, United Republic ofThailandTimor-LesteTogoTokelauTongaTrinidad and TobagoTunisiaTurkeyTurkmenistanTurks and Caicos Islands (the)TuvaluUgandaUkraineUnited Arab Emirates (the)United Kingdom of Great Britain and Northern Ireland (the)United States Minor Outlying Islands (the)United States of America (the)UruguayUzbekistanVanuatuVenezuela (Bolivarian Republic of)Viet NamVirgin Islands (British)Virgin Islands (U.S.)Wallis and FutunaWestern SaharaYemenZambiaZimbabwe [Customer registration] [select]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-066: form element check: Your Postcode * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-067: form element check: e.g. 42 * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-068: form element check: Your Street * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-069: form element check: Your City * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-070: form element check: Your State * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-071: form element check: Your phone * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-072: form element check: Your email * [Customer registration] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-073: form element check: Your password [Password] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-074: form element check: Register [Customer registration] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-075: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-152: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-153: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-156: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-157: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-159: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-161: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-219: option lists show no error text on /auth/register",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-026: /auth/register keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-027: /auth/register has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-028: /auth/register shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-064: /auth/register groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /auth/register"
+  },
+  {
+   "title": "TFFU-158: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-045: every form field has an accessible name: /auth/register",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-063: /auth/register is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-052: /auth/register passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: serious or critical WCAG violations on /auth/register: WCAG 4.1.2 button-name (critical): Buttons must have discernible text -.btn-outline-secondary; WCAG 1.3.1 list (serious): <ul> and <ol> must only directly contain <li>, <script> or <template> elements - #passwordHelp > ul expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 4 - Array [] + Array [ + \"WCAG 4.1.2"
+  },
+  {
+   "title": "TFFU-076: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-077: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-078: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-079: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-080: form element check: First nameLast nameEmail addressSubjectSelect a subject *Customer serviceWebmasterReturnPaymentsWarrantyStatus of my orderMessage * AttachmentOnly files with the txt extension are allowed, and files must be 0kb. [Contact] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-081: form element check: Your first name * [Contact] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-082: form element check: Your last name * [Contact] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-083: form element check: Your email * [Contact] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-084: form element check: Select a subject *Customer serviceWebmasterReturnPaymentsWarrantyStatus of my order [Contact] [select]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-085: form element check: Message * [Message *] [textarea]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-086: form element check: Attachment [Attachment] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-087: form element check: Send [Contact] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-088: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-089: action element check: Show live shop activity [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-164: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-165: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-168: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-169: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-171: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-173: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-220: option lists show no error text on /contact",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-029: /contact keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-030: /contact has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-031: /contact shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-066: /contact groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /contact"
+  },
+  {
+   "title": "TFFU-170: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-046: every form field has an accessible name: /contact",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-065: /contact is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-053: /contact passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-090: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-091: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-092: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-093: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-094: form element check: Email address *Password * [Login] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-095: form element check: Your email [Login] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-096: form element check: Your password [Password *] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-097: form element check: Login [Login] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-098: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-099: action element check: Show live shop activity [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-176: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-177: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-180: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-181: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-183: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-185: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-241: link \"Register your account\" on /auth/login: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-242: link \"Forgot your Password?\" on /auth/login: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-032: /auth/login keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-033: /auth/login has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-034: /auth/login shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-068: /auth/login groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /auth/login"
+  },
+  {
+   "title": "TFFU-182: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-047: every form field has an accessible name: /auth/login",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-067: /auth/login is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-054: /auth/login passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Failed",
+   "message": "Error: serious or critical WCAG violations on /auth/login: WCAG 4.1.2 button-name (critical): Buttons must have discernible text -.btn-outline-secondary expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 3 - Array [] + Array [ + \"WCAG 4.1.2 button-name (critical): Buttons must have discernible text -.btn-outline-secondary\", + ]"
+  },
+  {
+   "title": "TFFU-100: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-101: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-102: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-103: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-104: form element check: Email address * [Forgot Password] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-105: form element check: Your email [Forgot Password] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-106: action element check: Set New Password [Forgot Password] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-107: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-108: action element check: Show live shop activity [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-188: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-189: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-192: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-193: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-195: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-197: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-035: /auth/forgot-password keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Not run",
+   "skipReason": "no form, list or set of cards on /auth/forgot-password"
+  },
+  {
+   "title": "TFUS-036: /auth/forgot-password has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-037: /auth/forgot-password shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-070: /auth/forgot-password groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /auth/forgot-password"
+  },
+  {
+   "title": "TFFU-194: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-048: every form field has an accessible name: /auth/forgot-password",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-069: /auth/forgot-password is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-055: /auth/forgot-password passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-109: action element check: Testing Guide [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-110: navigation element check: Toggle navigation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-111: navigation element check: Categories [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-112: navigation element check: EN [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-113: navigation element check: Open chat [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-114: action element check: Show live shop activity [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-200: navigation link health: Untitled link to http://localhost:4200/",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-201: navigation link health: Home",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-204: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-205: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-207: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-209: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-038: /rentals keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-039: /rentals has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-040: /rentals shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-072: /rentals groups its checkboxes and radio buttons",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no checkboxes or radio buttons sharing a name or a heading on /rentals"
+  },
+  {
+   "title": "TFFU-206: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFAC-071: /rentals is tabbed through in reading order",
+   "area": "Accessibility",
+   "status": "Not run",
+   "skipReason": "no form with two or more fields on /rentals"
+  },
+  {
+   "title": "TFAC-056: /rentals passes the WCAG 2.2 A and AA scan",
+   "area": "Accessibility",
+   "status": "Passed"
+  }
+ ]
+}

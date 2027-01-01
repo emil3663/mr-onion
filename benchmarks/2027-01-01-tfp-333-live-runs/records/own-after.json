@@ -1,0 +1,515 @@
+{
+ "commit": "a7981cb",
+ "runId": "eb4824e8-50b9-4a21-be20-75a0ae275ab4",
+ "summary": {
+  "planned": 95,
+  "passed": 68,
+  "failed": 23,
+  "blocked": 0,
+  "notRun": 4
+ },
+ "records": [
+  {
+   "title": "TFFU-049: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-055: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-059: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-065: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-069: link health: internal, external, and download links do not return broken responses",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-075: orphan page approximation: each scanned page is linked from another scanned page",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-076: filters send and respect the chosen values on /",
+   "area": "Functional",
+   "status": "Not run",
+   "skipReason": "no range slider or option filter that changes on /"
+  },
+  {
+   "title": "TFFU-077: navigation links land where their text says, from /",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: \"Run\" on / leads to / (\"Generate Playwright test suites from plain-English quality goals.\"), whose title and heading share no word with it expect(received).toEqual(expected) // deep equality - Expected - 1 + Received + 3 - Array [] + Array [ + \"\\\"Run\\\" on / leads to / (\\\"Generate Playwright test suites from plain-English quality goals.\\\"), whose title and heading share no word with it\", + ]"
+  },
+  {
+   "title": "TFUS-014: the same components look the same on every inspected page (recorded as findings)",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-001: loads the target page and shows visible content",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-002: shows at least one interactive element related to the scenario",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-003: action element check: ? [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-004: action element check: Test Suite CreationDefine the target, describe the scenario, and choose which best-practice areas should generate tests. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-005: form element check: Base URLAccepts local addresses like localhost:3000 and full URLs. To run exactly some pages, put one page URL per line, all on one site. [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-006: form element check: Base URL [Base URL] [textarea]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-007: action element check: This site's confirmation and settings [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-008: action element check: Close [Site lookup] [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-009: form element check: What do you want to test? [What do you want to test?] [textarea]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-010: action element check: FastCaps per-page link-click checks and keeps generation focused on the highest-value audits. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-011: action element check: DeepKeeps the broader per-link navigation coverage for slower, more exhaustive suites. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-012: action element check: FunctionalForms, links, navigation, and core flows [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-013: action element check: ResponsivePhone, tablet, and desktop viewports [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-014: action element check: PerformanceResponse-time and basic load checks [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-015: action element check: SecurityHTTPS and browser-visible safety checks [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-016: action element check: AccessibilityHeadings, labels, and basic a11y smoke [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-017: action element check: UsabilityClarity, navigation, and visible guidance [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-018: action element check: SEOTitle, content structure, and meta signals [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-019: action element check: CookiesSession and browser cookie inspection [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-020: form element check: DatabasePersistence follow-up for save/update flows [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-021: action element check: ReliabilityGraceful degradation when a dependency or local storage fails [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-022: action element check: Discovered Site PagesCrawl the site and choose one page, multiple pages, or all pages for testing.No pages crawled [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-023: action element check: Crawl site [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-024: action element check: Stop crawl [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Stop crawl', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Stop crawl', { exact: true }).first() 19 × locator resolved to <button disabled type=\"button\" class=\"rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-"
+  },
+  {
+   "title": "TFFU-025: action element check: Select by page type [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Select by page type', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Select by page type', { exact: true }).first() 20 × locator resolved to <button disabled type=\"button\" class=\"rounded-xl border border-zinc-300 bg-white px-3 "
+  },
+  {
+   "title": "TFFU-026: action element check: Select all [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Select all', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Select all', { exact: true }).first() 20 × locator resolved to <button disabled type=\"button\" class=\"rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs font-"
+  },
+  {
+   "title": "TFFU-027: action element check: Clear selection [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Clear selection', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Clear selection', { exact: true }).first() 20 × locator resolved to <button disabled type=\"button\" class=\"rounded-xl border border-zinc-300 bg-white px-3 py-2 tex"
+  },
+  {
+   "title": "TFFU-028: action element check: Select visible [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Select visible', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Select visible', { exact: true }).first() 20 × locator resolved to <button disabled type=\"button\" class=\"rounded-xl border border-zinc-300 bg-white px-3 py-2 text-"
+  },
+  {
+   "title": "TFFU-029: action element check: Content RulesInspect the page before generation and turn these content expectations into explicit assertions.Content-aware generation [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-030: action element check: Generate test suite [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Generate test suite', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Generate test suite', { exact: true }).first() 20 × locator resolved to <button disabled class=\"inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 "
+  },
+  {
+   "title": "TFFU-031: action element check: Run TypeStandard runs the same best-practice checks on every site. Comprehensive goes deep on one area, on every page Mr Onion knows, up to a cap. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-032: action element check: Authenticated RunOptional. Log in once at the start of a run so every test starts signed in, using a dedicated automation account. Leave everything blank to run signed out. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-033: action element check: Generated SuiteReview the generated Playwright code and run only the active highlighted best-practice sections. [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-034: form element check: on [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-035: action element check: Run suite [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Run suite', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Run suite', { exact: true }).first() 20 × locator resolved to <button disabled class=\"inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-"
+  },
+  {
+   "title": "TFFU-036: action element check: Add to Test Explorer [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Add to Test Explorer', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Add to Test Explorer', { exact: true }).first() 20 × locator resolved to <button disabled class=\"rounded-xl border border-zinc-700 px-3 py-1.5 text-xs text-z"
+  },
+  {
+   "title": "TFFU-037: action element check: Edit [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-038: action element check: Copy [button]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-046: navigation link health: Mr Onion",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-047: navigation link health: Run",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-048: navigation link health: Site lookup",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-050: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-051: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: Link should be visually distinct from surrounding text expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-053: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-054: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-078: link \"Mr Onion\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-079: link \"Run\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-080: link \"Site lookup\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-081: link \"Candidate tests\" on /: on the page, named, with a valid href",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-001: keeps navigation and guidance visible for a first-time user",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-002: usability: Base URL [textarea] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-003: usability: What do you want to test? [textarea] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-004: usability: on [input] uses non-generic guidance text",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-005: / keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Not run",
+   "skipReason": "no form, list or set of cards on /"
+  },
+  {
+   "title": "TFUS-006: / has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-007: / shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-045: action pair: Authenticated RunOptional. Log in once at the start of a run so every test starts signed in, using a dedicated automation account. Leave everything blank to run signed out. / Stop crawl are unaffected by an unrelated interaction",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-052: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-039: form element check: Site URLType or paste the site's address. Mr Onion finds that exact site (its scheme, host and port), never a list of sites.Look up [Site lookup] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-040: form element check: Site URL [Type or paste the site's address. Mr Onion finds that exact site (its scheme, host and port), never a list of sites.] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-041: action element check: Look up [Type or paste the site's address. Mr Onion finds that exact site (its scheme, host and port), never a list of sites.] [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Look up', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Look up', { exact: true }).first() 19 × locator resolved to <button disabled type=\"submit\" class=\"rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disa"
+  },
+  {
+   "title": "TFFU-056: navigation link health: Mr Onion",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-057: navigation link health: Run",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-058: navigation link health: Site lookup",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-060: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-061: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: Link should be visually distinct from surrounding text expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-063: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-064: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-008: /sites keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Not run",
+   "skipReason": "no form, list or set of cards on /sites"
+  },
+  {
+   "title": "TFUS-009: /sites has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-010: /sites shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-062: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-042: form element check: Your name, for an approvalUse this name [Candidate tests] [form]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-043: form element check: Your name, for an approval [Only candidates that meet the promotion rule are offered: they passed the gates on every run, and either caught a real defect or ran on 3 sites with no unlabelled failure.] [input]",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-044: action element check: Use this name [Only candidates that meet the promotion rule are offered: they passed the gates on every run, and either caught a real defect or ran on 3 sites with no unlabelled failure.] [button]",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeEnabled() failed Locator: getByText('Use this name', { exact: true }).first() Expected: enabled Received: disabled Timeout: 2000ms Call log: - Expect \"toBeEnabled\" with timeout 2000ms - waiting for getByText('Use this name', { exact: true }).first() 19 × locator resolved to <button disabled type=\"submit\" class=\"rounded-xl border border-zinc-300 px-4 py-2 text-sm font-sem"
+  },
+  {
+   "title": "TFFU-066: navigation link health: Mr Onion",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-067: navigation link health: Run",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-068: navigation link health: Site lookup",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-070: link types: internal, external, anchor, mailto, and download links are classified correctly",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(locator).toBeVisible() failed Locator: getByRole('link', { name: 'Mr Onion', exact: true }).first().or(getByRole('link', { name: 'Mr Onion', exact: true }).first().locator('*')).filter({ visible: true }).first() Expected: visible Timeout: 2000ms Error: element(s) not found Call log: - Expect \"toBeVisible\" with timeout 2000ms - waiting for getByRole('link', { name: 'Mr Onion', exact: "
+  },
+  {
+   "title": "TFFU-071: visual representation: links are distinguishable from surrounding text",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: Link should be visually distinct from surrounding text expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-073: visited style configuration: stylesheet defines visited-link styling when same-origin rules are inspectable",
+   "area": "Functional",
+   "status": "Failed",
+   "message": "Error: expect(received).toBeTruthy() Received: false"
+  },
+  {
+   "title": "TFFU-074: technical security: link protocols are safe and do not expose obvious XSS vectors",
+   "area": "Functional",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-011: /candidates keeps its forms, lists and cards consistent (recorded as findings)",
+   "area": "Usability",
+   "status": "Not run",
+   "skipReason": "no form, list or set of cards on /candidates"
+  },
+  {
+   "title": "TFUS-012: /candidates has no overlapping controls",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFUS-013: /candidates shows every image it loads",
+   "area": "Usability",
+   "status": "Passed"
+  },
+  {
+   "title": "TFFU-072: hover state: links show pointer cursor and preserve tooltip attributes",
+   "area": "Functional",
+   "status": "Passed"
+  }
+ ]
+}

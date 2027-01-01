@@ -1,0 +1,17 @@
+No baseline: any failing test fails the build.
+Crawling http://127.0.0.1:3107 ...
+Crawled 3 page(s); testing 3: /, /sites, /candidates
+Inspecting 3 page(s) ...
+Running usability, functional (standard) ...
+Running: 0 of 96 test(s) done, 0 failed.
+Running: 38 of 96 test(s) done, 4 failed.
+Running: 53 of 96 test(s) done, 13 failed.
+Running: 72 of 96 test(s) done, 18 failed.
+Running: 77 of 96 test(s) done, 21 failed.
+Running: 79 of 96 test(s) done, 21 failed.
+Running: 82 of 96 test(s) done, 24 failed.
+Running: 90 of 96 test(s) done, 24 failed.
+Running: 90 of 96 test(s) done, 24 failed.
+Running: 90 of 96 test(s) done, 24 failed.
+Reports written to <home>\AppData\Local\Temp\claude\s\021281018730\scratchpad\cli\own-before\out (100 evidence file(s) for failing tests).
+96 planned: 67 passed, 0 flaky, 25 failed, 0 blocked, 4 not run. --report-only: reported, not failing the build.
