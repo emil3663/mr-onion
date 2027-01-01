@@ -3,16 +3,18 @@
 Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_GATES.md` and
 `docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
 `docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-25.md`.
-The current work is `docs/decisions/small-items-2026-12-25.md` (TFP-333 to TFP-337). TFP-337 starts only once TFP-333
-to TFP-336 are merged.
+The current work is `docs/decisions/small-items-2026-12-25.md`: TFP-333 to TFP-336 are merged, and TFP-337 is next. It
+waits for the owner's pointer, after the planning session has checked the nightly on `main`.
 
 *Lines that had gone out of date were corrected on 2027-01-01.*
 
 ## Where things stand
 
-- **main has moved on from the release, by docs and one setting:** `2259c3f` and `1ddbd08` (PR #190), `60b9b44`
-  (PR #191, `experimental.agentUpgrade: false`), `4a5e316` and `65d0d1b` (PR #194), and the docs after them.
-  **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`), image `ghcr.io/emil3663/mr-onion:0.7.0` with digest `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
+- **main has moved on from the release:** docs (PRs #190, #194 and #198), `60b9b44` (PR #191,
+  `experimental.agentUpgrade: false`), then TFP-333 to TFP-336 with their evidence, `65bbe2e` to `de64e17`, and the docs
+  after them. None of it is in a release yet (`CHANGELOG.md`, `[Unreleased]`).
+  **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`), image `ghcr.io/emil3663/mr-onion:0.7.0` with digest
+  `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
   and the GitHub release, marked Latest. Nightly #100 passed on `0ca554f`, all six jobs.
 - **The owner's pointers up to the small items are done:**
   - Close Phase 49: `9e56782` and `45cc6b0` (PR #187), issue #160 closed, and the merged tfp-306 and tfp-32x/33x
@@ -20,14 +22,12 @@ to TFP-336 are merged.
   - Release 0.7.0: PR #188, nightly #100, the tag, release-image run 51709690800 (it verified the image before
     publishing), the release, then an anonymous pull and one fixture run of the image with `--clean-evidence`.
   - After 0.7.0: a release note corrected (PR #190), the Next.js reminders off (PR #191), and D90 looked at, read only.
-- **Open PRs (2027-01-01):**
-  - TFP-333 to TFP-335: #195 to #197, stacked in that order, built and verified, not merged. They merge together,
-    with TFP-336's, after the full suites and the owner's word.
-  - Dependabot's: #90, #91, #94, #127, #192 and #193. Nobody has touched them. TFP-335 covers #127's change and
-    TFP-336 replaces #192.
+  - TFP-333 to TFP-336: PRs #195, #196, #197 and #199, merged by fast-forward on 2027-01-01 after the full suites on
+    `b69edd8`.
+- **Open PRs (2027-01-01):** Dependabot's, #90, #91, #94 and #193. Leave them alone unless the owner asks. #127 and #192
+  are closed as replaced, by TFP-335 and TFP-336.
 - **Branches:**
-  - `release-0.7.0` and `docs-handover-2026-12-25` are deleted, locally and on GitHub.
-  - `tfp-333-usability-checks`, `tfp-334-docker-reason` and `tfp-335-allure` hold the open PRs above.
+  - The merged ones are deleted, locally and on GitHub, the four tickets' among them.
   - Older local branches whose upstream is gone (tfp-309, tfp-318, tfp-319 parts, knip-sync-lock, release-0.6.0
     and others) predate this session. Leave them alone unless the owner asks.
 - **Uncommitted:** nothing.
@@ -61,17 +61,18 @@ to TFP-336 are merged.
   - `:3100` is where `next start --port 3100` serves your own build, for live GET checks.
   - `:4410` is the comparison fixture inside the image.
   - A build into `.next` while something is serving from `.next` breaks that server.
-- **The suites' runner:** the Gate B final runner was `gate-b-final.sh` in the scratchpad. Its method is written up in
-  `benchmarks/2026-12-25-phase-49-gate-b-final/README.md`. The parts that matter:
+- **The suites' runner:** `benchmarks/2027-01-01-small-items-full-suites/full-suites.sh`, written again from Gate B's
+  method; set the repo's path in it first. Its `--check` mode shows that a failure is recorded as one. The parts that matter:
   - Run one suite at a time, each as its own process, with full output to its own log outside the repo. Tests read
     `git status`, so logs inside the repo break them.
   - Make no retries, and carry on after a failure.
   - Set `PLAYWRIGHT_BROWSERS_PATH` to `%LOCALAPPDATA%\ms-playwright` and unset `MRONION_RUNS_ROOT`.
-  - Timings on `4b5b2d4`: unit 18.5 min, regression 15.6 min, template 5 s.
+  - Timings on `b69edd8`: unit 21.5 min, regression 13.1 min, template 4 s. On `4b5b2d4`: 18.5 min, 15.6 min, 5 s.
 - **Manifests of the real `runs/`:** from the repo root, `find runs -printf '%y %P %s %T@\n' | LC_ALL=C sort`, then
   its SHA-256.
-  - The last value, before and after Gate B, was `fd825471…ebe62`: 3,779 run folders, 11,709 files.
-  - A cold `find` once took 4.6 min, which is slow but not blocked; a warm one takes 1 s.
+  - The last value, before and after the full suites on 2027-01-01 and Gate B's alike, was
+    `fd825471…ebe62`: 3,779 run folders, 11,709 files.
+  - A cold `find` takes 4 to 4.6 min, which is slow but not blocked; a warm one takes 1 s.
 - **Checking the published image** without signing in: point `DOCKER_CONFIG` at an empty temp folder holding `{}`
   as its `config.json`. In Git Bash, `docker run` with a bind mount needs `MSYS_NO_PATHCONV=1`. The fixture command
   is in `docs/CI_INTEGRATION.md` and `scripts/image/verify-image.mjs`.
@@ -90,19 +91,13 @@ to TFP-336 are merged.
 - **release-image prints the digest as `mr-onion@sha256:…`.** Confirm it from an anonymous pull's RepoDigest.
 - **The image's OCI labels are the Ubuntu base's**: `org.opencontainers.image.version` is "26.04" and `created` is
   2026-11-06. Mr Onion's version and commit are in the env vars `MRONION_BUILD_VERSION` and `MRONION_BUILD_COMMIT`,
-  and in the report's `producedBy`. This isn't fixed; raise it with the owner if it matters.
+  and in the report's `producedBy`. This isn't fixed: D99.
 - **The RTK hook rewrites some commands** (`ls` to `rtk ls`, among others), and auto mode then asks for the call
   again. Use `rtk proxy` for evidence.
+- **A test that gives inspection's output straight to the generator misses what normalising drops** (TFP-333, and
+  TFP-337's reason). Send it through `normalizeContentProfile`, as a real run does.
+- **Search `benchmarks/` too for readers of a changed message or export**, not only `src/` and `scripts/` (TFP-334).
 
 ## Scratchpad evidence not in the repo
 
-The folder is `<home>\AppData\Local\Temp\claude\s\890057920544\scratchpad`. A reboot or a routine temp clean-up
-can clear it.
-
-| What | Still needed? |
-| --- | --- |
-| `gate-b-final/` (logs, manifests) and `gate-b-final.sh` | No: copied raw to `benchmarks/2026-12-25-phase-49-gate-b-final/`. The script is kept as a model for the next runner. |
-| `shots-slow/`, `shots-fails/` (TFP-329's screens while counting, removing, failing and retrying) | No: the owner said so on 2026-12-25. |
-| `manifest*.txt`, `manifest-*.json`, `manifest.mjs` (older `runs/` manifests from TFP-306 and TFP-329) | No: superseded by Gate B's manifests in the repo. |
-| `release-0.7.0-section.md`, `release-0.7.0-body.md` | No: published as the release. |
-| `mut/`, `client-new/`, `t332/`, `*.log`, `*.cpuprofile` | No: mutation copies, temporary data and working logs. |
+None is needed: what mattered is in `benchmarks/`.
