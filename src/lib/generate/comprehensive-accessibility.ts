@@ -1,5 +1,6 @@
 import { entryApplies } from "@/lib/library/entries";
 import { NOT_A_PAGE_HELPER } from "./comprehensive-security-helpers";
+import { fillPlaceholders } from "./mock/format";
 import { formFieldNamesTest } from "./mock/form-field-names";
 
 // Phase 35 (TFP-134, Decision 4): Comprehensive accessibility - an axe-core
@@ -182,7 +183,7 @@ const GROUPING = String.raw`    test('__PATH__ groups its checkboxes and radio b
  * only by its path matches an entry for any page).
  */
 export function keyboardAndGroupingTests(page: AccessibilityCheckPage): string[] {
-    const fill = (template: string, criterion: string) => template.split("__PATH__").join(page.escapedPath).split("__DETAILS__").join(page.details(criterion));
+    const fill = (template: string, criterion: string) => fillPlaceholders(template, { __PATH__: page.escapedPath, __DETAILS__: page.details(criterion) });
     return [
         ...(entryApplies("keyboard.tab-order", page.inspected) ? [fill(TAB_ORDER, "WCAG 2.4.3")] : []),
         ...(entryApplies("keyboard.grouping", page.inspected) ? [fill(GROUPING, "WCAG 1.3.1")] : []),
@@ -199,9 +200,11 @@ function indent(code: string) {
  * violation the same way. It needs ACCESSIBILITY_HELPERS in scope.
  */
 export function axeScanTest(page: AccessibilityCheckPage): string {
-    return AXE_SCAN.split("__PATH__").join(page.escapedPath)
-        .split("__DETAILS__").join(page.details("WCAG 2.2 A and AA (axe-core)"))
-        .split("__TAGS__").join(JSON.stringify(WCAG_TAGS).replace(/"/g, "'"));
+    return fillPlaceholders(AXE_SCAN, {
+        __PATH__: page.escapedPath,
+        __DETAILS__: page.details("WCAG 2.2 A and AA (axe-core)"),
+        __TAGS__: JSON.stringify(WCAG_TAGS).replace(/"/g, "'"),
+    });
 }
 
 /** The per-page accessibility checks: the axe scan, TFP-121's field names, then TFP-183's tab order and grouping. */
@@ -209,16 +212,11 @@ export function accessibilityPageTests(page: AccessibilityCheckPage): string[] {
     const scan = axeScanTest(page);
     // Gate B finding: like the scan, the field-name check is Not run on a
     // page answering 400 or more (198dbec's rule) - a 401 page has no fields
-    // to check, so passing there checked nothing. Only this copy changes; the
+    // to check, so passing there checked nothing. Only this copy differs; the
     // Standard template's own check is untouched.
-    const load = `await page.goto('${page.escapedPath}');`;
-    const standardCheck = indent(formFieldNamesTest(page.path));
-    if (standardCheck.split(load).length !== 2) throw new Error(`TFP-121's check no longer loads ${page.path} exactly once; update the Comprehensive copy`);
-    const fieldNames = standardCheck
-        .replace("', async ({ page }) => {", `', ${page.details(FORM_FIELD_NAMES_CRITERION)}, async ({ page }) => {`)
-        .replace(
-            load,
-            `const response = await page.goto('${page.escapedPath}');\n      const notAPage = response ? tfNotAPage(response.status()) : null;\n      test.skip(notAPage !== null, '${page.escapedPath} ' + notAPage);`
-        );
+    const fieldNames = indent(formFieldNamesTest(page.path, {
+        details: page.details(FORM_FIELD_NAMES_CRITERION),
+        visit: `const response = await page.goto('${page.escapedPath}');\n    const notAPage = response ? tfNotAPage(response.status()) : null;\n    test.skip(notAPage !== null, '${page.escapedPath} ' + notAPage);`,
+    }));
     return [scan, fieldNames, ...keyboardAndGroupingTests(page)];
 }

@@ -53,11 +53,11 @@ export function findFormFieldPages(contentProfile: ContentProfile | null): strin
     return [...new Set(paths)].slice(0, MAX_PAGES);
 }
 
-/** One page's check, as the Standard suite writes it; Phase 35 (TFP-134) runs it on every page of a Comprehensive accessibility run. */
-export function formFieldNamesTest(path: string) {
+/** One page's check, as the Standard suite writes it; Phase 35 (TFP-134) runs it on every page of a Comprehensive accessibility run, with its own details and visit. */
+export function formFieldNamesTest(path: string, comprehensive?: { details: string; visit: string }) {
     const p = escapeForSingleQuotedString(path);
-    return `  test('every form field has an accessible name: ${p}', async ({ page }) => {
-    await page.goto('${p}');
+    return `  test('every form field has an accessible name: ${p}', ${comprehensive ? `${comprehensive.details}, ` : ""}async ({ page }) => {
+    ${comprehensive?.visit ?? `await page.goto('${p}');`}
     await page.waitForLoadState('domcontentloaded');
 
     // A field has a name when its aria snapshot's first line quotes one
@@ -114,5 +114,5 @@ export function formFieldNamesTest(path: string) {
 }
 
 export function buildFormFieldNameTests(contentProfile: ContentProfile | null): string[] {
-    return findFormFieldPages(contentProfile).map(formFieldNamesTest);
+    return findFormFieldPages(contentProfile).map((path) => formFieldNamesTest(path));
 }

@@ -1,4 +1,5 @@
 import { MAX_SESSION_COOKIE_DAYS, SESSION_COOKIE_NAME } from "./mock/cookie-session-checks";
+import { fillPlaceholders } from "./mock/format";
 import { PASSIVE_CHECK_STANDARDS, standardAnnotations, type CheckStandard } from "@/lib/comprehensive/standards";
 import { gateAnnotation } from "@/lib/run/test-gates";
 
@@ -43,7 +44,13 @@ export interface SecurityCheckPage {
 }
 
 function fill(template: string, page: SecurityCheckPage, standard: CheckStandard): string {
-    return template.split("__PATH__").join(page.escapedPath).split("__DETAILS__").join(page.details(standard));
+    return fillPlaceholders(template, {
+        // Two messages are in double quotes, as they quote 'none'.
+        __PATH__: page.escapedPath.replace(/"/g, '\\"'),
+        __DETAILS__: page.details(standard),
+        __SESSION_NAME__: SESSION_COOKIE_NAME.toString(),
+        __MAX_DAYS__: String(MAX_SESSION_COOKIE_DAYS),
+    });
 }
 
 const HEADERS_AND_COOKIES = String.raw`    test('__PATH__ sends its security headers and session cookies', __DETAILS__, async ({ page, context }) => {
@@ -162,9 +169,8 @@ const MISSING_PAGE_PROBE = String.raw`    test('a page that cannot exist shows n
 
 /** The per-page passive checks, one page load each. */
 export function passiveSecurityPageTests(page: SecurityCheckPage): string[] {
-    const session = (template: string) => template.split("__SESSION_NAME__").join(SESSION_COOKIE_NAME.toString()).split("__MAX_DAYS__").join(String(MAX_SESSION_COOKIE_DAYS));
     return [
-        session(fill(HEADERS_AND_COOKIES, page, { ...PASSIVE_CHECK_STANDARDS.headers, asvs: [...PASSIVE_CHECK_STANDARDS.headers.asvs, ...PASSIVE_CHECK_STANDARDS.cookies.asvs] })),
+        fill(HEADERS_AND_COOKIES, page, { ...PASSIVE_CHECK_STANDARDS.headers, asvs: [...PASSIVE_CHECK_STANDARDS.headers.asvs, ...PASSIVE_CHECK_STANDARDS.cookies.asvs] }),
         fill(VERSION, page, PASSIVE_CHECK_STANDARDS.version),
         fill(TRANSPORT, page, PASSIVE_CHECK_STANDARDS.transport),
         fill(URL_SECRETS, page, PASSIVE_CHECK_STANDARDS.urlSecrets),

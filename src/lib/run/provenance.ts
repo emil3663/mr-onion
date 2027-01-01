@@ -16,7 +16,10 @@
  * Less any test a person edited. A suite with no record (an OpenAI suite, a suite the client wrote or edited, a run
  * with no address) is the sandbox's entire.
  *
- *   <data>/provenance/<site>.json   { generations: [{ at, parts: string[] }] }   the last GENERATIONS_KEPT of them
+ *   <data>/provenance/<site>.json   { generations: [{ at, textRules, parts: string[] }] }   the last GENERATIONS_KEPT of them
+ *
+ * A generation counts only if its text was written under today's rules (mock/format.ts's TEXT_RULES): one from before
+ * them is the server's no longer, so its suite runs in the sandbox until it is generated again.
  *
  * Only hashes are kept (of each part's tokens, split.ts's partHash): no code, nothing of the site's.
  */
@@ -24,6 +27,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ACTIVE_GUARD_HELPER } from "@/lib/generate/active-guard";
+import { TEXT_RULES } from "@/lib/generate/mock/format";
 import { PAGE_VISIT_HELPER } from "@/lib/generate/page-visits";
 import { READ_ONLY_GUARD_HELPER } from "@/lib/generate/read-only-guard";
 import { originOf } from "@/lib/ownership/confirmation";
@@ -34,7 +38,7 @@ import { dataDir } from "@/lib/storage/data-dir";
 /** A site's last few generations are trusted: a run uses the suite its page last generated, or one shortly before. */
 const GENERATIONS_KEPT = 20;
 
-type Record = { generations: Array<{ at: string; parts: string[] }> };
+type Record = { generations: Array<{ at: string; textRules?: number; parts: string[] }> };
 
 function fileFor(baseUrl: string): string | null {
     const origin = originOf(baseUrl);
@@ -44,7 +48,7 @@ function fileFor(baseUrl: string): string | null {
 async function load(file: string): Promise<Record> {
     try {
         const record = JSON.parse(await readFile(file, "utf8")) as Record;
-        return Array.isArray(record?.generations) ? record : { generations: [] };
+        return { generations: Array.isArray(record?.generations) ? record.generations.filter((generation) => generation?.textRules === TEXT_RULES) : [] };
     } catch {
         return { generations: [] };
     }
@@ -67,7 +71,7 @@ export async function recordProvenance(baseUrl: string, mrOnionCode: string, edi
     const previous = writing.get(file) ?? Promise.resolve();
     const done = previous.catch(() => {}).then(async () => {
         const record = await load(file);
-        record.generations = [...record.generations, { at: new Date().toISOString(), parts }].slice(-GENERATIONS_KEPT);
+        record.generations = [...record.generations, { at: new Date().toISOString(), textRules: TEXT_RULES, parts }].slice(-GENERATIONS_KEPT);
         await mkdir(join(file, ".."), { recursive: true });
         // Its own temporary file, so a write in another Mr Onion process never renames this one's away.
         const temporary = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
