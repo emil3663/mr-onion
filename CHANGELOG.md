@@ -35,6 +35,34 @@ report and CI command are still needed for it, but no longer enough.
   Desktop" with Docker running; that is now said only when Docker isn't
   answering (TFP-334).
 
+## [0.7.1] — 2027-01-02
+
+### Security: upgrade now
+
+- **This is a security fix, and everyone should upgrade now**, whether you
+  use the app, the command, the image or the Action. It affects every
+  version from 0.2.0 to 0.7.0. The details are in the advisory, on the
+  repository's
+  [Security advisories page](https://github.com/emil3663/mr-onion/security/advisories).
+
+### After you upgrade
+
+- **Generate again any suite you still have open from 0.7.0.** Until you
+  do, all of it runs in the Docker sandbox, and without Docker it is Not
+  run.
+- **A saved test whose page has changed since 0.7.0 saved it runs in the
+  sandbox too**, and is Not run without Docker, as on most CI runners and
+  in the image. It is kept as it was saved, so generating again doesn't
+  change that. To have it written again, delete that site's folder under
+  `site-suites/` in the data folder, then generate. That starts the site's
+  saved suite afresh, and any tests you edited by hand there go with it, so
+  copy those first.
+- **Generate again any suite you exported or copied from 0.7.0 or
+  earlier**, and stop running the old file. Upgrading doesn't change files
+  you saved elsewhere.
+- Tests you edited by hand in a saved suite are kept as they are. They run
+  in the sandbox, as before.
+
 ## [0.7.0] — 2026-12-25
 
 ### Removed: check this first if you upgrade
@@ -626,7 +654,8 @@ TestForge from a FastAPI backend to Next.js ([history](docs/consolidation/README
 - The `testforge-skills` Claude Code plugin: 12 testing and engineering
   skills, usable without the app ([`skills/README.md`](skills/README.md)).
 
-[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/emil3663/mr-onion/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/emil3663/mr-onion/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/emil3663/mr-onion/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/emil3663/mr-onion/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/emil3663/mr-onion/compare/v0.5.0...v0.5.1
