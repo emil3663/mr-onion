@@ -10,13 +10,14 @@ is next; that file's section 4, "How we work", still holds.
   green, image `ghcr.io/emil3663/mr-onion:0.7.0`.
 - **Phase 49 (evidence retention) is complete.** Record:
   `docs/decisions/phase-49-evidence-retention-decision-record.md`.
-- **Last full suites,** on `4b5b2d4`: unit 1,404 passed, 0 failed, 7 known
-  skips; regression 194 passed; template check 172 of 172 identical.
+- **Last full suites,** on `b69edd8` (2027-01-01): unit 1,417 passed, 0
+  failed, 7 known skips; regression 194 passed; template check 172 of 172
+  identical.
 - **In progress (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
-  TFP-333 to TFP-335 are built and verified, not merged (PRs #195 to #197).
-  Still to come: evidence for TFP-333's live runs, TFP-336, the full suites,
-  the merge and the nightly; then TFP-337. Verify the next report first,
-  and that Dependabot #147, #150 and #157 have closed.
+  TFP-333 to TFP-336 are done and verified (PRs #195, #196, #197, #199).
+  With Claude Code: their merge, then the nightly on `main`. Verify that
+  report first, and that Dependabot #147, #150 and #157 have closed. Then
+  TFP-337.
 
 ## 2. What's next (Emil's order)
 

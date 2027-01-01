@@ -6,10 +6,10 @@ upgrade and, added 2027-01-01, the last two audit findings and the page
 details real runs lose. One at a time, in this order. None is a phase.
 
 Status: **Proposed by the planning session; accepted when Emil sends the
-pointer (2026-12-25).** TFP-333 to TFP-335 are built (`4dd90ea`, `87d8fa3`,
-`49fe480`; PRs #195 to #197) and checked by the planning session on
-2027-01-01 with no defect found; not merged. See "Verification" below.
-TFP-336 and TFP-337 were agreed by Emil the same day.
+pointer (2026-12-25).** TFP-336 and TFP-337 were agreed by Emil on
+2027-01-01. **TFP-333 to TFP-336 are done and verified the same day, with no
+defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
+#197 and #199). See "Verification" below. TFP-337 is next.
 
 ## TFP-333 — Two usability checks that judge the wrong thing (D90)
 
@@ -132,17 +132,24 @@ TFP-336 and TFP-337 were agreed by Emil the same day.
 ## Verification, 2027-01-01 (planning session)
 
 - **Checked:** the commits and PRs on GitHub, every workflow green; the
-  tests that prove TFP-333, red on `65d0d1b` and green on `49fe480`, in a
+  tests that prove TFP-333, red on `65d0d1b` and green on `49fe480` (TFP-335
+  before the rebase; the code is the same as `56a40e4`'s), in a
   real browser; the template check, 172 of 172; `tsc`, eslint and knip;
   `npm audit`, 2 findings and 0 with `--omit=dev`; DOMPurify 3.5.0 in all
   four report bundles; on a real engine, that a container's stderr no longer
   reaches what is read as Docker's words.
-- **Open before the merge:** TFP-333's live runs (25 to 23, 17 to 17, 62 to
-  62) have no evidence in `benchmarks/` (`QUALITY_GATES.md` §1). Equal
-  totals don't show that the same tests failed, so the failing tests' names
-  are needed, before and after.
-- **Not checkable there:** the sandbox's Docker tests (its image couldn't
-  be downloaded) and the `runs/` manifests.
+- **TFP-333's live runs, by test name** (`cf33392`,
+  `benchmarks/2027-01-01-tfp-333-live-runs/`), recounted from the raw
+  records: D90's two false failures are gone and nothing newly fails on any
+  of the three sites.
+- **TFP-336:** after a fresh `npm ci`, both audits find 0.
+- **The full suites on `b69edd8`** (`de64e17`,
+  `benchmarks/2027-01-01-small-items-full-suites/`), recounted from the
+  logs: unit 1,417 passed, 0 failed, and the same 7 skips as Phase 49's
+  Gate B; regression 194 passed; template check 172 of 172 against
+  `v0.7.0`; the real `runs/` unchanged.
+- **Not run by the planning session:** the sandbox's Docker tests, whose
+  image couldn't be downloaded there. They passed in the full suites.
 - **Ruled:** links and buttons named by their own text stay out of the
   guidance check for now (D100). Dropping the test container's stderr stands:
   it closes a way for a test to put words in Docker's mouth. Clearing W2
