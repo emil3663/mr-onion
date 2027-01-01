@@ -1,0 +1,5 @@
+
+> mr-onion@0.7.0 check:template-unchanged
+> node scripts/check-template-unchanged.mjs no-such-ref
+
+template-unchanged: could not run: git rev-parse --verify --quiet no-such-ref^{commit} failed: 
