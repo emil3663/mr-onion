@@ -48,6 +48,12 @@ left as written. Findings: `post-phase-42-review-findings.md`.
 - The report says what was reused, regenerated and retired.
 - A test edited by hand is kept and marked as edited; it is never
   regenerated silently. If its page changed, the report says so.
+- **Amended 2027-01-01 (Emil; Phase 50, Decisions 1 to 3):** the suite is
+  still saved and reused, but nothing in it is regenerated or retired unless a
+  person accepts it, and a failing reused test keeps its result. Rewriting
+  tests to match the site let a broken publish change the tests that would
+  have caught it. In force once Phase 50's Part 1 is built:
+  [`phase-50-approved-suite-decision-record.md`](phase-50-approved-suite-decision-record.md).
 
 2. A library of Comprehensive tests, written against patterns (Emil,
 2026-10-12).
@@ -71,6 +77,8 @@ left as written. Findings: `post-phase-42-review-findings.md`.
 - **The library** is generic and lives in the repo, reviewed like code.
 - **Site suites** hold one site's selectors, pages and fingerprints, so they
   live in TestForge's local data folder, outside the repo (local-first).
+  **Amended 2027-01-01 (Emil; Phase 50, Decision 10):** a suite used in CI is
+  also kept as files in the website's own project, never in Mr Onion's repo.
 
 5. Nothing joins the library or a site suite unchecked (Emil, 2026-10-12).
 - A written test is promoted only after it passes the generation gates and

@@ -13,7 +13,8 @@ defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
 #197 and #199). See "Verification" below. Merged to `main` the same day
 (`de64e17`); nightly #109 on `51f0b63` passed. **TFP-338 is
 replaced by Phase 50** ([`phase-50-approved-suite-proposal.md`](phase-50-approved-suite-proposal.md),
-Emil, 2027-01-01) and was not built. **TFP-337 waits for that phase.**
+Emil, 2027-01-01) and was not built. **TFP-337 waits for
+that phase's Gate A.**
 
 ## TFP-333 — Two usability checks that judge the wrong thing (D90)
 
@@ -235,7 +236,7 @@ record.
   - before and after on Mr Onion's own page and both Toolshop copies, by
     test name: each new failure is real or is fixed in the ticket, and each
     is recorded in `data/labelled-failures.md`.
-- **Dependencies:** Phase 50, as this changes what saved tests check.
+- **Dependencies:** Phase 50's Gate A, as this changes what saved tests check.
 
 ## Verification, 2027-01-01 (planning session)
 

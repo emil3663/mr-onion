@@ -53,7 +53,7 @@ research, nothing locked.
 | 47 | Mr Onion in a target's CI pipeline | Complete (2026-11-13); released as [0.4.0](https://github.com/emil3663/mr-onion/releases/tag/v0.4.0), the image's first publish (`ghcr.io/emil3663/mr-onion:0.4.0`, public) | DR [`phase-47-ci-integration-decision-record.md`](phase-47-ci-integration-decision-record.md) · BL [`workflow-and-ci-backlog-2026-10-26.md`](workflow-and-ci-backlog-2026-10-26.md) Part 1 |
 | 48 | The rename to Mr Onion (D39) | Complete (2026-11-12); merged as `2861a4c` | DR [`phase-48-rename-to-mr-onion-decision-record.md`](phase-48-rename-to-mr-onion-decision-record.md) |
 | 49 | Evidence retention (D29) | Complete (2026-12-25); Gates A and B passed; in 0.7.0 | DR [`phase-49-evidence-retention-decision-record.md`](phase-49-evidence-retention-decision-record.md) |
-| 50 | The approved suite | Proposal (2027-01-01); decision record next | [`phase-50-approved-suite-proposal.md`](phase-50-approved-suite-proposal.md) |
+| 50 | The approved suite | Locked (2027-01-01), not started | DR [`phase-50-approved-suite-decision-record.md`](phase-50-approved-suite-decision-record.md) · REF [`phase-50-approved-suite-proposal.md`](phase-50-approved-suite-proposal.md) |
 
 ## Not tied to one phase
 

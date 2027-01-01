@@ -16,16 +16,19 @@ is next; that file's section 4, "How we work", still holds.
 - **Small items (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
   TFP-333 to TFP-336 are merged and verified; nightly #109 passed on
   `51f0b63`, and no Dependabot or code scanning alert is open.
-- **In planning: Phase 50, the approved suite,**
-  `docs/decisions/phase-50-approved-suite-proposal.md`, from Emil's answers in a
-  Claude Code session. It replaces TFP-338, and TFP-337 waits for it. Its
-  decision record is next, then wireframes; nothing is built before Emil
-  approves both. **No version tag before then:** TFP-333's fixes don't reach
-  sites with a saved suite yet.
+- **Next to build: Phase 50, the approved suite. Locked 2027-01-01,** with
+  Part 1's wireframes: `docs/decisions/phase-50-approved-suite-decision-record.md`.
+  The proposal beside it holds the reasons, the options not taken and the
+  sources. A fresh-context review of the record comes first, its findings
+  ruled on there, then TFP-339. It replaces TFP-338. **No version tag before
+  the phase is complete:** TFP-333's fixes don't reach sites with a saved
+  suite yet.
 
 ## 2. What's next (Emil's order)
 
-1. Phase 50, then TFP-337.
+1. Phase 50: Part 1 (TFP-339 to TFP-344), Gate A, TFP-337, Part 2 (TFP-345 to
+   TFP-350), Gate B, the message to its users, the release. Part 2's screens
+   are drawn before Part 2 is built.
 2. **D96: an icon that starts Mr Onion** on Windows, macOS and Linux, web
    based, no terminal. It needs its own short decision record, with Emil's
    choices one at a time. Starting points are in the register's row.
