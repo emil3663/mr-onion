@@ -4,8 +4,10 @@ Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_
 `docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
 `docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-25.md`.
 The current work is `docs/decisions/small-items-2026-12-25.md`: TFP-333 to TFP-336 are merged, and nightly #109
-passed on `51f0b63`. **TFP-338 (D69) is next**, then TFP-337, stacked on it once the planning session has checked it.
-No version tag before TFP-338 is merged.
+passed on `51f0b63`. **TFP-338 is replaced by Phase 50, the approved suite**
+(`docs/decisions/phase-50-approved-suite-proposal.md`), and wasn't built. The planning session writes its decision
+record and wireframes next, and nothing is built before the owner approves both. TFP-337 waits for Phase 50. No version
+tag before then: TFP-333's fixes don't reach sites with a saved suite yet.
 
 *Lines that had gone out of date were corrected on 2027-01-01.*
 
