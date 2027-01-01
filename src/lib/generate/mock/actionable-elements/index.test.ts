@@ -19,6 +19,9 @@
  * output, committed so this test keeps proving it going forward, not just
  * once at split time.
  *
+ * TFP-333 changed what the usability checks claim, so `buildUsabilityElementTests` alone was written again (2027-01-01);
+ * the other five are the split's.
+ *
  * Run via:
  * node --import ./scripts/register-node-test-ts-resolver.mjs --experimental-strip-types --test src/lib/generate/mock/actionable-elements/index.test.ts
  */

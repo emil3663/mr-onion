@@ -411,6 +411,7 @@ export function normalizeContentProfile(input: unknown): ContentProfile | null {
                 : [],
             visibleTextSnippets: normalizeStringList(page.visibleTextSnippets),
             storageUsage: normalizeStorageUsage(page.storageUsage),
+            ...(page.showsSubmitButton === true ? { showsSubmitButton: true } : {}),
             ...(normalizeOutline(page.outline) ? { outline: normalizeOutline(page.outline)! } : {}),
         }));
 

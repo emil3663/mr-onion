@@ -115,7 +115,22 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
         return forLabel ? labelTextWithout(forLabel, element) : "";
     };
 
+    // TFP-333: the roles a generated test can find an element by (Playwright's getByRole). The browser knows a few more
+    // (DPUB's doc-*), which getByRole skips as it skips an unknown one.
+    const findableRoles = new Set("alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition deletion dialog directory document emphasis feed figure form generic grid gridcell group heading img insertion link list listbox listitem log main marquee math meter menu menubar menuitem menuitemcheckbox menuitemradio navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status strong subscript superscript switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem".split(" "));
+
+    // TFP-333: an element's own role first, resolved as the browser and getByRole do: the first valid one of several; an
+    // empty or unknown one is no role; "none" is ignored on anything that can take focus. Mr Onion's own
+    // role="switch" checkbox was recorded as a checkbox, and no check found it.
     const getRole = (element: Element, elementType: ActionableElementType, inputType: string) => {
+        const own = (element.getAttribute("role") ?? "").split(/\s+/).find((role) => findableRoles.has(role));
+        if (!own) return getNativeRole(element, elementType, inputType);
+        if (own !== "none" && own !== "presentation") return own;
+        const focusable = !element.matches(":disabled") && ((element as HTMLElement).tabIndex >= 0 || element.hasAttribute("tabindex"));
+        return focusable ? getNativeRole(element, elementType, inputType) : null;
+    };
+
+    const getNativeRole = (element: Element, elementType: ActionableElementType, inputType: string) => {
         if (elementType === "link") {
             return "link";
         }
@@ -125,7 +140,7 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
         }
 
         if (elementType === "select") {
-            return "combobox";
+            return element.hasAttribute("multiple") || (element as HTMLSelectElement).size > 1 ? "listbox" : "combobox";
         }
 
         if (elementType === "textarea") {
@@ -141,7 +156,7 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
                 return "radio";
             }
 
-            if (inputType === "submit" || inputType === "button" || inputType === "reset" || inputType === "image") {
+            if (inputType === "submit" || inputType === "button" || inputType === "reset" || inputType === "image" || inputType === "file") {
                 return "button";
             }
 
@@ -615,12 +630,15 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
     // general correctness.
     const groupCandidates = new Map<string, ActionableElementDetail[]>();
     for (const element of dedupedActionableElements) {
-        const isGroupableRole = element.locator.role === "button" || element.locator.role === "radio";
-        if (!element.containerLabel || !isGroupableRole || isLikelyOneShotAction(element.text)) {
+        // TFP-333: by what the element is, not its own role, so a row of role="tab" buttons stays a group and links with
+        // role="button" don't become one.
+        const kind = element.elementType === "button" || element.locator.inputType === "image" ? "button" : element.locator.inputType;
+        const isGroupable = kind === "button" || kind === "radio";
+        if (!element.containerLabel || !isGroupable || isLikelyOneShotAction(element.text)) {
             continue;
         }
 
-        const key = `${element.containerLabel}::${element.locator.role}::${element.elementType}`;
+        const key = `${element.containerLabel}::${kind}::${element.elementType}`;
         const members = groupCandidates.get(key) ?? [];
         members.push(element);
         groupCandidates.set(key, members);
@@ -874,6 +892,11 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
         10
     );
 
+    // TFP-333: a button that sends a form is shown, whether it is inside the form or tied to it by its form attribute.
+    // For the page, so a form past maxActionableItems counts.
+    const showsSubmitButton = Array.from(document.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input"))
+        .some((control) => control.form !== null && (control.type === "submit" || control.type === "image") && isVisibleElement(control));
+
     return {
         path: requestedPath,
         url: window.location.href,
@@ -887,5 +910,6 @@ export function captureDomSnapshot({ requestedPath, maxActionableItems, maxLinkD
         embeddedLinkDetails,
         dragDropTargets,
         visibleTextSnippets,
+        showsSubmitButton,
     };
 }

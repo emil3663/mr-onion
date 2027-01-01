@@ -122,6 +122,8 @@ export interface ContentProfilePage {
     dragDropTargets?: DragDropTargetDetail[];
     visibleTextSnippets: string[];
     storageUsage?: StorageUsage;
+    /** TFP-333: a button that sends a form is shown, so how far down it is can be checked. Absent in older profiles. */
+    showsSubmitButton?: boolean;
     /** Phase 42 (TFP-190): see the introspection type. Absent in older profiles. */
     outline?: import("@/lib/selection/page-outline").PageOutline;
 }

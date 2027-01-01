@@ -94,6 +94,11 @@ export function simplifyExecutionTarget(title: string) {
 export function classifyFailureReason(message: string) {
     const normalized = sanitizeDiagnosticText(message).toLowerCase();
 
+    // TFP-333: before the rules below, which read words of the control's own name, and "locator" as not visible.
+    if (/tohaveaccessiblename/.test(normalized) && !/not found/.test(normalized)) {
+        return "the control's accessible name was missing or too generic";
+    }
+
     if (/tohaveattribute|attribute/.test(normalized)) {
         return "required attribute values did not match the expected result";
     }

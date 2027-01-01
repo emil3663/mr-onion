@@ -95,3 +95,59 @@ test("in a real browser: on /controls, the search field is checked by role, the 
         await fixture.close();
     }
 });
+
+// TFP-333: an element's own role, resolved as the browser resolves it; Chromium's own accessibility tree is the oracle.
+test("in a real browser: a role attribute is recorded as the browser resolves it: valid, empty, invalid, several-valued, none (equivalence partitioning)", { skip: needsChromium }, async () => {
+    const { chromium } = await import("@playwright/test");
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        const cases: Array<[string, string]> = [
+            [`<input type="checkbox" role="switch" aria-label="#">`, "switch"],
+            [`<input type="checkbox" role="" aria-label="#">`, "checkbox"],
+            [`<input type="checkbox" role="bogus" aria-label="#">`, "checkbox"],
+            [`<input type="checkbox" role="widget" aria-label="#">`, "checkbox"],
+            [`<input type="checkbox" role="bogus  switch checkbox" aria-label="#">`, "switch"],
+            [`<input type="checkbox" role="none" aria-label="#">`, "checkbox"],
+            [`<input type="text" role="presentation" aria-label="#">`, "textbox"],
+            [`<input type="text" role="combobox" aria-label="#">`, "combobox"],
+            [`<textarea role="searchbox" aria-label="#">x</textarea>`, "searchbox"],
+            [`<select role="listbox" aria-label="#"><option>a</option></select>`, "listbox"],
+            [`<input type="file" aria-label="#">`, "button"],
+            [`<select multiple aria-label="#"><option>a</option></select>`, "listbox"],
+            [`<select size="3" aria-label="#"><option>a</option></select>`, "listbox"],
+            [`<button role="tab" aria-label="#">x</button>`, "tab"],
+            [`<a href="/x" role="button" aria-label="#">x</a>`, "button"],
+            [`<a href="/y" aria-label="#">x</a>`, "link"],
+            [`<form role="search" aria-label="#"><p>x</p></form>`, "search"],
+        ];
+        await page.setContent(cases.map(([markup], index) => markup.replace("#", `case ${index}`)).join("\n"));
+        const snapshot = await page.evaluate(captureDomSnapshot, { requestedPath: "/", maxActionableItems: 40, maxLinkDetails: 10, maxEmbeddedLinkDetails: 10, maxDragDropTargets: 0 });
+        const elements = snapshot.actionableElements as Array<{ locator: { name: string; role: string } }>;
+        const client = await page.context().newCDPSession(page);
+        const { nodes } = (await client.send("Accessibility.getFullAXTree")) as { nodes: Array<{ name?: { value?: string }; role?: { value?: string } }> };
+        for (const [index, [markup, role]] of cases.entries()) {
+            const name = `case ${index}`;
+            assert.equal(nodes.find((node) => node.name?.value === name)?.role?.value, role, `Chromium's role for ${markup}`);
+            assert.equal(elements.find((element) => element.locator.name === name)?.locator.role, role, `recorded for ${markup}`);
+            assert.equal(await page.getByRole(role as "button", { name, exact: true }).count(), 1, `found by it: ${markup}`);
+        }
+    } finally {
+        await browser.close();
+    }
+});
+
+test("in a real browser: buttons that are tabs are still grouped as toggles; links with a button role still aren't (TFP-333)", { skip: needsChromium }, async () => {
+    const { chromium } = await import("@playwright/test");
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        const three = (make: (name: string) => string) => ["Day", "Week", "Month"].map(make).join("");
+        await page.setContent(`<section><h2>Range</h2><div>${three((name) => `<button role="tab">${name}</button>`)}</div></section><section><h2>Pages</h2><div>${three((name) => `<a href="/${name}" role="button">${name} page</a>`)}</div></section>`);
+        const snapshot = await page.evaluate(captureDomSnapshot, { requestedPath: "/", maxActionableItems: 40, maxLinkDetails: 10, maxEmbeddedLinkDetails: 10, maxDragDropTargets: 0 });
+        const grouped = (snapshot.actionableElements as Array<{ text: string; groupId: string | null }>).filter((element) => element.groupId).map((element) => element.text);
+        assert.deepEqual(grouped, ["Day", "Week", "Month"]);
+    } finally {
+        await browser.close();
+    }
+});

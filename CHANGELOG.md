@@ -13,6 +13,23 @@ report and CI command are still needed for it, but no longer enough.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A switch is found as a switch.** A control with its own `role`, such as
+  a checkbox with `role="switch"`, was looked for by its type's role, so
+  its checks failed on a page with nothing wrong. File inputs and
+  multi-selects are found by their real roles too (TFP-333).
+- **The usability check for generic labels can now fail.** It reads a
+  field's label, `aria-label` or placeholder, where it read text an input
+  never has. A field named only "Click here", "Submit" or "Link" now fails,
+  so a site that passed before can have a new failure. The report says the
+  name is the problem, where it would have said the field wasn't visible
+  (TFP-333).
+- **"Primary actions are reachable without scrolling" no longer fails a
+  run.** It took the first five controls on the page for the primary ones.
+  It is now about a form's submit button only, and one below the fold is a
+  finding (TFP-333).
+
 ## [0.7.0] — 2026-12-25
 
 ### Removed: check this first if you upgrade
