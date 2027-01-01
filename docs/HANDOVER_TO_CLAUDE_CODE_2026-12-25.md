@@ -2,32 +2,35 @@
 
 Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_GATES.md` and
 `docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
-`docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-22.md`.
-No work is queued here: wait for the owner's next pointer.
+`docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-25.md`.
+The current work is `docs/decisions/small-items-2026-12-25.md` (TFP-333 to TFP-335).
+
+*Lines that had gone out of date were corrected on 2027-01-01.*
 
 ## Where things stand
 
-- **main is `0ca554f`** ("chore: release 0.7.0"). **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`),
+- **main has moved on from the release, by docs and one setting:** `2259c3f` and `1ddbd08` (PR #190), `60b9b44`
+  (PR #191, `experimental.agentUpgrade: false`), and the small-items docs after them. **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`),
   image `ghcr.io/emil3663/mr-onion:0.7.0` with digest `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
   and the GitHub release, marked Latest. Nightly #100 passed on `0ca554f`, all six jobs.
-- **The owner's last two pointers are done:**
+- **The owner's pointers up to the small items are done:**
   - Close Phase 49: `9e56782` and `45cc6b0` (PR #187), issue #160 closed, and the merged tfp-306 and tfp-32x/33x
     branches deleted.
   - Release 0.7.0: PR #188, nightly #100, the tag, release-image run 51709690800 (it verified the image before
     publishing), the release, then an anonymous pull and one fixture run of the image with `--clean-evidence`.
-- **Open PRs:** only Dependabot's, #90, #91, #94, #127 and #151. Nobody has touched them, and none is planned.
+  - After 0.7.0: a release note corrected (PR #190), the Next.js reminders off (PR #191), and D90 looked at, read only.
+- **Open PRs:** Dependabot's, #90, #91, #94, #127, #192 and #193 (2027-01-01). Nobody has touched them. TFP-335 covers
+  #127's change.
 - **Branches:**
-  - `release-0.7.0` is merged but still exists, locally and on GitHub. It was kept because nobody asked for it to
-    be deleted. Ask the owner before deleting it.
+  - `release-0.7.0` and `docs-handover-2026-12-25` are deleted, locally and on GitHub.
   - Older local branches whose upstream is gone (tfp-309, tfp-318, tfp-319 parts, knip-sync-lock, release-0.6.0
     and others) predate this session. Leave them alone unless the owner asks.
-- **Uncommitted:**
+- **Uncommitted:** nothing.
   - Not `AGENTS.md` any more: `next.config.ts` sets `experimental.agentUpgrade` to `false`, so `next dev` no longer
     adds its upgrade block, and the file stays clean. If `next dev` changes the `nextjs-agent-rules` block after a
     Next.js upgrade, commit that with the upgrade.
-  - In `..\mr-onion-docs` (on main, one commit behind origin), five planning files changed by the planning
-    session: the planning handover, and the decisions README, register, Phase 49 record and roadmap. They aren't
-    yours. Don't commit, stash or reset them.
+  - The planning session's changes in `..\mr-onion-docs` were committed when the owner asked. Later ones there aren't
+    yours: don't commit, stash or reset them unless the owner says so.
 
 ## Safety rules in force
 
@@ -45,7 +48,7 @@ No work is queued here: wait for the owner's next pointer.
 ## Running things on this machine
 
 - **Docker:** check `docker info` first. After a restart Docker Desktop may be off, and then the sandbox items fail
-  with "sandbox unavailable". It is running now, started this session.
+  with "sandbox unavailable". Don't count on it still running.
 - **Ports and build folders:**
   - `:3000` is the owner's: `next dev`, or `npm run app`, which builds into `.next-app`. Never use it.
   - `:3001` is the regression suite's own server. It is built into `.next` by `build:self-test`, with
@@ -94,7 +97,7 @@ can clear it.
 | What | Still needed? |
 | --- | --- |
 | `gate-b-final/` (logs, manifests) and `gate-b-final.sh` | No: copied raw to `benchmarks/2026-12-25-phase-49-gate-b-final/`. The script is kept as a model for the next runner. |
-| `shots-slow/`, `shots-fails/` (TFP-329's screens while counting, removing, failing and retrying) | Shown to the owner and not committed. No record points to them. Keep them until the owner says they aren't wanted. |
+| `shots-slow/`, `shots-fails/` (TFP-329's screens while counting, removing, failing and retrying) | No: the owner said so on 2026-12-25. |
 | `manifest*.txt`, `manifest-*.json`, `manifest.mjs` (older `runs/` manifests from TFP-306 and TFP-329) | No: superseded by Gate B's manifests in the repo. |
 | `release-0.7.0-section.md`, `release-0.7.0-body.md` | No: published as the release. |
 | `mut/`, `client-new/`, `t332/`, `*.log`, `*.cpuprofile` | No: mutation copies, temporary data and working logs. |
