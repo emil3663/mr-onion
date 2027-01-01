@@ -3,15 +3,16 @@
 Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_GATES.md` and
 `docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
 `docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-25.md`.
-The current work is `docs/decisions/small-items-2026-12-25.md` (TFP-333 to TFP-335).
+The current work is `docs/decisions/small-items-2026-12-25.md` (TFP-333 to TFP-337). TFP-337 starts only once TFP-333
+to TFP-336 are merged.
 
 *Lines that had gone out of date were corrected on 2027-01-01.*
 
 ## Where things stand
 
 - **main has moved on from the release, by docs and one setting:** `2259c3f` and `1ddbd08` (PR #190), `60b9b44`
-  (PR #191, `experimental.agentUpgrade: false`), and the small-items docs after them. **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`),
-  image `ghcr.io/emil3663/mr-onion:0.7.0` with digest `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
+  (PR #191, `experimental.agentUpgrade: false`), `4a5e316` and `65d0d1b` (PR #194), and the docs after them.
+  **0.7.0 is released**: tag `v0.7.0` (annotated, on `0ca554f`), image `ghcr.io/emil3663/mr-onion:0.7.0` with digest `sha256:61494f6a9f1d942a54d25eb608db726593f04861ef2058cc7611a3614fe143ba`,
   and the GitHub release, marked Latest. Nightly #100 passed on `0ca554f`, all six jobs.
 - **The owner's pointers up to the small items are done:**
   - Close Phase 49: `9e56782` and `45cc6b0` (PR #187), issue #160 closed, and the merged tfp-306 and tfp-32x/33x
@@ -19,10 +20,14 @@ The current work is `docs/decisions/small-items-2026-12-25.md` (TFP-333 to TFP-3
   - Release 0.7.0: PR #188, nightly #100, the tag, release-image run 51709690800 (it verified the image before
     publishing), the release, then an anonymous pull and one fixture run of the image with `--clean-evidence`.
   - After 0.7.0: a release note corrected (PR #190), the Next.js reminders off (PR #191), and D90 looked at, read only.
-- **Open PRs:** Dependabot's, #90, #91, #94, #127, #192 and #193 (2027-01-01). Nobody has touched them. TFP-335 covers
-  #127's change.
+- **Open PRs (2027-01-01):**
+  - TFP-333 to TFP-335: #195 to #197, stacked in that order, built and verified, not merged. They merge together,
+    with TFP-336's, after the full suites and the owner's word.
+  - Dependabot's: #90, #91, #94, #127, #192 and #193. Nobody has touched them. TFP-335 covers #127's change and
+    TFP-336 replaces #192.
 - **Branches:**
   - `release-0.7.0` and `docs-handover-2026-12-25` are deleted, locally and on GitHub.
+  - `tfp-333-usability-checks`, `tfp-334-docker-reason` and `tfp-335-allure` hold the open PRs above.
   - Older local branches whose upstream is gone (tfp-309, tfp-318, tfp-319 parts, knip-sync-lock, release-0.6.0
     and others) predate this session. Leave them alone unless the owner asks.
 - **Uncommitted:** nothing.
