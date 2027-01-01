@@ -1,5 +1,8 @@
 # Handover: Mr Onion planning chat, 2026-12-22 (after 0.6.0)
 
+**Replaced by `HANDOVER_PLANNING_2026-12-25.md`,** except section 4, "How
+we work".
+
 For the next planning chat. Read this first, then the docs it points to.
 The Claude Code handovers in `docs/` are separate.
 
