@@ -3,11 +3,12 @@
 Only what the repo doesn't already say. Rules are in `CLAUDE.md`, `docs/QUALITY_GATES.md` and
 `docs/WORKING_AGREEMENTS.md`. Phase 49's record and the next planning steps are in
 `docs/decisions/phase-49-evidence-retention-decision-record.md` and `docs/HANDOVER_PLANNING_2026-12-25.md`.
-The current work is `docs/decisions/small-items-2026-12-25.md`: TFP-333 to TFP-336 are merged, and nightly #109
-passed on `51f0b63`. **TFP-338 is replaced by Phase 50, the approved suite**
-(`docs/decisions/phase-50-approved-suite-proposal.md`), and wasn't built. The planning session writes its decision
-record and wireframes next, and nothing is built before the owner approves both. TFP-337 waits for Phase 50. No version
-tag before then: TFP-333's fixes don't reach sites with a saved suite yet.
+The current work is `docs/decisions/phase-50-approved-suite-decision-record.md` (Phase 50, the approved suite), locked by
+the owner on 2027-01-01 with Part 1's wireframes approved. It replaces TFP-338, which wasn't built. A fresh-context review
+of the record comes first: the planning session checks its findings and writes the amendments, and TFP-339 isn't started
+before the owner says so. TFP-337 is built after Phase 50's Gate A. No version tag before the phase is complete: TFP-333's
+fixes don't reach sites with a saved suite yet. The batch before it, `docs/decisions/small-items-2026-12-25.md`, is merged
+(TFP-333 to TFP-336), and nightly #109 passed on `51f0b63`.
 
 *Lines that had gone out of date were corrected on 2027-01-01.*
 
@@ -27,7 +28,7 @@ tag before then: TFP-333's fixes don't reach sites with a saved suite yet.
   - After 0.7.0: a release note corrected (PR #190), the Next.js reminders off (PR #191), and D90 looked at, read only.
   - TFP-333 to TFP-336: PRs #195, #196, #197 and #199, merged by fast-forward on 2027-01-01 after the full suites on
     `b69edd8`.
-- **Open PRs (2027-01-01):** Dependabot's, #90, #91, #94 and #193. Leave them alone unless the owner asks. #127 and #192
+- **Open PRs (2027-01-01):** Dependabot's, #90, #91, #94 and #201 (which replaced #193). Leave them alone unless the owner asks. #127 and #192
   are closed as replaced, by TFP-335 and TFP-336.
 - **Branches:**
   - The merged ones are deleted, locally and on GitHub, the four tickets' among them.
