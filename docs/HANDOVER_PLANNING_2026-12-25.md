@@ -14,10 +14,11 @@ is next; that file's section 4, "How we work", still holds.
   failed, 7 known skips; regression 194 passed; template check 172 of 172
   identical.
 - **In progress (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
-  TFP-333 to TFP-336 are done and verified (PRs #195, #196, #197, #199).
-  With Claude Code: their merge, then the nightly on `main`. Verify that
-  report first, and that Dependabot #147, #150 and #157 have closed. Then
-  TFP-337.
+  TFP-333 to TFP-336 are merged and verified; nightly #109 passed on
+  `51f0b63`, and no Dependabot or code scanning alert is open. With Claude
+  Code: TFP-338 (D69). Verify it before TFP-337 starts. **No version tag
+  before TFP-338 is merged:** until then, TFP-333's fixes don't reach sites
+  with a saved suite.
 
 ## 2. What's next (Emil's order)
 

@@ -58,7 +58,7 @@ research, nothing locked.
 
 | Document | What it is |
 |---|---|
-| [`small-items-2026-12-25.md`](small-items-2026-12-25.md) | TFP-333 to TFP-337: D90's two template errors, D92, the Allure upgrade, the last two audit findings, and the page details real runs lose (D101) |
+| [`small-items-2026-12-25.md`](small-items-2026-12-25.md) | TFP-333 to TFP-338: D90's two template errors, D92, the Allure upgrade, the last two audit findings, template fixes reaching saved tests (D69), and the page details real runs lose (D101) |
 | [`deferred-work-register.md`](deferred-work-register.md) | Every deferred item (D1–D30), its status and the build order |
 | [`workflow-and-ci-backlog-2026-10-26.md`](workflow-and-ci-backlog-2026-10-26.md) | Working-agreement follow-ups, architect-facing docs, CI integration |
 | [`dependency-upkeep-2026-11-08.md`](dependency-upkeep-2026-11-08.md) | The dependency watch list the monthly check reads; TFP-273 (Dependabot version updates) and TFP-274 (the crawl's URL scheme allowlist) |

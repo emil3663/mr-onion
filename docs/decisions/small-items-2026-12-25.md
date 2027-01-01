@@ -2,14 +2,17 @@
 
 Date: 2026-12-25
 Scope: small tickets before the icon (D96): D90's fix, D92, the Allure
-upgrade and, added 2027-01-01, the last two audit findings and the page
-details real runs lose. One at a time, in this order. None is a phase.
+upgrade and, added 2027-01-01, the last two audit findings, template fixes
+reaching saved tests, and the page details real runs lose. One at a time, in
+this order (TFP-338 comes before TFP-337). None is a phase.
 
 Status: **Proposed by the planning session; accepted when Emil sends the
 pointer (2026-12-25).** TFP-336 and TFP-337 were agreed by Emil on
 2027-01-01. **TFP-333 to TFP-336 are done and verified the same day, with no
 defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
-#197 and #199). See "Verification" below. TFP-337 is next.
+#197 and #199). See "Verification" below. Merged to `main` the same day
+(`de64e17`); nightly #109 on `51f0b63` passed. **TFP-338 is next, then
+TFP-337.** TFP-338's design check is accepted when Emil sends the pointer.
 
 ## TFP-333 — Two usability checks that judge the wrong thing (D90)
 
@@ -98,6 +101,105 @@ defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
   once it is on `main`.
 - **Dependencies:** TFP-335.
 
+## TFP-338 — A template fix reaches a site's saved tests (D69)
+
+- **Priority:** P1 · **Labels:** `bug`, `generate`, `sandbox`
+- **Order:** before TFP-337 and before the next version tag.
+- **Problem it solves:** a saved test is reused until its page type's
+  structure changes, so a corrected check never reaches a site that already
+  has a saved suite. D69 was to be settled before the next template change;
+  TFP-333 was that change, and this was missed. Measured by the planning
+  session on `51f0b63`: after the template's text for a test changed, the
+  saved text was still used. It stayed on the host for 20 generations of the
+  site, then moved to the sandbox (Not run without Docker), as
+  `provenance.ts` keeps a site's last 20.
+- **Owner decision (Emil, 2027-01-01):** when Mr Onion's own version of a
+  saved test has changed, the new version is used, unless a person edited the
+  test. The report says how many were updated.
+- **The trap in it:** three saved tests hold what the page said when they were
+  saved: "keeps page title stable", "keeps meta description stable" and "keeps
+  heading structure stable". Their text differs whenever the page's does, with
+  the template unchanged. Taking the new text whenever it differs would make
+  them pass whatever changed. So the saved text is replaced only when **Mr
+  Onion** changed, never because the page did.
+
+### Scope
+
+- **A template stamp:** one value for the code that decides a test's text (the
+  generator, inspection, and what they import), checked in. A unit test
+  recomputes it from those files, without comments or line-ending
+  differences, and fails with the command that updates it. The saved suite's
+  manifest records the stamp it was written with.
+- **Same stamp:** everything as today.
+- **Another stamp, or none** (a suite saved by 0.7.0 or earlier): each
+  unedited saved test whose text differs takes this generation's text and is
+  counted as updated. One whose text is the same is left as it is.
+- **The report** says how many tests were updated because Mr Onion changed,
+  and names each updated title, description or heading test whose expected
+  words changed, since a change to the site at the same moment would
+  otherwise pass unseen.
+- Rejected: Mr Onion's version and commit as the stamp, as every commit in a
+  source checkout, docs included, would reset those three tests. Comparing
+  with a suite written again from the saved page data, as it can't see a
+  change in inspection, which is where TFP-333's role fix is.
+
+### Design check (`QUALITY_GATES.md` §4)
+
+**Invariants, and what enforces each**
+
+1. *Only text the generator wrote this generation is recorded as Mr Onion's.*
+   `generate.ts` and `stale.ts` go on recording the generator's suite before
+   anything is merged in (TFP-312). This ticket doesn't touch what is
+   recorded, and nothing read from a saved suite, the stamp included, can make
+   a test trusted.
+2. *A person's edit is never replaced.* The edited check comes first, as now,
+   whatever the stamp says; an edited test stays the sandbox's.
+3. *A change on the site is never hidden while Mr Onion is the same.* With an
+   equal stamp, no saved text is replaced on an unchanged page type.
+4. *Model-written tests gain nothing.* Gap tests, candidates and promoted
+   entries keep today's rules and run only in the sandbox.
+
+**Attack list: each is a failing test before the code**
+
+1. A saved suite whose manifest carries the current stamp and a planted body
+   under a template test's key: the body is not recorded as Mr Onion's.
+2. The same with an old stamp: the planted body is replaced by the
+   generator's text.
+3. A manifest whose stamp is missing, empty, a number, an object or very long:
+   read as "another stamp", with no error and nothing of it in the report.
+4. A hand-edited test, with an old stamp: kept word for word, in the sandbox.
+5. A gap test saved under a template test's key, with an old stamp: it doesn't
+   reach the host.
+6. The page's title changes with an equal stamp: the saved title test still
+   expects the old title, and fails.
+7. The title changes together with an old stamp: the test is updated, and the
+   report names it.
+
+**What changes for the tester**
+
+- After an upgrade that changed the checks, the first run of each saved suite
+  updates its tests. Results can change with no change to the site, and the
+  report says so.
+- Once per such upgrade, the three content tests start again from the page as
+  it is then.
+- Updated tests run on the host and need no Docker.
+- An older Mr Onion used on the same data folder drops the stamp; the newer
+  one then updates again. Nothing is lost but those three tests' saved words.
+
+### Acceptance criteria
+
+- the attack list above, red first;
+- a suite saved by `v0.7.0` for a page with a `role="switch"` checkbox, then
+  run on this code: both of TFP-333's checks pass, on the host;
+- a second run straight after updates nothing;
+- the re-check of failing reused tests (TFP-191) still works after an update;
+- changing a generator or inspection file without updating the stamp fails
+  the unit test; changing only a comment doesn't;
+- `check:template-unchanged` is 172 of 172 identical;
+- both reviews, as a security ticket; `SECURITY.md`, `CHANGELOG.md` and the
+  test-plan cases in the same commit.
+- **Dependencies:** TFP-333 to TFP-336 merged (done).
+
 ## TFP-337 — Real runs lose what inspection records about forms and buttons (D101)
 
 - **Priority:** P1 · **Labels:** `bug`, `generate`
@@ -127,7 +229,7 @@ defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
   - before and after on Mr Onion's own page and both Toolshop copies, by
     test name: each new failure is real or is fixed in the ticket, and each
     is recorded in `data/labelled-failures.md`.
-- **Dependencies:** TFP-333 to TFP-336 merged.
+- **Dependencies:** TFP-338, so the corrected checks reach saved suites too.
 
 ## Verification, 2027-01-01 (planning session)
 
@@ -162,5 +264,6 @@ defect found:** `65bbe2e`, `88959f8`, `56a40e4` and `b69edd8` (PRs #195, #196,
   `/ponytail-review`.
 - The full suites run once, after TFP-336 and before the merge, and the
   nightly on `main` after it.
-- TFP-337 comes after that merge and has its own full suites, as it changes
-  what real runs generate.
+- TFP-338 and TFP-337 come after that merge, stacked. The planning session
+  checks TFP-338 before TFP-337 starts. One run of the full suites covers
+  both, on the final commit, before they are merged.
