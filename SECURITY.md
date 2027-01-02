@@ -29,6 +29,7 @@ backported.
 
 | Advisory | Severity | Affected | Fixed in |
 |---|---|---|---|
+| [GHSA-8hh8-rgjx-f259](https://github.com/emil3663/mr-onion/security/advisories/GHSA-8hh8-rgjx-f259): a tested page's description could run code on the tester's machine | High | 0.2.0 to 0.7.0 | 0.7.1 |
 | [GHSA-g6gp-hr78-pqqc](https://github.com/emil3663/mr-onion/security/advisories/GHSA-g6gp-hr78-pqqc): model-written test code could read local files and send them to another site | High | 0.2.0 to 0.5.0 (the model-written test part to 0.4.0) | 0.5.1 (the model-written test part in 0.5.0) |
 
 ## Security model
