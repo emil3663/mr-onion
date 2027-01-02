@@ -20,6 +20,9 @@ any code.
   the same day: in Decisions 9, 10 (three), 11 and 17, and TFP-337's place.
 - It replaces TFP-338 (D69), amends Phase 42's Decision 1 and TFP-191, and
   takes in D102 and D104. No version is tagged before it is complete.
+  **Amended 2027-01-02 (Emil; a security fix couldn't wait):** 0.7.1 was
+  released ahead of it, from 0.7.0 and not from `main`. No version is tagged
+  from `main` before it is complete.
 - Tickets TFP-339 to TFP-350 (highest before: TFP-338).
 
 ## Context
@@ -388,7 +391,8 @@ Each ticket that touches one writes its attacks first, as failing tests.
   and the facts for the owner's message: saved suites, tests no longer
   changing, what can newly stop a CI build, and the files in the project.
 - **Acceptance criteria:** an upgrade from 0.7.0 follows the written steps, on
-  a copy of a data folder, with nothing left unexplained.
+  a copy of a data folder, with nothing left unexplained. **Amended 2027-01-02
+  (planning session; 0.7.1 is now the latest release):** the same from 0.7.1.
 - **Dependencies:** TFP-337, TFP-345 to TFP-349.
 
 ## Recommended Execution Order

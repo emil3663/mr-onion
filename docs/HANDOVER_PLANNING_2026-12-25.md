@@ -6,27 +6,40 @@ is next; that file's section 4, "How we work", still holds.
 
 ## 1. Where things stand
 
-- **0.7.0 is released** (2026-12-25): tag `v0.7.0` on `0ca554f`, nightly 100
-  green, image `ghcr.io/emil3663/mr-onion:0.7.0`.
+- **0.7.1 is released** (2027-01-02): tag `v0.7.1` on `e5fab6c`, image
+  `ghcr.io/emil3663/mr-onion:0.7.1`, advisory GHSA-8hh8-rgjx-f259. It is a
+  security fix only, built on 0.7.0: text from a tested page could run as code
+  in versions 0.2.0 to 0.7.0. The same fix is on `main` (PR #205, `a2f2281`).
+- **What Emil decided for it:** it went out ahead of Phase 50; its nightly and
+  Action gate ran after the tag, this once; and `main` may change a saved
+  suite's healthy tests until Phase 50 is complete. On `main` the fix writes an
+  unedited saved test again when its statements differ from the generator's,
+  which includes what TFP-333 changed. So no version is tagged from `main`
+  before Phase 50 is complete.
+- **Learned:** the advisory was public for about 11 hours before `main` had
+  the fix, because CodeQL's three alerts (false alarms, dismissed with their
+  reasons) were first seen on PR #205. Next time, plan for that check before
+  the advisory is published.
 - **Phase 49 (evidence retention) is complete.** Record:
   `docs/decisions/phase-49-evidence-retention-decision-record.md`.
-- **Last full suites,** on `b69edd8` (2027-01-01): unit 1,417 passed, 0
-  failed, 7 known skips; regression 194 passed; template check 172 of 172
-  identical.
+- **Last full suites,** on GitHub, on `a2f2281` (2027-01-02): nightly #111,
+  unit 1,440 passed, 0 failed, 8 known skips, template check 172 of 172
+  identical; regression run #5, 194 passed. The nightly's unit job took 28 min
+  40 s, against 22 to 25 before: compare it with the next one.
 - **Small items (2027-01-01):** `docs/decisions/small-items-2026-12-25.md`.
   TFP-333 to TFP-336 are merged and verified; nightly #109 passed on
   `51f0b63`, and no Dependabot or code scanning alert is open.
 - **Next to build: Phase 50, the approved suite. Locked 2027-01-01,** with
   Part 1's wireframes: `docs/decisions/phase-50-approved-suite-decision-record.md`.
   The proposal beside it holds the reasons, the options not taken and the
-  sources. A fresh-context review of the record comes first, its findings
-  ruled on there, then TFP-339. It replaces TFP-338. **No version tag before
-  the phase is complete:** TFP-333's fixes don't reach sites with a saved
-  suite yet.
+  sources. It replaces TFP-338. Its fresh-context review is done (2027-01-01);
+  its findings are with the planning session. Emil rules on five of them, one
+  at a time, then the amendments go into the record, then TFP-339. **No
+  version tag from `main` before the phase is complete.**
 
 ## 2. What's next (Emil's order)
 
-1. Phase 50: Part 1 (TFP-339 to TFP-344), Gate A, TFP-337, Part 2 (TFP-345 to
+1. Phase 50: the five rulings and the record's amendments, Part 1 (TFP-339 to TFP-344), Gate A, TFP-337, Part 2 (TFP-345 to
    TFP-350), Gate B, the message to its users, the release. Part 2's screens
    are drawn before Part 2 is built.
 2. **D96: an icon that starts Mr Onion** on Windows, macOS and Linux, web
@@ -46,7 +59,8 @@ is next; that file's section 4, "How we work", still holds.
   or judge its speed (Phase 49, item 55).
 - **An outside integrator uses Mr Onion in their own product.** Emil has
   sent them a note on the changes up to 0.7.0, the API changes and the
-  sandbox included. The next one goes when Phase 50 is ready for release,
+  sandbox included, and has told them about the security problem 0.7.1
+  fixes. The next note goes when Phase 50 is ready for release,
   covers everything since, and asks for feedback. The name stays out of this
   public repo.
 - **Not checked by anyone:** how a real screen reader speaks Site lookup's
